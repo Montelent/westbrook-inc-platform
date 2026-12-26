@@ -1,7 +1,7 @@
-import { createApp, h } from 'vue';
+import { createApp, h, type DefineComponent } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 
-const pages = import.meta.glob('./Pages/**/*.vue');
+const pages = import.meta.glob<DefineComponent>('./Pages/**/*.vue');
 
 createInertiaApp({
     title: (title) => title ? `${title} · WESTBROOK INC.` : 'WESTBROOK INC.',
