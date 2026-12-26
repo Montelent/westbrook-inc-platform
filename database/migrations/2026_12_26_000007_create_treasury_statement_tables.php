@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -60,10 +61,31 @@ return new class extends Migration
             $table->index(['transaction_date', 'currency_code', 'status']);
             $table->index(['external_reference']);
         });
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::unprepared(<<<'SQL'
+CREATE OR REPLACE FUNCTION westbrook_guard_imported_statement() RETURNS trigger AS $
+BEGIN
+    RAISE EXCEPTION 'Imported bank statement source records are immutable';
+END;
+$ LANGUAGE plpgsql;
+CREATE TRIGGER westbrook_statement_import_immutable BEFORE UPDATE OR DELETE ON statement_imports
+FOR EACH ROW EXECUTE FUNCTION westbrook_guard_imported_statement();
+CREATE TRIGGER westbrook_statement_line_immutable BEFORE UPDATE OR DELETE ON statement_lines
+FOR EACH ROW EXECUTE FUNCTION westbrook_guard_imported_statement();
+SQL);
+        }
     }
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::unprepared(<<<'SQL'
+DROP TRIGGER IF EXISTS westbrook_statement_line_immutable ON statement_lines;
+DROP TRIGGER IF EXISTS westbrook_statement_import_immutable ON statement_imports;
+DROP FUNCTION IF EXISTS westbrook_guard_imported_statement();
+SQL);
+        }
         Schema::dropIfExists('statement_lines');
         Schema::dropIfExists('statement_imports');
         Schema::dropIfExists('bank_accounts');
