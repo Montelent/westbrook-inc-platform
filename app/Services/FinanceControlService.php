@@ -26,8 +26,8 @@ class FinanceControlService
             'parent_id' => ['nullable', 'integer', 'exists:ledger_accounts,id'],
             'is_control' => ['sometimes', 'boolean'],
         ])->validate();
-        abort_if($data['currency_policy'] === 'multi' && !empty($data['currency_code']), 422, 'Multi-currency accounts cannot specify a fixed currency.');
-        if (!empty($data['parent_id'])) {
+        abort_if($data['currency_policy'] === 'multi' && ($data['currency_code'] ?? null) !== null && $data['currency_code'] !== '', 422, 'Multi-currency accounts cannot specify a fixed currency.');
+        if (isset($data['parent_id']) && $data['parent_id'] !== '') {
             $parent = LedgerAccount::findOrFail($data['parent_id']);
             abort_unless($parent->status === 'active' && $parent->account_type === $data['account_type'], 422, 'Parent account must be active and have the same account type.');
         }
