@@ -6,7 +6,9 @@ const props=defineProps<{invitations:InvitationRow[];roles:RoleRow[]}>();
 const form=useForm({name:'',email:'',role_ids:[] as number[],reason:''});
 const reviewForm=useForm({decision:'approve',review_note:''});
 function submit(){form.post('/management/admin/invitations',{onSuccess:()=>form.reset()});}
-function review(id:number){reviewForm.post('/management/admin/invitations/'+id+'/review',{preserveScroll:true,onSuccess:()=>reviewForm.reset()});}\nfunction resend(id:number){router.post('/management/admin/invitations/'+id+'/resend',{}, {preserveScroll:true});}\nfunction revoke(id:number){if(confirm('Revoke this invitation and invalidate any outstanding link?')) router.post('/management/admin/invitations/'+id+'/revoke',{}, {preserveScroll:true});}
+function review(id:number){reviewForm.post('/management/admin/invitations/'+id+'/review',{preserveScroll:true,onSuccess:()=>reviewForm.reset()});}
+function resend(id:number){router.post('/management/admin/invitations/'+id+'/resend',{}, {preserveScroll:true});}
+function revoke(id:number){if(confirm('Revoke this invitation and invalidate any outstanding link?')) router.post('/management/admin/invitations/'+id+'/revoke',{}, {preserveScroll:true});}
 </script>
 <template>
 <Head title="Staff invitations" />
