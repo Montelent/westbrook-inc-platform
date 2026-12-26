@@ -63,6 +63,7 @@ class TreasuryStatementService
     {
         $this->authorize($actor, 'treasury.statements.import');
         abort_unless($bankAccount->status === 'active', 409, 'Only active bank accounts can receive statement imports.');
+        abort_unless($file->getSize() !== false && $file->getSize() <= 10 * 1024 * 1024, 422, 'Statement files cannot exceed 10 MB.');
         $this->assertDate($periodStart, 'period_start', 0);
         $this->assertDate($periodEnd, 'period_end', 0);
         abort_unless($periodStart <= $periodEnd, 422, 'Statement period end must be on or after the start date.');
@@ -70,6 +71,8 @@ class TreasuryStatementService
         abort_unless(is_string($hash) && strlen($hash) === 64, 422, 'The uploaded statement could not be fingerprinted.');
         $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->first();
         if ($existing) {
+            abort_unless($existing->period_start->toDateString() === $periodStart && $existing->period_end->toDateString() === $periodEnd, 409, 'This statement file was already imported with a different declared period.');
+
             return $existing;
         }
 
@@ -85,6 +88,7 @@ class TreasuryStatementService
                 $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->lockForUpdate()->first();
                 if ($existing) {
                     Storage::disk('local')->delete($path);
+                    abort_unless($existing->period_start->toDateString() === $periodStart && $existing->period_end->toDateString() === $periodEnd, 409, 'This statement file was already imported with a different declared period.');
 
                     return $existing;
                 }
@@ -195,7 +199,8 @@ class TreasuryStatementService
     private function assertDate(string $value, string $field, int $lineNumber): void
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        abort_unless($date && $date->format('Y-m-d') === $value, 422, 'CSV row '.$lineNumber.' has an invalid '.$field.' date; use YYYY-MM-DD.');
+        $source = $lineNumber > 0 ? 'CSV row '.$lineNumber : 'Statement import';
+        abort_unless($date && $date->format('Y-m-d') === $value, 422, $source.' has an invalid '.$field.' date; use YYYY-MM-DD.');
     }
 
     private function authorize(User $actor, string $permission): void
