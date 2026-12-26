@@ -64,11 +64,11 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'pgsql') {
             DB::unprepared(<<<'SQL'
-CREATE OR REPLACE FUNCTION westbrook_guard_imported_statement() RETURNS trigger AS $
+CREATE OR REPLACE FUNCTION westbrook_guard_imported_statement() RETURNS trigger AS $westbrook$
 BEGIN
     RAISE EXCEPTION 'Imported bank statement source records are immutable';
 END;
-$ LANGUAGE plpgsql;
+$westbrook$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_statement_import_immutable BEFORE UPDATE OR DELETE ON statement_imports
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_imported_statement();
 CREATE TRIGGER westbrook_statement_line_immutable BEFORE UPDATE OR DELETE ON statement_lines
