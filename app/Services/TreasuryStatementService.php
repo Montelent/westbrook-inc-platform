@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BankAccount;
+use App\Models\Currency;
 use App\Models\LedgerAccount;
 use App\Models\StatementImport;
 use App\Models\User;
@@ -11,7 +12,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use RuntimeException;
 
 class TreasuryStatementService
@@ -27,7 +27,8 @@ class TreasuryStatementService
             'ledger_account_id' => ['required', 'integer', 'exists:ledger_accounts,id', 'unique:bank_accounts,ledger_account_id'],
         ])->validate();
 
-        $ledgerAccount = LedgerAccount::findOrFail($data['ledger_account_id']);\n        abort_unless(\\App\\Models\\Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The selected currency is inactive.');
+        $ledgerAccount = LedgerAccount::findOrFail($data['ledger_account_id']);
+        abort_unless(Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The selected currency is inactive.');
         abort_unless(
             $ledgerAccount->status === 'active'
                 && ! $ledgerAccount->is_control
@@ -60,7 +61,8 @@ class TreasuryStatementService
     public function importCsv(BankAccount $bankAccount, UploadedFile $file, string $periodStart, string $periodEnd, User $actor, Request $request): StatementImport
     {
         $this->authorize($actor, 'treasury.statements.import');
-        abort_unless($bankAccount->status === 'active', 409, 'Only active bank accounts can receive statement imports.');\n        abort_unless($periodStart <= $periodEnd, 422, 'Statement period end must be on or after the start date.');
+        abort_unless($bankAccount->status === 'active', 409, 'Only active bank accounts can receive statement imports.');
+        abort_unless($periodStart <= $periodEnd, 422, 'Statement period end must be on or after the start date.');
         $hash = hash_file('sha256', $file->getRealPath());
         $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->first();
         if ($existing) {
