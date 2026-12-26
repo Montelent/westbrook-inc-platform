@@ -86,6 +86,8 @@ class StaffInvitationController extends Controller
         $delivery = DB::transaction(function () use ($request, $invitation, $audit, $data): ?array {
             $record = StaffInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
             abort_if($record->status !== 'pending_review', 409, 'This invitation has already been reviewed.');
+            $proposedRoles = Role::query()->whereIn('id', $record->role_ids)->get();
+            abort_if($proposedRoles->count() !== count($record->role_ids) || $proposedRoles->contains('slug', 'super-admin'), 409, 'The proposed invitation roles are no longer valid.');
             abort_if($record->requested_by === $request->user()->id, 403, 'The requester cannot approve their own invitation.');
 
             $record->forceFill([
@@ -191,6 +193,30 @@ class StaffInvitationController extends Controller
         return back()->with('success', 'A new single-use invitation link has been sent. Any previous link is invalid.');
     }
 
+
+    public function revoke(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $invitation, $audit): void {
+            $record = StaffInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            abort_unless(in_array($record->status, ['pending_review', 'pending_acceptance', 'delivery_failed'], true), 409, 'This invitation can no longer be revoked.');
+
+            $before = ['status' => $record->status, 'email' => $record->email];
+            $record->forceFill([
+                'status' => 'revoked',
+                'token_hash' => null,
+                'expires_at' => null,
+            ])->save();
+
+            $audit->record($request, $request->user()->id, null, 'staff_invitation.revoked', $record->reason, $before, [
+                'invitation_id' => $record->id,
+                'email' => $record->email,
+                'status' => 'revoked',
+            ]);
+        });
+
+        return back()->with('success', 'Invitation revoked. Any previously issued link is invalid.');
+    }
+
     public function showAcceptance(Request $request, int $invitation, string $token): \Symfony\Component\HttpFoundation\Response
     {
         $record = $this->validInvitation($invitation, $token);
@@ -212,7 +238,7 @@ class StaffInvitationController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', 'confirmed', Password::min(14)->mixedCase()->numbers()->symbols()],
         ]);
 
         DB::transaction(function () use ($request, $invitation, $token, $data, $audit): void {
