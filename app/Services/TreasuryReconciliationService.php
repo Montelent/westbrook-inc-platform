@@ -99,7 +99,8 @@ class TreasuryReconciliationService
                     ->where('status', 'posted')
                     ->whereBetween('effective_date', [$reconciliation->start_date, $reconciliation->end_date]))
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
+            abort_unless($journalLine, 422, 'Selected ledger line must be posted and match the treasury account, date range, currency and exact signed amount.');
             abort_if(
                 StatementLine::query()->where('matched_journal_line_id', $journalLine->id)->exists(),
                 409,
