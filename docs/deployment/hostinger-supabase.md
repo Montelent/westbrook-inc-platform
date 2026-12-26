@@ -8,6 +8,22 @@ This is a deployment choice, not an application dependency. Laravel must connect
 
 Supabase Free is acceptable for disposable development and early functional testing only. Do not store real investor records, identity documents, payment credentials or live financial data in this test project.
 
+## Version policy — latest stable, not prerelease
+
+At scaffold time, select the latest stable patch releases, recheck security advisories and commit lockfiles:
+
+- Laravel 13 latest stable 13.x patch.
+- PHP 8.6 latest security patch where available; Laravel 13 supports PHP 8.3–8.6. Hostinger must provide at least PHP 8.3. If it does not offer 8.6, use its newest supported compatible PHP version for deployment and run CI against PHP 8.6.
+- Vue 3 latest stable release (do not select Vue 3.6 alpha/RC until stable).
+- Inertia.js 3 latest stable Laravel and Vue adapters compatible with the selected Laravel release.
+- TypeScript 7 latest stable.
+- Vite 8 latest stable.
+- Tailwind CSS 4 latest stable.
+- Node.js 26 LTS for CI/building assets; Node is not needed on Hostinger at runtime.
+- PostgreSQL newest generally available major offered by Supabase at project creation. PostgreSQL 19 is the current upstream major, but use it only if Supabase exposes it as a selectable supported version.
+
+Do not use beta, alpha, release-candidate, nightly or canary versions in the production dependency graph. Keep dependencies reproducible with composer.lock and package-lock.json.
+
 ## Connection method
 
 Use the **Supabase shared pooler — Session mode** initially:
@@ -19,18 +35,13 @@ Use the **Supabase shared pooler — Session mode** initially:
 - Password: the database password set for the Supabase project.
 - SSL: required.
 
-Why Session mode:
-- It is IPv4-compatible, a safer starting point for shared hosting where outbound IPv6 support is unknown.
-- It behaves like a persistent PostgreSQL session and supports normal session-level database behavior.
-- Do not use Transaction mode (port 6543) for the normal Laravel PDO connection without specifically validating compatibility and disabling unsupported prepared-statement behavior.
-
-Never construct the pooler hostname or username manually. Copy the exact values from the Supabase Connect dialog.
+Supabase documents Session mode as the IPv4-compatible option for persistent backends and confirms it supports prepared statements. Transaction mode is intended for short-lived/serverless connections and has different limitations. Use the exact connection string from the Supabase dashboard; never construct the pooler hostname or username manually.
 
 ## Hostinger prerequisites — verify before deployment
 
 The Hostinger plan must provide all of the following:
 
-1. PHP 8.3 or newer for the selected Laravel 13 baseline.
+1. PHP 8.3 or newer; prefer the latest security-patched release available on the plan.
 2. The pdo_pgsql extension enabled for the same PHP version used by the website and CLI.
 3. Outbound TCP connectivity from the hosting account to the Supabase Session pooler on port 5432.
 4. TLS/SSL support in PHP's PostgreSQL driver.
@@ -53,7 +64,7 @@ Keep the provider-neutral Laravel connection name:
     DB_PASSWORD=YOUR_DATABASE_PASSWORD
     DB_SSLMODE=require
 
-Laravel's PostgreSQL connection configuration must pass the SSL mode through to PDO. Confirm the generated Laravel 13 config/database.php includes the PostgreSQL sslmode option and reads DB_SSLMODE; if not, add that environment-backed option. Do not hardcode credentials or provider hostnames in source code.
+Laravel's PostgreSQL connection configuration must pass the SSL mode through to PDO. Confirm the generated Laravel config/database.php includes the PostgreSQL sslmode option and reads DB_SSLMODE; if not, add that environment-backed option. Do not hardcode credentials or provider hostnames in source code.
 
 Use the exact connection values shown in the Supabase dashboard. If the database password contains reserved URL characters, do not manually build a URL unless those characters are correctly percent-encoded; separate Laravel environment variables avoid that issue.
 
@@ -63,7 +74,7 @@ For stronger server identity verification, configure Supabase's downloaded root 
 
 - Keep the Supabase database password only in Hostinger environment configuration or a non-public server-side .env file.
 - Never commit .env, connection strings, service-role keys or database passwords.
-- Never expose the database password or Supabase service-role key to Vue, browser JavaScript, public pages or mobile clients.
+- Never expose database credentials or Supabase secret keys to Vue, browser JavaScript, public pages or mobile clients.
 - Do not connect browser clients directly to PostgreSQL.
 - Use Laravel authentication, policies, validation and authorization for application access.
 - Use a dedicated least-privilege database role for the Laravel runtime before staging; keep elevated schema/migration credentials separate from runtime credentials.
