@@ -28,11 +28,11 @@ The requester cannot approve their own invitation. The invitation path rejects t
 Configure the Laravel mail transport with environment variables appropriate to the selected SMTP provider:
 
 - `MAIL_MAILER`
-- `MAIL_HOST`
+- `MAIL_HOST` (or a provider-supported `MAIL_URL`)
 - `MAIL_PORT`
 - `MAIL_USERNAME`
 - `MAIL_PASSWORD`
-- `MAIL_ENCRYPTION`
+- `MAIL_SCHEME` (use the SMTP/TLS scheme required by your provider)
 - `MAIL_FROM_ADDRESS`
 - `MAIL_FROM_NAME`
 
