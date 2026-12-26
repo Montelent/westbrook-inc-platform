@@ -49,7 +49,20 @@ class TreasuryStatementTest extends TestCase
             'status' => 'active',
         ]);
 
-        $otherCashAccount = LedgerAccount::create([\n            'uuid' => (string) Str::uuid(),\n            'code' => '1200-BANK-OTHER',\n            'name' => 'Secondary Cash Account',\n            'account_type' => 'asset',\n            'normal_balance' => 'debit',\n            'currency_policy' => 'single',\n            'currency_code' => 'USD',\n            'is_control' => false,\n            'is_system' => false,\n            'status' => 'active',\n        ]);\n\n        return ['user' => $user, 'cashAccount' => $cashAccount, 'otherCashAccount' => $otherCashAccount, 'service' => app(TreasuryStatementService::class)];
+        $otherCashAccount = LedgerAccount::create([
+            'uuid' => (string) Str::uuid(),
+            'code' => '1200-BANK-OTHER',
+            'name' => 'Secondary Cash Account',
+            'account_type' => 'asset',
+            'normal_balance' => 'debit',
+            'currency_policy' => 'single',
+            'currency_code' => 'USD',
+            'is_control' => false,
+            'is_system' => false,
+            'status' => 'active',
+        ]);
+
+        return ['user' => $user, 'cashAccount' => $cashAccount, 'otherCashAccount' => $otherCashAccount, 'service' => app(TreasuryStatementService::class)];
     }
 
     private function request(): Request
