@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\AuditLog;
-use Illuminate\\Http\\Request;
+use App\Models\AuditLog;
+use Illuminate\Http\Request;
 
 class GovernanceAudit
 {
