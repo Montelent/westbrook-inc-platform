@@ -11,12 +11,13 @@ class StatementImport extends Model
 {
     protected $hidden = ['storage_path', 'file_sha256'];
 
+    protected $fillable = ['uuid', 'bank_account_id', 'period_start', 'period_end', 'original_filename', 'storage_path', 'file_sha256', 'record_count', 'status', 'imported_by', 'imported_at'];
+
     protected static function booted(): void
     {
         static::updating(fn () => throw new LogicException('Imported statement records are immutable.'));
         static::deleting(fn () => throw new LogicException('Imported statement records are immutable.'));
     }
-    protected $fillable = ['uuid', 'bank_account_id', 'period_start', 'period_end', 'original_filename', 'storage_path', 'file_sha256', 'record_count', 'status', 'imported_by', 'imported_at'];
 
     protected function casts(): array
     {
