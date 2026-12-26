@@ -63,8 +63,11 @@ class TreasuryStatementService
     {
         $this->authorize($actor, 'treasury.statements.import');
         abort_unless($bankAccount->status === 'active', 409, 'Only active bank accounts can receive statement imports.');
-        $this->assertDate($periodStart, 'period_start', 0);\n        $this->assertDate($periodEnd, 'period_end', 0);\n        abort_unless($periodStart <= $periodEnd, 422, 'Statement period end must be on or after the start date.');
-        $hash = hash_file('sha256', $file->getRealPath());\n        abort_unless(is_string($hash) && strlen($hash) === 64, 422, 'The uploaded statement could not be fingerprinted.');
+        $this->assertDate($periodStart, 'period_start', 0);
+        $this->assertDate($periodEnd, 'period_end', 0);
+        abort_unless($periodStart <= $periodEnd, 422, 'Statement period end must be on or after the start date.');
+        $hash = hash_file('sha256', $file->getRealPath());
+        abort_unless(is_string($hash) && strlen($hash) === 64, 422, 'The uploaded statement could not be fingerprinted.');
         $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->first();
         if ($existing) {
             return $existing;
