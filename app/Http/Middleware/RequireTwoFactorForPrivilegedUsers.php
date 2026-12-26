@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RequireTwoFactorForPrivilegedUsers
 {
-    private const PRIVILEGED_ROLES = ['super-admin', 'management', 'trader', 'compliance', 'finance', 'operations', 'risk-officer'];
+    private const PRIVILEGED_ROLES = ['super-admin', 'management', 'trader', 'compliance', 'finance', 'operations', 'risk-officer', 'investor'];
 
     public function handle(Request $request, Closure $next): Response
     {
