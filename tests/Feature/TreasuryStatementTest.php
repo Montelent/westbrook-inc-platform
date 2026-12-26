@@ -49,7 +49,7 @@ class TreasuryStatementTest extends TestCase
             'status' => 'active',
         ]);
 
-        return ['user' => $user, 'cashAccount' => $cashAccount, 'service' => app(TreasuryStatementService::class)];
+        $otherCashAccount = LedgerAccount::create([\n            'uuid' => (string) Str::uuid(),\n            'code' => '1200-BANK-OTHER',\n            'name' => 'Secondary Cash Account',\n            'account_type' => 'asset',\n            'normal_balance' => 'debit',\n            'currency_policy' => 'single',\n            'currency_code' => 'USD',\n            'is_control' => false,\n            'is_system' => false,\n            'status' => 'active',\n        ]);\n\n        return ['user' => $user, 'cashAccount' => $cashAccount, 'otherCashAccount' => $otherCashAccount, 'service' => app(TreasuryStatementService::class)];
     }
 
     private function request(): Request
@@ -109,7 +109,7 @@ class TreasuryStatementTest extends TestCase
         $this->assertSame(2, $first->record_count);
         $this->assertSame(2, $first->lines()->count());
         $this->assertSame('unmatched', $first->lines()->first()->status);
-        $this->assertSame('100.50000000', (string) $first->lines()->first()->amount);
+        $this->assertSame('100.5', (string) $first->lines()->first()->amount);
         Storage::disk('local')->assertExists($first->storage_path);
         $this->assertDatabaseCount('statement_imports', 1);
         $this->assertDatabaseCount('statement_lines', 2);
