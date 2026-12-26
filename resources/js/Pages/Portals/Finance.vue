@@ -1,0 +1,1 @@
+<script setup lang="ts">import { Head } from '@inertiajs/vue3';</script><template><Head title="Finance workspace" /><main class="min-h-screen bg-slate-950 p-8 text-slate-100"><h1 class="text-3xl font-semibold">Finance workspace</h1><p class="mt-3 text-slate-400">Finance access is gated. Ledger posting and payment execution are not implemented.</p></main></template>

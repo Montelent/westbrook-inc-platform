@@ -1,0 +1,1 @@
+<script setup lang="ts">import { Head } from '@inertiajs/vue3';</script><template><Head title="Trading workspace" /><main class="min-h-screen bg-slate-950 p-8 text-slate-100"><h1 class="text-3xl font-semibold">Trading workspace</h1><p class="mt-3 text-slate-400">Trading access is gated. Order execution is not implemented.</p></main></template>
