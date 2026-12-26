@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BankAccount;
 use App\Models\Currency;
 use App\Models\LedgerAccount;
+use App\Models\Reconciliation;
 use App\Models\StatementImport;
 use App\Models\StatementLine;
 use App\Models\User;
@@ -86,7 +87,15 @@ class PostgresTreasuryGuardTest extends TestCase
             'status' => 'unmatched',
         ]);
 
-        DB::table('statement_lines')->where('id', $line->id)->update(['status' => 'excluded']);
+        $reconciliation = Reconciliation::create([
+            'uuid' => (string) Str::uuid(),
+            'bank_account_id' => $bankAccount->id,
+            'start_date' => '2027-01-01',
+            'end_date' => '2027-01-31',
+            'status' => 'draft',
+            'prepared_by' => $user->id,
+        ]);
+        DB::table('statement_lines')->where('id', $line->id)->update(['reconciliation_id' => $reconciliation->id, 'status' => 'excluded']);
         $this->assertDatabaseHas('statement_lines', ['id' => $line->id, 'status' => 'excluded']);
 
         try {
@@ -94,6 +103,14 @@ class PostgresTreasuryGuardTest extends TestCase
             $this->fail('PostgreSQL must reject changes to imported statement lines.');
         } catch (QueryException) {
             $this->assertDatabaseHas('statement_lines', ['id' => $line->id, 'description' => 'Original imported row']);
+        }
+
+        DB::table('reconciliations')->where('id', $reconciliation->id)->update(['status' => 'in_review', 'submitted_at' => now()]);
+        try {
+            DB::transaction(fn () => DB::table('statement_lines')->where('id', $line->id)->update(['status' => 'unmatched']));
+            $this->fail('PostgreSQL must lock statement lines after reconciliation submission.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('statement_lines', ['id' => $line->id, 'status' => 'excluded']);
         }
 
         try {
