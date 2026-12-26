@@ -10,7 +10,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements MustVerifyEmailContract
 {
     use HasFactory, Notifiable, MustVerifyEmailTrait, TwoFactorAuthenticatable;
-    protected $fillable = ['name','email','password','status'];
+    protected $fillable = ['name','email','password','status','email_verified_at'];
     protected $hidden = ['password','remember_token','two_factor_secret','two_factor_recovery_codes'];
     protected function casts(): array {
         return ['email_verified_at'=>'datetime','password'=>'hashed','last_login_at'=>'datetime','two_factor_confirmed_at'=>'datetime'];
