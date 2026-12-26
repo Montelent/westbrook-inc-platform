@@ -54,6 +54,14 @@ class AuthenticationAccessTest extends TestCase
         $this->actingAs($user)->get('/management')->assertRedirect('/settings/security');
     }
 
+    public function test_investor_accounts_must_confirm_two_factor_authentication(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $user = User::create(['name' => 'Investor User', 'email' => 'investor-mfa@example.test', 'password' => Hash::make('StrongPassword!234'), 'status' => 'active', 'email_verified_at' => now()]);
+        $user->roles()->attach(Role::where('slug', 'investor')->first());
+        $this->actingAs($user)->get('/investor')->assertRedirect('/settings/security');
+    }
+
     public function test_investor_role_cannot_access_staff_finance_workspace(): void
     {
         $this->seed(RolePermissionSeeder::class);
