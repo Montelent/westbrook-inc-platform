@@ -219,7 +219,7 @@ class TreasuryReconciliationService
             abort_unless($reconciliation->statementLines()->exists(), 422, 'An empty reconciliation cannot be submitted.');
             abort_if($reconciliation->statementLines()->where('status', 'unmatched')->exists(), 422, 'Resolve every statement line by matching it or recording an exclusion reason.');
 
-            $reconciliation->forceFill(['status' => 'in_review', 'submitted_at' => now()])->save();
+            $reconciliation->forceFill(['status' => 'in_review', 'submitted_at' => now(), 'reviewed_by' => null, 'reviewed_at' => null, 'review_note' => null])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'treasury.reconciliation.submitted', 'Treasury reconciliation submitted for independent review.', null, [
                 'reconciliation_id' => $reconciliation->id,
                 'statement_line_count' => $reconciliation->statementLines()->count(),
