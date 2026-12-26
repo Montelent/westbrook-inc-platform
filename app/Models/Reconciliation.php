@@ -13,6 +13,11 @@ class Reconciliation extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Reconciliation $reconciliation): void {
+            if ($reconciliation->status !== 'draft' || $reconciliation->prepared_by === null) {
+                throw new LogicException('Reconciliations must be created as drafts with a preparer.');
+            }
+        });
         static::updating(function (Reconciliation $reconciliation): void {
             if ($reconciliation->getOriginal('status') === 'approved') {
                 throw new LogicException('Approved reconciliations are immutable.');
