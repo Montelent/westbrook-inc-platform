@@ -16,10 +16,17 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/management', fn () => Inertia::render('Portals/Management'))->middleware('can:management.access')->name('management.home');
         Route::get('/trading', fn () => Inertia::render('Portals/Trading'))->middleware('can:trading.access')->name('trading.home');
         Route::get('/compliance', fn () => Inertia::render('Portals/Compliance'))->middleware('can:compliance.access')->name('compliance.home');
-        Route::get('/finance', fn () => Inertia::render('Portals/Finance'))->middleware('can:finance.access')->name('finance.home');
+        Route::get('/finance', [FinanceControlController::class, 'index'])->middleware('can:finance.access')->name('finance.home');
         Route::get('/risk', fn () => Inertia::render('Portals/Risk'))->middleware('can:risk.access')->name('risk.home');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', fn () => Inertia::render('Portals/Investor'))->middleware(['privileged.mfa', 'can:investor.portal.access'])->name('investor.home');
+        Route::post('/finance/accounts', [FinanceControlController::class, 'createAccount'])->middleware('can:finance.accounts.manage')->name('finance.accounts.create');
+        Route::patch('/finance/accounts/{account}/status', [FinanceControlController::class, 'accountStatus'])->middleware('can:finance.accounts.manage')->name('finance.accounts.status');
+        Route::post('/finance/periods', [FinanceControlController::class, 'createPeriod'])->middleware('can:finance.periods.manage')->name('finance.periods.create');
+        Route::post('/finance/periods/{period}/close', [FinanceControlController::class, 'closePeriod'])->middleware('can:finance.periods.manage')->name('finance.periods.close');
+        Route::post('/finance/journals/{journal}/submit', [FinanceControlController::class, 'submitJournal'])->middleware('can:finance.ledger.draft')->name('finance.journals.submit');
+        Route::post('/finance/journals/{journal}/review', [FinanceControlController::class, 'reviewJournal'])->middleware('can:finance.ledger.review')->name('finance.journals.review');
+        Route::post('/finance/journals/{journal}/post', [FinanceControlController::class, 'postJournal'])->middleware('can:finance.ledger.post')->name('finance.journals.post');
         Route::get('/management/admin/audit', [AuditLogController::class, 'index'])->middleware('can:audit.read')->name('management.admin.audit.index');
         Route::middleware('can:users.manage')->prefix('management/admin')->name('management.admin.')->group(function (): void {
             Route::get('/users', [UserGovernanceController::class, 'index'])->name('users.index');
