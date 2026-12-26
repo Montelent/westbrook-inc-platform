@@ -75,8 +75,8 @@ FOR EACH ROW EXECUTE FUNCTION westbrook_guard_statement_line_source();
 CREATE OR REPLACE FUNCTION westbrook_guard_reconciliation() RETURNS trigger AS $reconguard$
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        IF NEW.status <> 'draft' THEN
-            RAISE EXCEPTION 'Reconciliations must be created as drafts';
+        IF NEW.status <> 'draft' OR NEW.prepared_by IS NULL THEN
+            RAISE EXCEPTION 'Reconciliations must be created as drafts with a preparer';
         END IF;
         RETURN NEW;
     END IF;
