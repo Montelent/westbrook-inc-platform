@@ -33,7 +33,7 @@ class UserGovernanceController extends Controller
             'filters' => $request->only('search', 'status'),
             'roles' => Role::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'requests' => GovernanceRequest::query()->with(['requester:id,name', 'subject:id,name,email', 'reviewer:id,name'])->latest()->limit(30)->get(),
-            'invitations' => StaffInvitation::query()->with(['requester:id,name', 'approver:id,name'])->whereIn('status', ['pending_approval', 'pending', 'delivery_failed'])->latest()->limit(30)->get(['id', 'uuid', 'name', 'email', 'role_ids', 'requested_by', 'approved_by', 'status', 'reason', 'expires_at', 'sent_at']),
+            'invitations' => StaffInvitation::query()->with(['requester:id,name', 'approver:id,name'])->whereIn('status', ['pending_approval', 'pending_delivery', 'pending', 'delivery_failed'])->latest()->limit(30)->get(['id', 'uuid', 'name', 'email', 'role_ids', 'requested_by', 'approved_by', 'status', 'reason', 'expires_at', 'sent_at']),
         ]);
     }
 
