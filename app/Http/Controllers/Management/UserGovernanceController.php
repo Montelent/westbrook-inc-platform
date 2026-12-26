@@ -1,18 +1,18 @@
 <?php
 
-namespace App\\Http\\Controllers\\Management;
+namespace App\Http\Controllers\Management;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\GovernanceRequest;
-use App\\Models\\Role;
-use App\\Models\\User;
-use App\\Services\\GovernanceAudit;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Http\Controllers\Controller;
+use App\Models\GovernanceRequest;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\GovernanceAudit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class UserGovernanceController extends Controller
 {
