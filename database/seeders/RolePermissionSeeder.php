@@ -1,0 +1,35 @@
+<?php
+namespace Database\Seeders;
+use App\Models\Permission;
+use App\Models\Role;
+use Illuminate\Database\Seeder;
+class RolePermissionSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $permissions = [
+            'investor.portal.access'=>'Access investor portal','investor.profile.read'=>'Read own investor profile','investor.portfolio.read'=>'Read own portfolio','investor.statements.read'=>'Read own statements','investor.documents.manage'=>'Manage own investor documents',
+            'trading.access'=>'Access trading workspace','trading.orders.create'=>'Create trade orders','trading.orders.approve'=>'Approve trade orders',
+            'management.access'=>'Access management workspace','management.reports.read'=>'Read management reports','users.manage'=>'Manage platform user accounts','roles.manage'=>'Manage roles and permissions',
+            'compliance.access'=>'Access compliance workspace','compliance.cases.manage'=>'Manage compliance cases',
+            'finance.access'=>'Access finance workspace','finance.ledger.read'=>'Read financial ledger','finance.reconciliation.manage'=>'Manage reconciliations',
+            'operations.access'=>'Access operations workspace','risk.access'=>'Access risk workspace','risk.limits.manage'=>'Manage risk limits','audit.read'=>'Read audit records',
+        ];
+        $records = [];
+        foreach ($permissions as $slug=>$name) $records[$slug] = Permission::updateOrCreate(['slug'=>$slug], ['name'=>$name]);
+        $roles = [
+            'super-admin'=>['name'=>'Super Administrator','permissions'=>array_keys($permissions)],
+            'management'=>['name'=>'Management','permissions'=>['management.access','management.reports.read','investor.portfolio.read','audit.read']],
+            'investor'=>['name'=>'Investor','permissions'=>['investor.portal.access','investor.profile.read','investor.portfolio.read','investor.statements.read','investor.documents.manage']],
+            'trader'=>['name'=>'Trader','permissions'=>['trading.access','trading.orders.create','investor.portfolio.read']],
+            'compliance'=>['name'=>'Compliance Officer','permissions'=>['compliance.access','compliance.cases.manage','audit.read']],
+            'finance'=>['name'=>'Finance Officer','permissions'=>['finance.access','finance.ledger.read','finance.reconciliation.manage','audit.read']],
+            'operations'=>['name'=>'Operations','permissions'=>['operations.access','investor.profile.read','investor.documents.manage']],
+            'risk-officer'=>['name'=>'Risk Officer','permissions'=>['risk.access','risk.limits.manage','audit.read']],
+        ];
+        foreach ($roles as $slug=>$definition) {
+            $role = Role::updateOrCreate(['slug'=>$slug], ['name'=>$definition['name'],'is_system'=>true]);
+            $role->permissions()->sync(collect($definition['permissions'])->map(fn ($key)=>$records[$key]->id)->all());
+        }
+    }
+}
