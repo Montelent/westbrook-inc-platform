@@ -39,7 +39,8 @@ return new class extends Migration
         if (DB::getDriverName() === 'pgsql') {
             DB::unprepared(<<<'SQL'
 DROP TRIGGER IF EXISTS westbrook_statement_line_immutable ON statement_lines;
-CREATE OR REPLACE FUNCTION westbrook_guard_statement_line_source() RETURNS trigger AS $westbrook$
+CREATE OR REPLACE FUNCTION westbrook_guard_statement_line_source() RETURNS trigger AS $lineguard$
+DECLARE reconciliation_status varchar(16);
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'Imported statement lines cannot be deleted';
@@ -49,11 +50,73 @@ BEGIN
        ROW(OLD.uuid, OLD.statement_import_id, OLD.line_number, OLD.transaction_date, OLD.value_date, OLD.external_reference, OLD.description, OLD.currency_code, OLD.amount, OLD.row_hash) THEN
         RAISE EXCEPTION 'Imported statement source fields are immutable';
     END IF;
+    IF OLD.reconciliation_id IS NOT NULL AND NEW.reconciliation_id IS DISTINCT FROM OLD.reconciliation_id THEN
+        RAISE EXCEPTION 'A statement line cannot be moved to another reconciliation';
+    END IF;
+    IF NEW.reconciliation_id IS NULL THEN
+        RAISE EXCEPTION 'Statement line metadata can only change within a reconciliation';
+    END IF;
+    IF OLD.reconciliation_id IS NOT NULL THEN
+        SELECT status INTO reconciliation_status FROM reconciliations WHERE id = OLD.reconciliation_id FOR UPDATE;
+        IF reconciliation_status <> 'draft' THEN
+            RAISE EXCEPTION 'Statement lines are locked after reconciliation submission';
+        END IF;
+    END IF;
+    SELECT status INTO reconciliation_status FROM reconciliations WHERE id = NEW.reconciliation_id FOR UPDATE;
+    IF reconciliation_status <> 'draft' THEN
+        RAISE EXCEPTION 'Statement lines can only change in a draft reconciliation';
+    END IF;
     RETURN NEW;
 END;
-$westbrook$ LANGUAGE plpgsql;
+$lineguard$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_statement_line_immutable BEFORE UPDATE OR DELETE ON statement_lines
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_statement_line_source();
+
+CREATE OR REPLACE FUNCTION westbrook_guard_reconciliation() RETURNS trigger AS $reconguard$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.status <> 'draft' THEN
+            RAISE EXCEPTION 'Reconciliations must be created as drafts';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'Reconciliation records cannot be deleted';
+    END IF;
+    IF OLD.status = 'approved' THEN
+        RAISE EXCEPTION 'Approved reconciliations are immutable';
+    END IF;
+    IF ROW(NEW.uuid, NEW.bank_account_id, NEW.start_date, NEW.end_date, NEW.prepared_by)
+       IS DISTINCT FROM
+       ROW(OLD.uuid, OLD.bank_account_id, OLD.start_date, OLD.end_date, OLD.prepared_by) THEN
+        RAISE EXCEPTION 'Reconciliation identity and scope are immutable';
+    END IF;
+    IF NEW.status NOT IN ('draft', 'in_review', 'approved') THEN
+        RAISE EXCEPTION 'Invalid reconciliation status';
+    END IF;
+    IF NEW.status = 'in_review' AND OLD.status = 'draft' THEN
+        IF NEW.submitted_at IS NULL OR EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id AND status = 'unmatched') THEN
+            RAISE EXCEPTION 'Reconciliation submission requires all statement lines to be resolved';
+        END IF;
+    END IF;
+    IF NEW.status = 'approved' THEN
+        IF OLD.status <> 'in_review' OR NEW.reviewed_by IS NULL OR NEW.reviewed_by = NEW.prepared_by OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 8 THEN
+            RAISE EXCEPTION 'Approval requires independent review and a reason';
+        END IF;
+        IF EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id AND status = 'unmatched') THEN
+            RAISE EXCEPTION 'Reconciliation cannot be approved with unresolved lines';
+        END IF;
+    END IF;
+    IF OLD.status = 'in_review' AND NEW.status = 'draft' THEN
+        IF NEW.reviewed_by IS NULL OR NEW.reviewed_by = NEW.prepared_by OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 8 THEN
+            RAISE EXCEPTION 'Returning a reconciliation requires independent review and a reason';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$reconguard$ LANGUAGE plpgsql;
+CREATE TRIGGER westbrook_reconciliation_guard BEFORE INSERT OR UPDATE OR DELETE ON reconciliations
+FOR EACH ROW EXECUTE FUNCTION westbrook_guard_reconciliation();
 SQL);
         }
     }
@@ -62,6 +125,8 @@ SQL);
     {
         if (DB::getDriverName() === 'pgsql') {
             DB::unprepared(<<<'SQL'
+DROP TRIGGER IF EXISTS westbrook_reconciliation_guard ON reconciliations;
+DROP FUNCTION IF EXISTS westbrook_guard_reconciliation();
 DROP TRIGGER IF EXISTS westbrook_statement_line_immutable ON statement_lines;
 DROP FUNCTION IF EXISTS westbrook_guard_statement_line_source();
 CREATE TRIGGER westbrook_statement_line_immutable BEFORE UPDATE OR DELETE ON statement_lines
