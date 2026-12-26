@@ -101,7 +101,7 @@ class StaffInvitationController extends Controller
         $token = Str::random(64);
         $record = DB::transaction(function () use ($request, $invitation, $audit, $token): StaffInvitation {
             $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
-            abort_unless(in_array($locked->status, ['pending', 'delivery_failed'], true), 409);
+            abort_unless(in_array($locked->status, ['pending', 'pending_delivery', 'delivery_failed'], true), 409);
             $before = ['status' => $locked->status, 'expires_at' => $locked->expires_at?->toIso8601String()];
             $locked->forceFill([
                 'token_hash' => hash('sha256', $token),
