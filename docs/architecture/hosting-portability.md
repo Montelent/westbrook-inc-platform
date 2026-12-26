@@ -5,8 +5,18 @@ Hostinger is the initial test environment, not a permanent provider decision. Th
 
 Portability does not mean every shared-hosting plan can run every Laravel capability. The core application will use standard PHP, PostgreSQL and Laravel interfaces. Infrastructure-dependent features will be optional, with documented fallbacks.
 
+## Technology version policy
+- Select the latest stable, non-preview releases at scaffold time and refresh patch versions before each release.
+- Backend baseline: Laravel 13 latest stable patch. Laravel 13 supports PHP 8.3–8.6.
+- PHP target: latest security-patched PHP 8.6 where available. On Hostinger, use the newest supported PHP release that is at least 8.3; run CI against PHP 8.6 as the forward-compatibility target.
+- Frontend baseline: latest stable Vue 3, Inertia.js 3 adapters compatible with Laravel 13 and Vue 3, TypeScript 7 stable, Vite 8 stable, Tailwind CSS 4 stable.
+- Build runtime: Node.js 26 LTS in CI/build environment. Node.js is not required on the production shared host.
+- Database: newest generally available PostgreSQL major supported by the chosen provider. PostgreSQL 19 is the current upstream major; verify Supabase's selectable project versions before creating the project.
+- Do not use alpha, beta, release-candidate, nightly or canary releases in the production dependency graph.
+- Commit composer.lock and package-lock.json; use reproducible, audited dependency installs. Pin framework major versions and use compatible semver ranges for patch updates.
+
 ## Portability rules
-- Use a Laravel-supported PHP version and extensions; the initial application baseline is Laravel 13 / PHP 8.3+, subject to confirming the Hostinger plan.
+- Use the selected Laravel-supported PHP version and extensions.
 - Use PostgreSQL as the primary database. Do not silently substitute another production database.
 - Use Laravel's standard cache, queue, filesystem, mail, session and logging interfaces; isolate provider-specific SDKs behind adapters.
 - Credentials belong in environment configuration, never source control.
@@ -64,14 +74,14 @@ Shared hosting is suitable for development, demos and low-volume validation only
 
 ## Hostinger validation checklist
 Before deploying, verify:
-1. PHP 8.3+ is available for the website and CLI.
+1. PHP 8.3+ is available for the website and CLI. Prefer the latest security-patched PHP version offered by Hostinger.
 2. Required PHP extensions are available, especially pdo_pgsql, OpenSSL, cURL, mbstring, DOM/XML, fileinfo and tokenizer.
 3. Outbound TCP access to the Supabase Session pooler on port 5432 is allowed.
 4. SSH and Composer deployment are available, or a tested artifact deployment process exists.
 5. Cron is available for scheduled tasks.
 6. The domain document root can safely target Laravel's public directory, or a hosting-specific layout can protect all non-public files.
 7. Upload limits, execution time, memory, storage and SSL meet test requirements.
-8. The Supabase database project is in a suitable region and uses SSL.
+8. The Supabase database project is in a suitable region and offers the selected stable PostgreSQL major version.
 
 Never place the entire Laravel project inside a publicly served directory with only an assumed rewrite rule. Laravel's public directory must be the only web entry point.
 
