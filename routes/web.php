@@ -22,6 +22,13 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/finance/treasury', [TreasuryController::class, 'index'])->middleware('can:treasury.access')->name('finance.treasury.index');
         Route::post('/finance/treasury/accounts', [TreasuryController::class, 'createBankAccount'])->middleware('can:treasury.accounts.manage')->name('finance.treasury.accounts.create');
         Route::post('/finance/treasury/accounts/{bankAccount}/statements', [TreasuryController::class, 'importStatement'])->middleware(['can:treasury.statements.import', 'throttle:10,1'])->name('finance.treasury.statements.import');
+        Route::post('/finance/treasury/reconciliations', [TreasuryController::class, 'createReconciliation'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.create');
+        Route::post('/finance/treasury/reconciliations/{reconciliation}/lines/{line}/match', [TreasuryController::class, 'matchLine'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.match');
+        Route::post('/finance/treasury/reconciliations/{reconciliation}/lines/{line}/exclude', [TreasuryController::class, 'excludeLine'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.exclude');
+        Route::post('/finance/treasury/reconciliations/{reconciliation}/lines/{line}/unmatch', [TreasuryController::class, 'unmatchLine'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.unmatch');
+        Route::post('/finance/treasury/reconciliations/{reconciliation}/lines/{line}/reinclude', [TreasuryController::class, 'reincludeLine'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.reinclude');
+        Route::post('/finance/treasury/reconciliations/{reconciliation}/submit', [TreasuryController::class, 'submitReconciliation'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.submit');
+        Route::post('/finance/treasury/reconciliations/{reconciliation}/review', [TreasuryController::class, 'reviewReconciliation'])->middleware('can:treasury.reconciliation.review')->name('finance.treasury.reconciliations.review');
         Route::get('/risk', fn () => Inertia::render('Portals/Risk'))->middleware('can:risk.access')->name('risk.home');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', fn () => Inertia::render('Portals/Investor'))->middleware(['privileged.mfa', 'can:investor.portal.access'])->name('investor.home');
