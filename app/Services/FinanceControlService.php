@@ -47,7 +47,7 @@ class FinanceControlService
         abort_unless(in_array($status, ['active', 'inactive'], true), 422);
         return DB::transaction(function () use ($accountId, $status, $actor, $request): LedgerAccount {
             $account = LedgerAccount::query()->lockForUpdate()->findOrFail($accountId);
-            abort_if($account->is_system && $status !== 'active', 422, 'System accounts cannot be deactivated through this workflow.');
+            abort_if($account->is_system && $status !== 'active', 422, 'System accounts cannot be deactivated through this workflow.');\n            abort_if($status === 'inactive' && $account->children()->where('status', 'active')->exists(), 422, 'Deactivate active child accounts before deactivating this parent account.');
             $before = ['status' => $account->status];
             $account->forceFill(['status' => $status])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.account.status_changed', 'Chart-of-accounts status changed.', $before, ['account_id' => $account->id, 'status' => $status]);
@@ -64,7 +64,7 @@ class FinanceControlService
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
         ])->validate();
         return DB::transaction(function () use ($data, $actor, $request): LedgerPeriod {
-            LedgerPeriod::query()->lockForUpdate()->get(['id']);
+            if (DB::getDriverName() === 'pgsql') {\n                DB::select('SELECT pg_advisory_xact_lock(20261226, 7)');\n            }\n            LedgerPeriod::query()->lockForUpdate()->get(['id']);
             $overlap = LedgerPeriod::query()->whereDate('starts_on', '<=', $data['ends_on'])->whereDate('ends_on', '>=', $data['starts_on'])->exists();
             abort_if($overlap, 422, 'Accounting periods cannot overlap.');
             $period = LedgerPeriod::create([...$data, 'uuid' => (string) Str::uuid(), 'status' => 'open', 'opened_by' => $actor->id]);
