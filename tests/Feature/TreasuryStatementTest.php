@@ -127,7 +127,9 @@ class TreasuryStatementTest extends TestCase
         Storage::disk('local')->assertExists($first->storage_path);
         $this->assertDatabaseCount('statement_imports', 1);
         $this->assertDatabaseCount('statement_lines', 2);
-    }
+
+        $this->expectException(HttpException::class);
+        $fixtures['service']->importCsv($bankAccount, $file, '2027-02-01', '2027-02-28', $fixtures['user'], $this->request());
 
     public function test_import_rejects_wrong_currency_and_malformed_amounts(): void
     {
