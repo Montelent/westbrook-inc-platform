@@ -31,15 +31,15 @@ class StaffInvitationController extends Controller
 
         $roles = Role::query()->whereIn('id', $data['role_ids'])->get();
         abort_if($roles->count() !== count($data['role_ids']) || $roles->contains(fn (Role $role) => in_array($role->slug, ['super-admin', 'investor'], true)), 422, 'This invitation workflow is limited to non-investor staff roles. Super-admin provisioning uses the break-glass process.');
-        abort_if(User::where('email', $data['email'])->exists(), 422, 'An account already exists for this email address.');
-        abort_if(StaffInvitation::where('email', $data['email'])->whereIn('status', ['pending_approval', 'pending_delivery', 'pending'])->exists(), 422, 'An active invitation already exists for this email address.');
+        abort_if(User::whereRaw('LOWER(email) = ?', [mb_strtolower($data['email'])])->exists(), 422, 'An account already exists for this email address.');
+        abort_if(StaffInvitation::whereRaw('LOWER(email) = ?', [mb_strtolower($data['email'])])->whereIn('status', ['pending_approval', 'pending_delivery', 'pending'])->exists(), 422, 'An active invitation already exists for this email address.');
 
         DB::transaction(function () use ($request, $data, $audit): void {
             $invitation = StaffInvitation::create([
                 'uuid' => (string) Str::uuid(),
                 'name' => $data['name'],
                 'email' => mb_strtolower($data['email']),
-                'role_ids' => array_values($data['role_ids']),
+                'role_ids' => array_map('intval', array_values($data['role_ids'])),
                 'requested_by' => $request->user()->id,
                 'status' => 'pending_approval',
                 'reason' => $data['reason'],
@@ -57,7 +57,8 @@ class StaffInvitationController extends Controller
         DB::transaction(function () use ($request, $invitation, $audit, $token): void {
             $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
             abort_if($locked->status !== 'pending_approval', 409, 'This invitation is no longer awaiting approval.');
-            abort_if(User::where('email', $locked->email)->exists(), 422, 'An account now exists for this email address.');
+            abort_if($locked->requested_by === $request->user()->id, 403, 'The requester cannot approve their own invitation.');
+            abort_if(User::whereRaw('LOWER(email) = ?', [mb_strtolower($locked->email)])->exists(), 422, 'An account now exists for this email address.');
             $locked->forceFill([
                 'approved_by' => $request->user()->id,
                 'status' => 'pending_delivery',
@@ -111,6 +112,7 @@ class StaffInvitationController extends Controller
         abort_if(in_array($invitation->status, ['accepted', 'cancelled'], true), 409);
         DB::transaction(function () use ($request, $invitation, $audit): void {
             $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            abort_if(in_array($locked->status, ['accepted', 'cancelled'], true), 409);
             $before = ['status' => $locked->status];
             $locked->forceFill(['status' => 'cancelled', 'token_hash' => null])->save();
             $audit->record($request, $request->user()->id, null, 'staff_invitation.cancelled', $locked->reason, $before, ['invitation_id' => $locked->id, 'email' => $locked->email, 'status' => 'cancelled']);
@@ -142,7 +144,7 @@ class StaffInvitationController extends Controller
         DB::transaction(function () use ($request, $invitation, $data, $audit): void {
             $record = StaffInvitation::where('uuid', $invitation)->lockForUpdate()->firstOrFail();
             abort_unless($record->status === 'pending' && $record->expires_at?->isFuture() && $record->token_hash !== null && hash_equals($record->token_hash, hash('sha256', $data['token'])), 410, 'This invitation is invalid, expired or has already been used.');
-            abort_if(User::where('email', $record->email)->exists(), 409, 'An account already exists for this email address.');
+            abort_if(User::whereRaw('LOWER(email) = ?', [mb_strtolower($record->email)])->exists(), 409, 'An account already exists for this email address.');
             $user = User::create([
                 'name' => $record->name,
                 'email' => $record->email,
