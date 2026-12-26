@@ -29,7 +29,8 @@ class StaffInvitationController extends Controller
                 ->latest()
                 ->limit(100)
                 ->get(),
-            'roles' => Role::query()->where('slug', '<>', 'super-admin')->orderBy('name')->get(['id', 'name', 'slug']),\n            'canReview' => $request->user()->can('roles.manage'),
+            'roles' => Role::query()->where('slug', '<>', 'super-admin')->orderBy('name')->get(['id', 'name', 'slug']),
+            'canReview' => $request->user()->can('roles.manage'),
         ]);
     }
 
