@@ -16,7 +16,7 @@ Periods are date-bounded and may not overlap. A period cannot close while it con
 
 ## Journal maker-checker
 
-A journal creator submits a complete draft for review. A different authorized reviewer records approve/reject and a rationale. The maker cannot approve their own journal. Posting remains a separate permission and is permitted only after approval. A rejected journal is not editable or postable; create a corrected replacement draft.
+A journal creator submits a complete draft for review. A different authorized reviewer records approve/reject and a rationale. The maker cannot approve their own journal. Posting remains a separate permission and is permitted only after approval. A rejected journal is marked void, retained for audit, and cannot be posted; create a corrected replacement draft.
 
 ## Database immutability
 
