@@ -43,6 +43,7 @@ class FinanceControlController extends Controller
     public function createAccount(Request $request, FinanceControlService $service): RedirectResponse
     {
         $service->createAccount($request->all(), $request->user(), $request);
+
         return back()->with('success', 'Ledger account created.');
     }
 
@@ -50,24 +51,28 @@ class FinanceControlController extends Controller
     {
         $data = $request->validate(['status' => ['required', 'in:active,inactive']]);
         $service->setAccountStatus($account, $data['status'], $request->user(), $request);
+
         return back()->with('success', 'Ledger account status updated.');
     }
 
     public function createPeriod(Request $request, FinanceControlService $service): RedirectResponse
     {
         $service->createPeriod($request->all(), $request->user(), $request);
+
         return back()->with('success', 'Accounting period opened.');
     }
 
     public function closePeriod(Request $request, int $period, FinanceControlService $service): RedirectResponse
     {
         $service->closePeriod($period, $request->user(), $request);
+
         return back()->with('success', 'Accounting period closed.');
     }
 
     public function submitJournal(Request $request, string $journal, FinanceControlService $service): RedirectResponse
     {
         $service->submitJournal($journal, $request->user(), $request);
+
         return back()->with('success', 'Journal submitted for independent approval.');
     }
 
@@ -75,12 +80,14 @@ class FinanceControlController extends Controller
     {
         $data = $request->validate(['decision' => ['required', 'in:approve,reject'], 'note' => ['required', 'string', 'min:8', 'max:500']]);
         $service->reviewJournal($journal, $data['decision'], $data['note'], $request->user(), $request);
+
         return back()->with('success', 'Journal approval decision recorded.');
     }
 
     public function postJournal(Request $request, string $journal, JournalPostingService $service): RedirectResponse
     {
         $service->postDraft($journal, $request->user(), $request);
+
         return back()->with('success', 'Approved journal posted.');
     }
 }
