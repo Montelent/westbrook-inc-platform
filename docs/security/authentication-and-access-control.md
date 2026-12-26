@@ -11,8 +11,8 @@ System roles are seeded idempotently: `super-admin`, `management`, `investor`, `
 Permissions are enforced through Laravel Gates and the `can` middleware. The super-admin role is an explicit bypass. Frontend visibility is never treated as authorization.
 Investor permissions do not include staff finance, trading, management, compliance, operations or risk access. All sensitive operations still require dedicated policies, validation and audit events.
 ## Privileged MFA
-Super-admin, management, trader, compliance, finance, operations and risk-officer users cannot enter privileged workspaces until TOTP is enabled and confirmed. They are redirected to Account Security. Fortify requires password confirmation before 2FA settings can be changed.
-Investor users are not currently in the mandatory privileged-role list; revisit this decision before onboarding real investors.
+All portal roles, including investor, super-admin, management, trader, compliance, finance, operations and risk-officer, cannot enter their portal workspaces until TOTP is enabled and confirmed. This protects investor accounts as well as staff accounts. They are redirected to Account Security. Fortify requires password confirmation before 2FA settings can be changed.
+Every role seeded by the platform is covered by the MFA gate.
 ## First administrator
 Run `php artisan db:seed --class=RolePermissionSeeder`, then run `php artisan platform:admin:create` from a trusted shell. The command prompts for email, name and password using hidden terminal input, requires a strong password and creates no default account. It does not accept a password argument. The first administrator must configure TOTP before entering staff workspaces.
 ## Production controls still required
