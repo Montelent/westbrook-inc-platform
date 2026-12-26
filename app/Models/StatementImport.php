@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StatementImport extends Model
 {
+    protected $hidden = ['storage_path', 'file_sha256'];
     protected $fillable = ['uuid', 'bank_account_id', 'period_start', 'period_end', 'original_filename', 'storage_path', 'file_sha256', 'record_count', 'status', 'imported_by', 'imported_at'];
 
     protected function casts(): array
