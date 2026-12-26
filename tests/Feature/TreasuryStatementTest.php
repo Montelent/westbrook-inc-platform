@@ -12,6 +12,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use LogicException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -157,4 +158,40 @@ class TreasuryStatementTest extends TestCase
         $this->expectException(HttpException::class);
         $fixtures['service']->importCsv($bankAccount, $file, '2027-01-01', '2027-01-31', $fixtures['user'], $this->request());
     }
+
+    public function test_imported_statement_lines_cannot_be_changed_through_eloquent(): void
+    {
+        Storage::fake('local');
+        $fixtures = $this->fixtures();
+        $bankAccount = $this->bankAccount($fixtures);
+        $csv = implode("\n", [
+            'transaction_date,value_date,reference,description,currency_code,amount',
+            '2027-01-03,2027-01-03,DEP-002,Original row,USD,15.00',
+        ]);
+        $file = UploadedFile::fake()->createWithContent('immutable.csv', $csv);
+        $import = $fixtures['service']->importCsv($bankAccount, $file, '2027-01-01', '2027-01-31', $fixtures['user'], $this->request());
+        $line = $import->lines()->firstOrFail();
+        $line->description = 'Changed row';
+
+        $this->expectException(LogicException::class);
+        $line->save();
+    }
+
+    public function test_imported_statement_metadata_cannot_be_changed_through_eloquent(): void
+    {
+        Storage::fake('local');
+        $fixtures = $this->fixtures();
+        $bankAccount = $this->bankAccount($fixtures);
+        $csv = implode("\n", [
+            'transaction_date,value_date,reference,description,currency_code,amount',
+            '2027-01-03,2027-01-03,DEP-003,Original row,USD,15.00',
+        ]);
+        $file = UploadedFile::fake()->createWithContent('immutable-meta.csv', $csv);
+        $import = $fixtures['service']->importCsv($bankAccount, $file, '2027-01-01', '2027-01-31', $fixtures['user'], $this->request());
+        $import->record_count = 0;
+
+        $this->expectException(LogicException::class);
+        $import->save();
+    }
+
 }
