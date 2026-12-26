@@ -44,7 +44,7 @@ class TreasuryReconciliationService
                 ->whereDate('start_date', '<=', $data['end_date'])
                 ->whereDate('end_date', '>=', $data['start_date'])
                 ->exists();
-            abort_unless(! $overlap, 409, 'A reconciliation already exists for an overlapping period on this treasury account.');
+            abort_if($overlap, 409, 'A reconciliation already exists for an overlapping period on this treasury account.');
 
             $lines = StatementLine::query()
                 ->whereNull('reconciliation_id')
@@ -217,7 +217,7 @@ class TreasuryReconciliationService
             abort_unless($reconciliation->status === 'draft', 409, 'Only draft reconciliations can be submitted.');
             abort_unless($reconciliation->prepared_by === $actor->id, 403, 'Only the reconciliation preparer can submit it.');
             abort_unless($reconciliation->statementLines()->exists(), 422, 'An empty reconciliation cannot be submitted.');
-            abort_unless(! $reconciliation->statementLines()->where('status', 'unmatched')->exists(), 422, 'Resolve every statement line by matching it or recording an exclusion reason.');
+            abort_if($reconciliation->statementLines()->where('status', 'unmatched')->exists(), 422, 'Resolve every statement line by matching it or recording an exclusion reason.');
 
             $reconciliation->forceFill(['status' => 'in_review', 'submitted_at' => now()])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'treasury.reconciliation.submitted', 'Treasury reconciliation submitted for independent review.', null, [
@@ -241,8 +241,9 @@ class TreasuryReconciliationService
             $reconciliation = Reconciliation::query()->where('uuid', $reconciliationUuid)->lockForUpdate()->firstOrFail();
             abort_unless($reconciliation->status === 'in_review', 409, 'Only submitted reconciliations can be reviewed.');
             abort_unless($reconciliation->prepared_by !== $actor->id, 403, 'The reconciliation preparer cannot approve or reject their own reconciliation.');
-            abort_unless(! $reconciliation->statementLines()->where('status', 'unmatched')->exists(), 409, 'Reconciliation lines changed after submission; resolve them before review.');
+            abort_if($reconciliation->statementLines()->where('status', 'unmatched')->exists(), 409, 'Reconciliation lines changed after submission; resolve them before review.');
 
+            $decisionLabel = $data['decision'] === 'approve' ? 'approved' : 'rejected';
             $reconciliation->forceFill([
                 'status' => $data['decision'] === 'approve' ? 'approved' : 'draft',
                 'reviewed_by' => $actor->id,
@@ -250,7 +251,7 @@ class TreasuryReconciliationService
                 'review_note' => $data['note'],
             ])->save();
 
-            app(GovernanceAudit::class)->record($request, $actor->id, null, 'treasury.reconciliation.'.$data['decision'].'d', 'Treasury reconciliation '.$data['decision'].'d after independent review.', null, [
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'treasury.reconciliation.'.$decisionLabel, 'Treasury reconciliation '.$decisionLabel.' after independent review.', null, [
                 'reconciliation_id' => $reconciliation->id,
                 'prepared_by' => $reconciliation->prepared_by,
                 'decision' => $data['decision'],
