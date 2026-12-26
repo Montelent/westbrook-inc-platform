@@ -17,7 +17,8 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/risk', fn () => Inertia::render('Portals/Risk'))->middleware('can:risk.access')->name('risk.home');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', fn () => Inertia::render('Portals/Investor'))->middleware(['privileged.mfa', 'can:investor.portal.access'])->name('investor.home');
-        Route::get('/management/admin/audit', [AuditLogController::class, 'index'])->middleware('can:audit.read')->name('management.admin.audit.index');\n        Route::middleware('can:users.manage')->prefix('management/admin')->name('management.admin.')->group(function (): void {
+        Route::get('/management/admin/audit', [AuditLogController::class, 'index'])->middleware('can:audit.read')->name('management.admin.audit.index');
+        Route::middleware('can:users.manage')->prefix('management/admin')->name('management.admin.')->group(function (): void {
             Route::get('/users', [UserGovernanceController::class, 'index'])->name('users.index');
             Route::post('/users/{user}/requests', [UserGovernanceController::class, 'requestChange'])->name('users.request');
             Route::post('/requests/{governanceRequest}/review', [UserGovernanceController::class, 'review'])->middleware('can:roles.manage')->name('requests.review');
