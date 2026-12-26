@@ -83,29 +83,51 @@ class StaffInvitationController extends Controller
         return back()->with('success', 'Invitation approved and email sent.');
     }
 
-    public function resend(Request $request, StaffInvitation $invitation): RedirectResponse
+    public function resend(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
     {
-        abort_unless(in_array($invitation->status, ['pending', 'delivery_failed'], true), 409);
-        abort_if($invitation->expires_at?->isPast(), 410, 'This invitation has expired. Create a new invitation request.');
         $token = Str::random(64);
-        $invitation->forceFill(['token_hash' => hash('sha256', $token), 'status' => 'pending_delivery', 'expires_at' => now()->addHours(48)])->save();
+        $record = DB::transaction(function () use ($request, $invitation, $audit, $token): StaffInvitation {
+            $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            abort_unless(in_array($locked->status, ['pending', 'delivery_failed'], true), 409);
+            $before = ['status' => $locked->status, 'expires_at' => $locked->expires_at?->toIso8601String()];
+            $locked->forceFill([
+                'token_hash' => hash('sha256', $token),
+                'status' => 'pending_delivery',
+                'expires_at' => now()->addHours(48),
+            ])->save();
+            $audit->record($request, $request->user()->id, null, 'staff_invitation.resent', $locked->reason, $before, ['invitation_id' => $locked->id, 'email' => $locked->email, 'expires_at' => $locked->expires_at->toIso8601String()]);
+
+            return $locked;
+        });
 
         try {
-            Notification::route('mail', $invitation->email)->notify(new StaffInvitationNotification(
-                route('invitations.show', ['invitation' => $invitation->uuid, 'token' => $token]),
+            Notification::route('mail', $record->email)->notify(new StaffInvitationNotification(
+                route('invitations.show', ['invitation' => $record->uuid, 'token' => $token]),
                 $request->user()->name,
-                $invitation->expires_at->toDayDateTimeString(),
+                $record->expires_at->toDayDateTimeString(),
             ));
-            $invitation->forceFill(['status' => 'pending', 'sent_at' => now()])->save();
+            DB::transaction(function () use ($request, $record, $audit): void {
+                $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($record->id);
+                if ($locked->status === 'pending_delivery') {
+                    $locked->forceFill(['status' => 'pending', 'sent_at' => now()])->save();
+                    $audit->record($request, $request->user()->id, null, 'staff_invitation.email_sent', $locked->reason, ['status' => 'pending_delivery'], ['invitation_id' => $locked->id, 'email' => $locked->email]);
+                }
+            });
         } catch (\Throwable $exception) {
             report($exception);
-            $invitation->forceFill(['status' => 'delivery_failed'])->save();
+            DB::transaction(function () use ($request, $record, $audit): void {
+                $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($record->id);
+                if ($locked->status === 'pending_delivery') {
+                    $locked->forceFill(['status' => 'delivery_failed'])->save();
+                    $audit->record($request, $request->user()->id, null, 'staff_invitation.delivery_failed', $locked->reason, ['status' => 'pending_delivery'], ['invitation_id' => $locked->id, 'email' => $locked->email]);
+                }
+            });
+
             return back()->withErrors(['invitation' => 'Email delivery failed. Check mail configuration and retry.']);
         }
 
         return back()->with('success', 'A fresh single-use invitation link has been sent.');
     }
-
     public function cancel(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
     {
         abort_if(in_array($invitation->status, ['accepted', 'cancelled'], true), 409);
