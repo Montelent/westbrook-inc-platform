@@ -63,6 +63,9 @@ END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_audit_log_immutable BEFORE UPDATE OR DELETE ON audit_logs
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_audit_log();
+
+ALTER TABLE ledger_periods ADD CONSTRAINT westbrook_ledger_periods_no_overlap
+EXCLUDE USING gist (daterange(starts_on, ends_on, '[]') WITH &&);
 SQL);
     }
 
@@ -70,6 +73,7 @@ SQL);
     {
         if (DB::getDriverName() === 'pgsql') {
             DB::unprepared(<<<'SQL'
+ALTER TABLE ledger_periods DROP CONSTRAINT IF EXISTS westbrook_ledger_periods_no_overlap;
 DROP TRIGGER IF EXISTS westbrook_audit_log_immutable ON audit_logs;
 DROP FUNCTION IF EXISTS westbrook_guard_audit_log();
 DROP TRIGGER IF EXISTS westbrook_journal_line_immutable ON journal_lines;
