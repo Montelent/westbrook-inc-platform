@@ -183,42 +183,6 @@ class JournalPostingService
     {
         $this->authorize($actor, 'finance.ledger.post');
         abort(409, 'Journal reversals are temporarily disabled until a dedicated independent reversal-approval workflow is implemented.');
-
-        return DB::transaction(function () use ($journalUuid, $effectiveDate, $idempotencyKey, $actor, $request): JournalEntry {
-            $original = JournalEntry::query()->where('uuid', $journalUuid)->lockForUpdate()->firstOrFail();
-            abort_unless($original->status === 'posted', 409, 'Only posted journal entries can be reversed.');
-
-            $existing = JournalEntry::where('idempotency_key', $idempotencyKey)->first();
-            if ($existing) {
-                abort_unless($existing->reversal_of_id === $original->id && $existing->status === 'posted', 409, 'The reversal idempotency key is already in use.');
-
-                return $existing->load('lines');
-            }
-            abort_if(JournalEntry::where('reversal_of_id', $original->id)->exists(), 409, 'This journal already has a posted reversal.');
-
-            $lines = $original->lines()->orderBy('line_number')->get();
-            $reversalLines = $lines->map(fn (JournalLine $line): array => [
-                'ledger_account_id' => $line->ledger_account_id,
-                'currency_code' => $line->currency_code,
-                'debit' => $line->credit,
-                'credit' => $line->debit,
-                'description' => $line->description,
-            ])->all();
-
-            $draft = $this->createDraft([
-                'description' => 'Reversal of '.$original->entry_number.': '.$original->description,
-                'effective_date' => $effectiveDate,
-                'idempotency_key' => $idempotencyKey,
-                'source_type' => 'journal_reversal',
-                'source_reference' => $original->uuid,
-                'lines' => $reversalLines,
-            ], $actor, $request);
-
-            abort_if($draft->status !== 'draft', 409, 'The reversal draft is not available for posting.');
-            $draft->forceFill(['reversal_of_id' => $original->id])->save();
-
-            return $this->postDraft($draft->uuid, $actor, $request);
-        });
     }
 
     private function authorize(User $actor, string $permission): void
