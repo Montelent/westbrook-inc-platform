@@ -15,7 +15,7 @@ class RolePermissionSeeder extends Seeder
             'trading.access' => 'Access trading workspace', 'trading.orders.create' => 'Create trade orders', 'trading.orders.approve' => 'Approve trade orders',
             'management.access' => 'Access management workspace', 'management.reports.read' => 'Read management reports', 'users.manage' => 'Manage platform user accounts', 'roles.manage' => 'Manage roles and permissions',
             'compliance.access' => 'Access compliance workspace', 'compliance.cases.manage' => 'Manage compliance cases',
-            'finance.access' => 'Access finance workspace', 'finance.ledger.read' => 'Read financial ledger', 'finance.reconciliation.manage' => 'Manage reconciliations',
+            'finance.access' => 'Access finance workspace', 'finance.ledger.read' => 'Read financial ledger', 'finance.ledger.draft' => 'Create draft journal entries', 'finance.ledger.post' => 'Post and reverse journal entries', 'finance.accounts.manage' => 'Manage chart of accounts', 'finance.periods.manage' => 'Manage accounting periods', 'finance.reconciliation.manage' => 'Manage reconciliations',
             'operations.access' => 'Access operations workspace', 'risk.access' => 'Access risk workspace', 'risk.limits.manage' => 'Manage risk limits', 'audit.read' => 'Read audit records',
         ];
         $records = [];
