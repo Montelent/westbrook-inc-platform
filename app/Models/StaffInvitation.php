@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StaffInvitation extends Model
 {
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
     protected $fillable = ['uuid', 'name', 'email', 'role_ids', 'token_hash', 'requested_by', 'approved_by', 'status', 'reason', 'expires_at', 'accepted_at', 'sent_at'];
 
     protected function casts(): array
