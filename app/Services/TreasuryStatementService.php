@@ -122,6 +122,13 @@ class TreasuryStatementService
 
                 return $import->load('lines');
             });
+        } catch (QueryException $exception) {
+            Storage::disk('local')->delete($path);
+            $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->first();
+            if ($existing) {
+                return $existing;
+            }
+            throw $exception;
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
             throw $exception;
