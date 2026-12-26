@@ -27,8 +27,6 @@ class LedgerPostingTest extends TestCase
 
     private User $reviewer;
 
-    private User $reviewer;
-
     private LedgerPeriod $period;
 
     private LedgerAccount $debitAccount;
@@ -108,13 +106,6 @@ class LedgerPostingTest extends TestCase
         app(FinanceControlService::class)->reviewJournal($draft->uuid, 'approve', 'Independent review confirms supporting evidence.', $this->reviewer, $request);
     }
 
-    private function approve(JournalEntry $draft): void
-    {
-        $request = $this->request();
-        app(FinanceControlService::class)->submitJournal($draft->uuid, $this->admin, $request);
-        app(FinanceControlService::class)->reviewJournal($draft->uuid, 'approve', 'Independent review confirms supporting evidence.', $this->reviewer, $request);
-    }
-
     private function payload(string $key = 'journal-idempotency-key-001'): array
     {
         return [
@@ -137,7 +128,6 @@ class LedgerPostingTest extends TestCase
         $draft = $service->createDraft($this->payload(), $this->admin, $this->request());
 
         $this->assertSame('draft', $draft->status);
-        $this->approve($draft);
         $this->approve($draft);
         $posted = $service->postDraft($draft->uuid, $this->admin, $this->request());
 
@@ -193,24 +183,15 @@ class LedgerPostingTest extends TestCase
         $this->assertDatabaseCount('journal_entries', 1);
     }
 
-    public function test_posted_journal_can_only_be_reversed_once_with_a_balanced_reversal(): void
+    public function test_reversal_is_blocked_until_independent_reversal_review_is_available(): void
     {
         $this->setUpLedger();
         $service = app(JournalPostingService::class);
         $original = $service->createDraft($this->payload(), $this->admin, $this->request());
+        $this->approve($original);
         $service->postDraft($original->uuid, $this->admin, $this->request());
 
-        $reversal = $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-001', $this->admin, $this->request());
-
-        $this->assertSame('posted', $reversal->status);
-        $this->assertSame($original->id, $reversal->reversal_of_id);
-        $this->assertSame('125.5', $this->normalizeDecimal($reversal->lines()->where('ledger_account_id', $this->debitAccount->id)->value('credit')));
-        $this->assertSame('125.5', $this->normalizeDecimal($reversal->lines()->where('ledger_account_id', $this->creditAccount->id)->value('debit')));
-
-        $sameReversal = $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-001', $this->admin, $this->request());
-        $this->assertSame($reversal->id, $sameReversal->id);
-
         $this->expectException(HttpException::class);
-        $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-002', $this->admin, $this->request());
+        $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-001', $this->admin, $this->request());
     }
 }
