@@ -19,8 +19,8 @@ class UserGovernanceController extends Controller
     public function index(Request $request): Response
     {
         $users = User::query()
-            ->when($request->string('search')->isNotEmpty(), fn ($query) => $query->where(fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower((string) $request->string('search')).'%'])->orWhereRaw('LOWER(email) LIKE ?', ['%'.mb_strtolower((string) $request->string('search')).'%'])))
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
+            ->when($request->filled('search'), fn ($query) => $query->where(fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower((string) $request->string('search')).'%'])->orWhereRaw('LOWER(email) LIKE ?', ['%'.mb_strtolower((string) $request->string('search')).'%'])))
+            ->when($request->filled('status'), fn ($query) => $query->where('status', (string) $request->string('status')))
             ->with('roles:id,name,slug')
             ->orderBy('name')
             ->paginate(20)
