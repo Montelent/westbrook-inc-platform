@@ -98,12 +98,12 @@ BEGIN
         RAISE EXCEPTION 'Invalid reconciliation status';
     END IF;
     IF NEW.status = 'in_review' AND OLD.status = 'draft' THEN
-        IF NEW.submitted_at IS NULL OR EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id AND status = 'unmatched') THEN
+        IF NEW.submitted_at IS NULL OR NEW.reviewed_by IS NOT NULL OR NEW.reviewed_at IS NOT NULL OR NEW.review_note IS NOT NULL OR EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id AND status = 'unmatched') THEN
             RAISE EXCEPTION 'Reconciliation submission requires all statement lines to be resolved';
         END IF;
     END IF;
     IF NEW.status = 'approved' THEN
-        IF OLD.status <> 'in_review' OR NEW.reviewed_by IS NULL OR NEW.reviewed_by = NEW.prepared_by OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 8 THEN
+        IF OLD.status <> 'in_review' OR NEW.reviewed_by IS NULL OR NEW.reviewed_by = NEW.prepared_by OR NEW.reviewed_at IS NULL OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 8 THEN
             RAISE EXCEPTION 'Approval requires independent review and a reason';
         END IF;
         IF EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id AND status = 'unmatched') THEN
