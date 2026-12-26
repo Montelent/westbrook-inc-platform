@@ -13,7 +13,7 @@ class RolePermissionSeeder extends Seeder
         $permissions = [
             'investor.portal.access' => 'Access investor portal', 'investor.profile.read' => 'Read own investor profile', 'investor.portfolio.read' => 'Read own portfolio', 'investor.statements.read' => 'Read own statements', 'investor.documents.manage' => 'Manage own investor documents',
             'trading.access' => 'Access trading workspace', 'trading.orders.create' => 'Create trade orders', 'trading.orders.approve' => 'Approve trade orders',
-            'management.access' => 'Access management workspace', 'management.reports.read' => 'Read management reports', 'users.manage' => 'Manage platform user accounts', 'roles.manage' => 'Manage roles and permissions',
+            'management.access' => 'Access management workspace', 'management.reports.read' => 'Read management reports', 'users.manage' => 'Manage platform user accounts', 'users.invite' => 'Request and resend staff invitations', 'roles.manage' => 'Manage roles and permissions',
             'compliance.access' => 'Access compliance workspace', 'compliance.cases.manage' => 'Manage compliance cases',
             'finance.access' => 'Access finance workspace', 'finance.ledger.read' => 'Read financial ledger', 'finance.reconciliation.manage' => 'Manage reconciliations',
             'operations.access' => 'Access operations workspace', 'risk.access' => 'Access risk workspace', 'risk.limits.manage' => 'Manage risk limits', 'audit.read' => 'Read audit records',
