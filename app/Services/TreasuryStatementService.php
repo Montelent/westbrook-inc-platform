@@ -27,7 +27,7 @@ class TreasuryStatementService
             'ledger_account_id' => ['required', 'integer', 'exists:ledger_accounts,id', 'unique:bank_accounts,ledger_account_id'],
         ])->validate();
 
-        $ledgerAccount = LedgerAccount::findOrFail($data['ledger_account_id']);
+        $ledgerAccount = LedgerAccount::findOrFail($data['ledger_account_id']);\n        abort_unless(\\App\\Models\\Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The selected currency is inactive.');
         abort_unless(
             $ledgerAccount->status === 'active'
                 && ! $ledgerAccount->is_control
@@ -60,7 +60,7 @@ class TreasuryStatementService
     public function importCsv(BankAccount $bankAccount, UploadedFile $file, string $periodStart, string $periodEnd, User $actor, Request $request): StatementImport
     {
         $this->authorize($actor, 'treasury.statements.import');
-        abort_unless($bankAccount->status === 'active', 409, 'Only active bank accounts can receive statement imports.');
+        abort_unless($bankAccount->status === 'active', 409, 'Only active bank accounts can receive statement imports.');\n        abort_unless($periodStart <= $periodEnd, 422, 'Statement period end must be on or after the start date.');
         $hash = hash_file('sha256', $file->getRealPath());
         $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->first();
         if ($existing) {
@@ -88,7 +88,7 @@ class TreasuryStatementService
                     'bank_account_id' => $bankAccount->id,
                     'period_start' => $periodStart,
                     'period_end' => $periodEnd,
-                    'original_filename' => basename($file->getClientOriginalName()),
+                    'original_filename' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
                     'storage_path' => $path,
                     'file_sha256' => $hash,
                     'record_count' => count($rows),
