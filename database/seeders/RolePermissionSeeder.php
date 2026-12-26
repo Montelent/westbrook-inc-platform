@@ -15,7 +15,7 @@ class RolePermissionSeeder extends Seeder
             'trading.access' => 'Access trading workspace', 'trading.orders.create' => 'Create trade orders', 'trading.orders.approve' => 'Approve trade orders',
             'management.access' => 'Access management workspace', 'management.reports.read' => 'Read management reports', 'users.manage' => 'Manage platform user accounts', 'roles.manage' => 'Manage roles and permissions',
             'compliance.access' => 'Access compliance workspace', 'compliance.cases.manage' => 'Manage compliance cases',
-            'finance.access' => 'Access finance workspace', 'finance.ledger.read' => 'Read financial ledger', 'finance.ledger.draft' => 'Create draft journal entries', 'finance.ledger.post' => 'Post independently approved journal entries', 'finance.ledger.review' => 'Review and approve journal entries', 'finance.accounts.manage' => 'Manage chart of accounts', 'finance.periods.manage' => 'Manage accounting periods', 'finance.reconciliation.manage' => 'Manage reconciliations',
+            'finance.access' => 'Access finance workspace', 'treasury.access' => 'Access treasury workspace', 'treasury.accounts.manage' => 'Manage treasury bank account registry', 'treasury.statements.import' => 'Import bank and custodian statements', 'treasury.reconciliation.manage' => 'Prepare reconciliations', 'treasury.reconciliation.review' => 'Review reconciliations', 'finance.ledger.read' => 'Read financial ledger', 'finance.ledger.draft' => 'Create draft journal entries', 'finance.ledger.post' => 'Post independently approved journal entries', 'finance.ledger.review' => 'Review and approve journal entries', 'finance.accounts.manage' => 'Manage chart of accounts', 'finance.periods.manage' => 'Manage accounting periods', 'finance.reconciliation.manage' => 'Manage reconciliations',
             'operations.access' => 'Access operations workspace', 'risk.access' => 'Access risk workspace', 'risk.limits.manage' => 'Manage risk limits', 'audit.read' => 'Read audit records',
         ];
         $records = [];
@@ -28,7 +28,7 @@ class RolePermissionSeeder extends Seeder
             'investor' => ['name' => 'Investor', 'permissions' => ['investor.portal.access', 'investor.profile.read', 'investor.portfolio.read', 'investor.statements.read', 'investor.documents.manage']],
             'trader' => ['name' => 'Trader', 'permissions' => ['trading.access', 'trading.orders.create', 'investor.portfolio.read']],
             'compliance' => ['name' => 'Compliance Officer', 'permissions' => ['compliance.access', 'compliance.cases.manage', 'audit.read']],
-            'finance' => ['name' => 'Finance Officer', 'permissions' => ['finance.access', 'finance.ledger.read', 'finance.ledger.draft', 'finance.ledger.review', 'finance.accounts.manage', 'finance.periods.manage', 'finance.reconciliation.manage', 'audit.read']],
+            'finance' => ['name' => 'Finance Officer', 'permissions' => ['finance.access', 'finance.ledger.read', 'finance.ledger.draft', 'finance.ledger.review', 'finance.accounts.manage', 'finance.periods.manage', 'finance.reconciliation.manage', 'treasury.access', 'treasury.accounts.manage', 'treasury.statements.import', 'audit.read']],
             'operations' => ['name' => 'Operations', 'permissions' => ['operations.access', 'investor.profile.read', 'investor.documents.manage']],
             'risk-officer' => ['name' => 'Risk Officer', 'permissions' => ['risk.access', 'risk.limits.manage', 'audit.read']],
         ];
