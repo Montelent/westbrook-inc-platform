@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Management;
 
-use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controller;
 use App\Models\GovernanceRequest;
 use App\Models\Role;
 use App\Models\User;
