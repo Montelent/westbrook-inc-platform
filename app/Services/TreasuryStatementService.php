@@ -23,24 +23,26 @@ class TreasuryStatementService
         $data = validator($input, [
             'name' => ['required', 'string', 'max:120'],
             'institution_name' => ['nullable', 'string', 'max:120'],
-            'masked_reference' => ['required', 'string', 'max:64', 'regex:/^(?:\*|x|X|•){2,}(?:[\s-]?[A-Za-z0-9]){0,4}$/u'],
+            'masked_reference' => ['required', 'string', 'max:64', 'regex:/^(?:\\*|x|X|•){2,}(?:[\\s-]?[A-Za-z0-9]){0,4}$/u'],
             'currency_code' => ['required', 'string', 'exists:currencies,code'],
             'ledger_account_id' => ['required', 'integer', 'exists:ledger_accounts,id', 'unique:bank_accounts,ledger_account_id'],
         ])->validate();
 
-        $ledgerAccount = LedgerAccount::findOrFail($data['ledger_account_id']);
-        abort_unless(Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The selected currency is inactive.');
-        abort_unless(
-            $ledgerAccount->status === 'active'
-                && ! $ledgerAccount->is_control
-                && $ledgerAccount->account_type === 'asset'
-                && $ledgerAccount->currency_policy === 'single'
-                && $ledgerAccount->currency_code === $data['currency_code'],
-            422,
-            'A bank account must map to an active, non-control, single-currency asset ledger account with the same currency.'
-        );
-
         return DB::transaction(function () use ($data, $actor, $request): BankAccount {
+            $currency = Currency::query()->where('code', $data['currency_code'])->lockForUpdate()->first();
+            abort_unless($currency && $currency->is_active, 422, 'The selected currency is inactive.');
+
+            $ledgerAccount = LedgerAccount::query()->lockForUpdate()->findOrFail($data['ledger_account_id']);
+            abort_unless(
+                $ledgerAccount->status === 'active'
+                    && ! $ledgerAccount->is_control
+                    && $ledgerAccount->account_type === 'asset'
+                    && $ledgerAccount->currency_policy === 'single'
+                    && $ledgerAccount->currency_code === $data['currency_code'],
+                422,
+                'A bank account must map to an active, non-control, single-currency asset ledger account with the same currency.'
+            );
+
             $bankAccount = BankAccount::create([
                 ...$data,
                 'uuid' => (string) Str::uuid(),
@@ -85,6 +87,8 @@ class TreasuryStatementService
 
         try {
             return DB::transaction(function () use ($bankAccount, $file, $periodStart, $periodEnd, $actor, $request, $hash, $rows, $uuid, $path): StatementImport {
+                $lockedBankAccount = BankAccount::query()->lockForUpdate()->findOrFail($bankAccount->id);
+                abort_unless($lockedBankAccount->status === 'active', 409, 'The treasury account was deactivated during import.');
                 $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->lockForUpdate()->first();
                 if ($existing) {
                     Storage::disk('local')->delete($path);
