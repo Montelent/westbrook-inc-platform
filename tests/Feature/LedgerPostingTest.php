@@ -23,20 +23,12 @@ class LedgerPostingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
-
-    private User $reviewer;
-
-    private LedgerPeriod $period;
-
-    private LedgerAccount $debitAccount;
-
-    private LedgerAccount $creditAccount;
+    private array $ledger = [];
 
     private function setUpLedger(): void
     {
         $this->seed(RolePermissionSeeder::class);
-        $this->admin = User::create([
+        $this->ledger['admin'] = User::create([
             'name' => 'Ledger Administrator',
             'email' => 'ledger-admin@example.test',
             'password' => Hash::make('StrongPassword!234'),
@@ -44,30 +36,30 @@ class LedgerPostingTest extends TestCase
             'email_verified_at' => now(),
         ]);
         $superAdmin = Role::where('slug', 'super-admin')->firstOrFail();
-        $this->admin->roles()->attach($superAdmin);
-        $this->reviewer = User::create([
+        $this->ledger['admin']->roles()->attach($superAdmin);
+        $this->ledger['reviewer'] = User::create([
             'name' => 'Independent Reviewer',
             'email' => 'ledger-reviewer@example.test',
             'password' => Hash::make('StrongPassword!234'),
             'status' => 'active',
             'email_verified_at' => now(),
         ]);
-        $this->reviewer->roles()->attach($superAdmin);
+        $this->ledger['reviewer']->roles()->attach($superAdmin);
 
         Currency::create(['code' => 'USD', 'name' => 'US Dollar', 'minor_units' => 2, 'is_active' => true]);
         Currency::create(['code' => 'EUR', 'name' => 'Euro', 'minor_units' => 2, 'is_active' => true]);
 
-        $this->period = LedgerPeriod::create([
+        $this->ledger['period'] = LedgerPeriod::create([
             'uuid' => (string) Str::uuid(),
             'label' => 'Test period',
             'starts_on' => now()->startOfMonth()->toDateString(),
             'ends_on' => now()->endOfMonth()->toDateString(),
             'status' => 'open',
-            'opened_by' => $this->admin->id,
+            'opened_by' => $this->ledger['admin']->id,
         ]);
 
-        $this->debitAccount = $this->account('1000-CASH', 'Cash');
-        $this->creditAccount = $this->account('3000-CAPITAL', 'Capital');
+        $this->ledger['debitAccount'] = $this->account('1000-CASH', 'Cash');
+        $this->ledger['creditAccount'] = $this->account('3000-CAPITAL', 'Capital');
     }
 
     private function account(string $code, string $name, string $policy = 'multi', ?string $currency = null): LedgerAccount
@@ -102,8 +94,8 @@ class LedgerPostingTest extends TestCase
     private function approve(JournalEntry $draft): void
     {
         $request = $this->request();
-        app(FinanceControlService::class)->submitJournal($draft->uuid, $this->admin, $request);
-        app(FinanceControlService::class)->reviewJournal($draft->uuid, 'approve', 'Independent review confirms supporting evidence.', $this->reviewer, $request);
+        app(FinanceControlService::class)->submitJournal($draft->uuid, $this->ledger['admin'], $request);
+        app(FinanceControlService::class)->reviewJournal($draft->uuid, 'approve', 'Independent review confirms supporting evidence.', $this->ledger['reviewer'], $request);
     }
 
     private function payload(string $key = 'journal-idempotency-key-001'): array
@@ -115,8 +107,8 @@ class LedgerPostingTest extends TestCase
             'source_type' => 'manual_journal',
             'source_reference' => 'TEST-REF-001',
             'lines' => [
-                ['ledger_account_id' => $this->debitAccount->id, 'currency_code' => 'USD', 'debit' => '125.50000000', 'credit' => '0.00000000'],
-                ['ledger_account_id' => $this->creditAccount->id, 'currency_code' => 'USD', 'debit' => '0.00000000', 'credit' => '125.50000000'],
+                ['ledger_account_id' => $this->ledger['debitAccount']->id, 'currency_code' => 'USD', 'debit' => '125.50000000', 'credit' => '0.00000000'],
+                ['ledger_account_id' => $this->ledger['creditAccount']->id, 'currency_code' => 'USD', 'debit' => '0.00000000', 'credit' => '125.50000000'],
             ],
         ];
     }
@@ -125,15 +117,15 @@ class LedgerPostingTest extends TestCase
     {
         $this->setUpLedger();
         $service = app(JournalPostingService::class);
-        $draft = $service->createDraft($this->payload(), $this->admin, $this->request());
+        $draft = $service->createDraft($this->payload(), $this->ledger['admin'], $this->request());
 
         $this->assertSame('draft', $draft->status);
         $this->approve($draft);
-        $posted = $service->postDraft($draft->uuid, $this->admin, $this->request());
+        $posted = $service->postDraft($draft->uuid, $this->ledger['admin'], $this->request());
 
         $this->assertSame('posted', $posted->fresh()->status);
         $this->assertNotNull($posted->fresh()->posted_at);
-        $this->assertSame($this->admin->id, $posted->fresh()->posted_by);
+        $this->assertSame($this->ledger['admin']->id, $posted->fresh()->posted_by);
         $this->assertDatabaseHas('audit_logs', ['event' => 'ledger.journal.posted']);
 
         $this->expectException(LogicException::class);
@@ -146,11 +138,11 @@ class LedgerPostingTest extends TestCase
         $service = app(JournalPostingService::class);
         $payload = $this->payload();
         $payload['lines'][1]['credit'] = '120.00000000';
-        $draft = $service->createDraft($payload, $this->admin, $this->request());
+        $draft = $service->createDraft($payload, $this->ledger['admin'], $this->request());
 
         $this->approve($draft);
         try {
-            $service->postDraft($draft->uuid, $this->admin, $this->request());
+            $service->postDraft($draft->uuid, $this->ledger['admin'], $this->request());
             $this->fail('An unbalanced journal should not post.');
         } catch (HttpException $exception) {
             $this->assertSame(422, $exception->getStatusCode());
@@ -165,19 +157,19 @@ class LedgerPostingTest extends TestCase
         $service = app(JournalPostingService::class);
         $payload = $this->payload();
         $payload['lines'][1]['currency_code'] = 'EUR';
-        $draft = $service->createDraft($payload, $this->admin, $this->request());
+        $draft = $service->createDraft($payload, $this->ledger['admin'], $this->request());
 
         $this->approve($draft);
         $this->expectException(HttpException::class);
-        $service->postDraft($draft->uuid, $this->admin, $this->request());
+        $service->postDraft($draft->uuid, $this->ledger['admin'], $this->request());
     }
 
     public function test_idempotency_key_returns_the_existing_draft_for_the_same_payload(): void
     {
         $this->setUpLedger();
         $service = app(JournalPostingService::class);
-        $first = $service->createDraft($this->payload(), $this->admin, $this->request());
-        $second = $service->createDraft($this->payload(), $this->admin, $this->request());
+        $first = $service->createDraft($this->payload(), $this->ledger['admin'], $this->request());
+        $second = $service->createDraft($this->payload(), $this->ledger['admin'], $this->request());
 
         $this->assertSame($first->id, $second->id);
         $this->assertDatabaseCount('journal_entries', 1);
@@ -187,23 +179,23 @@ class LedgerPostingTest extends TestCase
     {
         $this->setUpLedger();
         $service = app(JournalPostingService::class);
-        $original = $service->createDraft($this->payload(), $this->admin, $this->request());
+        $original = $service->createDraft($this->payload(), $this->ledger['admin'], $this->request());
         $this->approve($original);
-        $service->postDraft($original->uuid, $this->admin, $this->request());
+        $service->postDraft($original->uuid, $this->ledger['admin'], $this->request());
 
         $this->expectException(HttpException::class);
-        $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-001', $this->admin, $this->request());
+        $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-001', $this->ledger['admin'], $this->request());
     }
 
     public function test_journal_maker_cannot_approve_their_own_submission(): void
     {
         $this->setUpLedger();
-        $draft = app(JournalPostingService::class)->createDraft($this->payload(), $this->admin, $this->request());
+        $draft = app(JournalPostingService::class)->createDraft($this->payload(), $this->ledger['admin'], $this->request());
         $controls = app(FinanceControlService::class);
-        $controls->submitJournal($draft->uuid, $this->admin, $this->request());
+        $controls->submitJournal($draft->uuid, $this->ledger['admin'], $this->request());
 
         $this->expectException(HttpException::class);
-        $controls->reviewJournal($draft->uuid, 'approve', 'Attempted self-approval is prohibited.', $this->admin, $this->request());
+        $controls->reviewJournal($draft->uuid, 'approve', 'Attempted self-approval is prohibited.', $this->ledger['admin'], $this->request());
     }
 
     public function test_accounting_periods_cannot_overlap(): void
@@ -216,7 +208,7 @@ class LedgerPostingTest extends TestCase
             'label' => 'Overlapping period',
             'starts_on' => now()->startOfMonth()->addDays(10)->toDateString(),
             'ends_on' => now()->endOfMonth()->toDateString(),
-        ], $this->admin, $this->request());
+        ], $this->ledger['admin'], $this->request());
     }
 
 }
