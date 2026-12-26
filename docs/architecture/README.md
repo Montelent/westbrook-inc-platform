@@ -13,15 +13,20 @@ Do not begin with microservices. Financial workflows require consistent authoriz
 | Database | PostgreSQL | Authoritative transactional store; constraints and NUMERIC precision |
 | UI | Vue 3 + TypeScript + Inertia.js | Shared Laravel session/auth and typed, server-driven page props |
 | Styling | Tailwind CSS + accessible component primitives | Responsive institutional design system |
-| Cache / queues | Redis | Cache, queue transport, rate limits and distributed locks; not financial source of truth |
-| Queue operations | Laravel Horizon where Redis queues are used | Monitoring and controlled workers |
-| Realtime | Laravel Reverb when required | Private channels only; authorization on every channel |
+| Cache / queues | Laravel abstractions; database/file fallback; Redis when available | Redis is optional and not the financial source of truth |
+| Queue operations | Database queue for basic hosting; Horizon for Redis queues | Horizon is optional, not a core runtime dependency |
+| Realtime | Optional Laravel Reverb | Core workflows must work without WebSockets |
 | Charts | Apache ECharts | Portfolio, performance and risk visualizations |
-| Files | S3-compatible private object storage | Private-by-default documents and expiring authorized downloads |
+| Files | Laravel filesystem abstraction | Private local disk for test; private S3-compatible storage recommended for production |
 | Tests | Pest or PHPUnit | Unit, feature, authorization and financial invariant tests |
 | API contract | Laravel API resources + OpenAPI where integrations require it | Versioned integration surface |
 
-Exact framework/runtime versions, deployment target and managed-service providers are implementation-time decisions. Pin versions in Composer/npm lockfiles once the runtime is selected.
+Pin framework/runtime versions only after checking the selected Hostinger test plan's PHP version and extensions. Build frontend assets in CI or a build environment; production hosting should not need Node.js when compiled assets are deployed.
+
+## Hosting portability
+Hostinger is the initial test environment, not a permanent provider decision. The core application must use standard Laravel interfaces and remain deployable on compatible shared hosting, VPS/dedicated servers and managed cloud platforms. Shared hosting cannot be assumed to support persistent workers, Redis, WebSockets, Docker or Node.js. Those capabilities are optional and must have documented fallbacks.
+
+See [Hosting Portability and Deployment Profiles](hosting-portability.md) for deployment profiles and the Hostinger validation checklist.
 
 ## Application surfaces
 - **Public website:** public pages, corporate information, investment approach, governance, disclosures, contact and CMS-managed content.
@@ -93,9 +98,9 @@ The legal treatment of client assets, investor liabilities, custody accounts and
 
 ## Deployment shape
 - Laravel web process behind a TLS-terminating reverse proxy/load balancer.
-- Managed PostgreSQL with automated backups and point-in-time recovery where available.
-- Redis for queues/cache/locks.
-- Separate queue worker process; scheduler process for scheduled tasks.
+- PostgreSQL with automated backups and point-in-time recovery where available.
+- Database-backed queue and cron-triggered scheduler as restricted-host fallbacks.
+- Optional Redis, persistent queue workers, Horizon and Reverb on VPS/cloud.
 - Private object storage for uploaded documents and generated statements.
 - Centralized logs and error monitoring.
 - CI pipeline for formatting, static analysis, tests, dependency/security checks and build validation.
