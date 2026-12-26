@@ -99,7 +99,7 @@ class TreasuryStatementTest extends TestCase
             'institution_name' => 'Example Bank',
             'masked_reference' => '**** 5678',
             'currency_code' => 'EUR',
-            'ledger_account_id' => $fixtures['cashAccount']->id,
+            'ledger_account_id' => $fixtures['otherCashAccount']->id,
         ], $fixtures['user'], $this->request());
     }
 
