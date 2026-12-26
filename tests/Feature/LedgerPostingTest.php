@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Currency;
-use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Models\LedgerPeriod;
 use App\Models\Role;
