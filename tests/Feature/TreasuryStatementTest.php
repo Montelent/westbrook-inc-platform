@@ -193,5 +193,4 @@ class TreasuryStatementTest extends TestCase
         $this->expectException(LogicException::class);
         $import->save();
     }
-
 }
