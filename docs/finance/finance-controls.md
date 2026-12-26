@@ -20,7 +20,7 @@ A journal creator submits a complete draft for review. A different authorized re
 
 ## Database immutability
 
-On PostgreSQL, migration 000006 installs database triggers that prevent updates/deletes to posted journal entries, prevent insert/update/delete of lines belonging to posted entries, and prevent audit-log updates/deletes. SQLite test runs skip PostgreSQL-only trigger DDL; PostgreSQL integration validation is still required.
+On PostgreSQL, migration 000006 installs database triggers that prevent updates/deletes to posted journal entries, prevent insert/update/delete of lines belonging to posted entries, and prevent audit-log updates/deletes. SQLite test runs skip PostgreSQL-only trigger DDL. The CI pipeline validates these triggers and the non-overlap constraint against PostgreSQL 18; the actual Supabase deployment still requires a separate migration/role/connection validation.
 
 The trigger functions execute with the database role's normal privileges. Production must use a dedicated least-privilege application role and a separately controlled migration/owner role. Do not give application credentials ownership or superuser privileges. Validate trigger behavior against the actual Supabase PostgreSQL deployment before production.
 
