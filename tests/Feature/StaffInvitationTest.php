@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class StaffInvitationTest extends TestCase
@@ -108,7 +109,7 @@ class StaffInvitationTest extends TestCase
         $admin = $this->governanceAdmin('admin2@example.test');
         $role = Role::where('slug', 'operations')->firstOrFail();
         $invitation = StaffInvitation::create([
-            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'name' => 'Expired Invite',
             'email' => 'expired@example.test',
             'role_ids' => [$role->id],
