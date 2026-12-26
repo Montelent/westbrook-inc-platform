@@ -27,7 +27,7 @@ function changeAccountStatus(account:Account){router.patch('/finance/accounts/'+
 <section class="mx-auto max-w-7xl">
 <header class="flex flex-wrap items-center justify-between gap-4">
 <div><p class="text-xs uppercase tracking-[.25em] text-amber-300">WESTBROOK INC. / CONTROL CENTRE</p><h1 class="mt-2 text-3xl font-semibold">Finance control centre</h1><p class="mt-2 text-sm text-slate-400">Chart of accounts, accounting periods and independently reviewed journals.</p></div>
-<a href="/dashboard" class="text-sm text-amber-300">Back to dashboard</a>
+<div class="flex gap-4"><a href="/finance/treasury" class="text-sm text-amber-300">Treasury</a><a href="/dashboard" class="text-sm text-amber-300">Back to dashboard</a></div>
 </header>
 <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 <article v-for="item in [{label:'Active accounts',value:summary.accounts},{label:'Open periods',value:summary.open_periods},{label:'Pending approvals',value:summary.pending_approvals},{label:'Posted journals',value:summary.posted_journals}]" :key="item.label" class="rounded-xl border border-slate-800 bg-slate-900 p-4"><p class="text-sm text-slate-400">{{item.label}}</p><p class="mt-2 text-2xl font-semibold">{{item.value}}</p></article>
