@@ -201,6 +201,10 @@ class TreasuryReconciliationTest extends TestCase
         $this->assertSame('approved', $approved->status);
         $this->assertSame($fixtures['reviewer']->id, $approved->reviewed_by);
         $this->assertSame('Bank fee is documented for follow-up.', $excluded->exclusion_reason);
+
+        $approved->review_note = 'Attempted edit after approval.';
+        $this->expectException(\\LogicException::class);
+        $approved->save();
     }
 
     public function test_reconciliation_cannot_be_submitted_with_unmatched_lines(): void
@@ -249,4 +253,19 @@ class TreasuryReconciliationTest extends TestCase
             'end_date' => '2027-02-15',
         ], $fixtures['maker'], $fixtures['request']);
     }
+
+    public function test_a_ledger_line_with_a_different_amount_cannot_be_matched(): void
+    {
+        $fixtures = $this->fixtures();
+        $journalLines = $this->journalLines($fixtures);
+        $reconciliation = $fixtures['reconciliationService']->create([
+            'bank_account_id' => $fixtures['bankAccount']->id,
+            'start_date' => '2027-01-01',
+            'end_date' => '2027-01-31',
+        ], $fixtures['maker'], $fixtures['request']);
+
+        $this->expectException(HttpException::class);
+        $fixtures['reconciliationService']->matchLine($reconciliation->uuid, $reconciliation->statementLines->first()->id, $journalLines['outflow']->id, $fixtures['maker'], $fixtures['request']);
+    }
+
 }
