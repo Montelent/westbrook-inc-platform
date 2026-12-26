@@ -194,4 +194,29 @@ class LedgerPostingTest extends TestCase
         $this->expectException(HttpException::class);
         $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-001', $this->admin, $this->request());
     }
+
+    public function test_journal_maker_cannot_approve_their_own_submission(): void
+    {
+        $this->setUpLedger();
+        $draft = app(JournalPostingService::class)->createDraft($this->payload(), $this->admin, $this->request());
+        $controls = app(FinanceControlService::class);
+        $controls->submitJournal($draft->uuid, $this->admin, $this->request());
+
+        $this->expectException(HttpException::class);
+        $controls->reviewJournal($draft->uuid, 'approve', 'Attempted self-approval is prohibited.', $this->admin, $this->request());
+    }
+
+    public function test_accounting_periods_cannot_overlap(): void
+    {
+        $this->setUpLedger();
+        $controls = app(FinanceControlService::class);
+
+        $this->expectException(HttpException::class);
+        $controls->createPeriod([
+            'label' => 'Overlapping period',
+            'starts_on' => now()->startOfMonth()->addDays(10)->toDateString(),
+            'ends_on' => now()->endOfMonth()->toDateString(),
+        ], $this->admin, $this->request());
+    }
+
 }
