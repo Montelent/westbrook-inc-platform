@@ -51,9 +51,8 @@ class StaffInvitationController extends Controller
 
     public function approve(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
     {
-        abort_if($invitation->requested_by === $request->user()->id, 403, 'The requester cannot approve their own invitation.');
         $token = Str::random(64);
-        DB::transaction(function () use ($request, $invitation, $audit, $token): void {
+        $record = DB::transaction(function () use ($request, $invitation, $audit, $token): StaffInvitation {
             $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
             abort_if($locked->status !== 'pending_approval', 409, 'This invitation is no longer awaiting approval.');
             abort_if($locked->requested_by === $request->user()->id, 403, 'The requester cannot approve their own invitation.');
@@ -65,24 +64,38 @@ class StaffInvitationController extends Controller
                 'expires_at' => now()->addHours(48),
             ])->save();
             $audit->record($request, $request->user()->id, null, 'staff_invitation.approved', $locked->reason, ['status' => 'pending_approval'], ['invitation_id' => $locked->id, 'email' => $locked->email, 'expires_at' => $locked->expires_at->toIso8601String()]);
+
+            return $locked;
         });
 
         try {
-            Notification::route('mail', $invitation->email)->notify(new StaffInvitationNotification(
-                route('invitations.show', ['invitation' => $invitation->uuid, 'token' => $token]),
+            Notification::route('mail', $record->email)->notify(new StaffInvitationNotification(
+                route('invitations.show', ['invitation' => $record->uuid, 'token' => $token]),
                 $request->user()->name,
-                $invitation->fresh()->expires_at->toDayDateTimeString(),
+                $record->expires_at->toDayDateTimeString(),
             ));
-            $invitation->forceFill(['status' => 'pending', 'sent_at' => now()])->save();
+            DB::transaction(function () use ($request, $record, $audit): void {
+                $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($record->id);
+                if ($locked->status === 'pending_delivery') {
+                    $locked->forceFill(['status' => 'pending', 'sent_at' => now()])->save();
+                    $audit->record($request, $request->user()->id, null, 'staff_invitation.email_sent', $locked->reason, ['status' => 'pending_delivery'], ['invitation_id' => $locked->id, 'email' => $locked->email]);
+                }
+            });
         } catch (\Throwable $exception) {
             report($exception);
-            $invitation->forceFill(['status' => 'delivery_failed'])->save();
+            DB::transaction(function () use ($request, $record, $audit): void {
+                $locked = StaffInvitation::query()->lockForUpdate()->findOrFail($record->id);
+                if ($locked->status === 'pending_delivery') {
+                    $locked->forceFill(['status' => 'delivery_failed'])->save();
+                    $audit->record($request, $request->user()->id, null, 'staff_invitation.delivery_failed', $locked->reason, ['status' => 'pending_delivery'], ['invitation_id' => $locked->id, 'email' => $locked->email]);
+                }
+            });
+
             return back()->withErrors(['invitation' => 'Approval was recorded, but email delivery failed. Use the resend action after checking mail configuration.']);
         }
 
         return back()->with('success', 'Invitation approved and email sent.');
     }
-
     public function resend(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
     {
         $token = Str::random(64);
