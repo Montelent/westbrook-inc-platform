@@ -23,6 +23,7 @@ class FinanceControlController extends Controller
             'periods' => LedgerPeriod::query()->withCount(['entries as draft_entries_count' => fn ($q) => $q->where('status', 'draft')])->orderByDesc('starts_on')->limit(36)->get(),
             'journals' => JournalEntry::query()->with(['creator:id,name', 'poster:id,name', 'lines.account:id,code,name'])->latest()->limit(50)->get(),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
+            'currentUserId' => $request->user()->id,
             'abilities' => [
                 'manageAccounts' => $request->user()->can('finance.accounts.manage'),
                 'managePeriods' => $request->user()->can('finance.periods.manage'),
