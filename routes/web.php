@@ -1,8 +1,8 @@
 <?php
 
-use App\\Http\\Controllers\\Management\\UserGovernanceController;
-use Illuminate\\Support\\Facades\\Route;
-use Inertia\\Inertia;
+use App\Http\Controllers\Management\UserGovernanceController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Welcome'))->name('home');
 Route::middleware(['auth', 'verified', 'account.active'])->group(function (): void {
