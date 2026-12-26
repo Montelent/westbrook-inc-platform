@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Management;
 
-use Illuminate\Routing\Controller;
 use App\Models\GovernanceRequest;
 use App\Models\Role;
 use App\Models\User;
@@ -11,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
 
