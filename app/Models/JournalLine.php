@@ -18,6 +18,7 @@ class JournalLine extends Model
             }
         };
 
+        static::creating($guardPostedEntry);
         static::updating($guardPostedEntry);
         static::deleting($guardPostedEntry);
     }
