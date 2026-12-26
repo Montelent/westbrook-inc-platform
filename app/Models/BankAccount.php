@@ -24,4 +24,9 @@ class BankAccount extends Model
     {
         return $this->hasMany(StatementImport::class);
     }
+
+    public function reconciliations(): HasMany
+    {
+        return $this->hasMany(Reconciliation::class);
+    }
 }
