@@ -29,6 +29,9 @@ BEGIN
         RETURN OLD;
     END IF;
     IF OLD.status = 'posted' THEN RAISE EXCEPTION 'Posted journal entries are immutable'; END IF;
+    IF NEW.status = 'posted' AND (NEW.approval_status <> 'approved' OR NEW.approved_by IS NULL OR NEW.approved_by = NEW.created_by) THEN
+        RAISE EXCEPTION 'Journal posting requires approval by a different user';
+    END IF;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -38,9 +41,14 @@ FOR EACH ROW EXECUTE FUNCTION westbrook_guard_posted_journal();
 CREATE OR REPLACE FUNCTION westbrook_guard_posted_journal_line() RETURNS trigger AS $$
 DECLARE parent_status varchar(16);
 BEGIN
-    SELECT status INTO parent_status FROM journal_entries
-    WHERE id = CASE WHEN TG_OP = 'DELETE' THEN OLD.journal_entry_id ELSE NEW.journal_entry_id END FOR UPDATE;
-    IF parent_status = 'posted' THEN RAISE EXCEPTION 'Lines belonging to posted journal entries are immutable'; END IF;
+    IF TG_OP = 'DELETE' OR TG_OP = 'UPDATE' THEN
+        SELECT status INTO parent_status FROM journal_entries WHERE id = OLD.journal_entry_id FOR UPDATE;
+        IF parent_status = 'posted' THEN RAISE EXCEPTION 'Lines belonging to posted journal entries are immutable'; END IF;
+    END IF;
+    IF TG_OP = 'INSERT' OR TG_OP = 'UPDATE' THEN
+        SELECT status INTO parent_status FROM journal_entries WHERE id = NEW.journal_entry_id FOR UPDATE;
+        IF parent_status = 'posted' THEN RAISE EXCEPTION 'Lines belonging to posted journal entries are immutable'; END IF;
+    END IF;
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
 END;
