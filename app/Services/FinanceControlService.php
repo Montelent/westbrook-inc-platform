@@ -38,6 +38,7 @@ class FinanceControlService
                 'account_id' => $account->id, 'code' => $account->code, 'account_type' => $account->account_type,
             ]);
 
+
             return $account;
         });
     }
@@ -53,6 +54,7 @@ class FinanceControlService
             $before = ['status' => $account->status];
             $account->forceFill(['status' => $status])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.account.status_changed', 'Chart-of-accounts status changed.', $before, ['account_id' => $account->id, 'status' => $status]);
+
             return $account;
         });
     }
@@ -78,6 +80,7 @@ class FinanceControlService
             ]);
 
 
+
             return $period;
         });
     }
@@ -94,6 +97,7 @@ class FinanceControlService
             abort_if($unresolved, 409, 'Resolve every draft or pending journal approval before closing this period.');
             $period->forceFill(['status' => 'closed', 'closed_by' => $actor->id, 'closed_at' => now()])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.period.closed', 'Accounting period closed.', ['status' => 'open'], ['period_id' => $period->id, 'status' => 'closed']);
+
             return $period;
         });
     }
@@ -106,6 +110,7 @@ class FinanceControlService
             abort_unless($entry->status === 'draft' && $entry->approval_status === 'not_required', 409, 'This journal is not an editable draft awaiting submission.');
             $entry->forceFill(['approval_status' => 'pending', 'submitted_for_approval_at' => now()])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'ledger.journal.submitted', 'Journal submitted for independent approval.', null, ['journal_uuid' => $entry->uuid, 'entry_number' => $entry->entry_number]);
+
 
 
             return $entry;
@@ -121,10 +126,17 @@ class FinanceControlService
             abort_unless($entry->status === 'draft' && $entry->approval_status === 'pending', 409, 'This journal is not awaiting approval.');
             abort_if($entry->created_by === $actor->id, 403, 'The journal maker cannot approve their own journal.');
             $before = ['approval_status' => $entry->approval_status];
-            $entry->forceFill(['approval_status' => $decision === 'approve' ? 'approved' : 'rejected', 'approved_by' => $actor->id, 'approved_at' => now(), 'approval_note' => $note])->save();
+            $entry->forceFill([
+                'status' => $decision === 'reject' ? 'void' : 'draft',
+                'approval_status' => $decision === 'approve' ? 'approved' : 'rejected',
+                'approved_by' => $actor->id,
+                'approved_at' => now(),
+                'approval_note' => $note,
+            ])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'ledger.journal.'.$entry->approval_status, $note, $before, [
                 'journal_uuid' => $entry->uuid, 'entry_number' => $entry->entry_number, 'maker_id' => $entry->created_by,
             ]);
+
             return $entry;
         });
     }
