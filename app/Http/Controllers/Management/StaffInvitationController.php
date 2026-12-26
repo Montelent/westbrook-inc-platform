@@ -21,7 +21,7 @@ use Throwable;
 
 class StaffInvitationController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Management/Invitations/Index', [
             'invitations' => StaffInvitation::query()
@@ -29,7 +29,7 @@ class StaffInvitationController extends Controller
                 ->latest()
                 ->limit(100)
                 ->get(),
-            'roles' => Role::query()->where('slug', '<>', 'super-admin')->orderBy('name')->get(['id', 'name', 'slug']),
+            'roles' => Role::query()->where('slug', '<>', 'super-admin')->orderBy('name')->get(['id', 'name', 'slug']),\n            'canReview' => $request->user()->can('roles.manage'),
         ]);
     }
 
