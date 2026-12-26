@@ -19,6 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use LogicException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -267,5 +268,4 @@ class TreasuryReconciliationTest extends TestCase
         $this->expectException(HttpException::class);
         $fixtures['reconciliationService']->matchLine($reconciliation->uuid, $reconciliation->statementLines->first()->id, $journalLines['outflow']->id, $fixtures['maker'], $fixtures['request']);
     }
-
 }
