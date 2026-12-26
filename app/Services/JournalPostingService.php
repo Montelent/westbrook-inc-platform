@@ -69,7 +69,7 @@ class JournalPostingService
             foreach ($data['lines'] as $line) {
                 $account = $accounts->get($line['ledger_account_id']);
                 $currency = $currencies->get($line['currency_code']);
-                abort_unless($account && $account->status === 'active', 422, 'Journal lines must use active ledger accounts.');
+                abort_unless($account && $account->status === 'active' && ! $account->is_control, 422, 'Journal lines must use active, non-control ledger accounts.');
                 abort_unless(in_array($account->currency_policy, ['single', 'multi'], true), 422, 'The ledger account has an invalid currency policy.');
                 abort_unless($currency && $currency->is_active, 422, 'Journal lines must use active currencies.');
                 if ($account->currency_policy === 'single') {
@@ -128,6 +128,7 @@ class JournalPostingService
                 return $entry->load('lines');
             }
             abort_unless($entry->status === 'draft', 409, 'Only draft journal entries can be posted.');
+            abort_unless($entry->approval_status === 'approved' && $entry->approved_by !== $entry->created_by, 409, 'A journal must receive independent approval before posting.');
 
             $period = LedgerPeriod::query()->lockForUpdate()->findOrFail($entry->period_id);
             abort_unless($period->status === 'open' && $entry->effective_date->betweenIncluded($period->starts_on, $period->ends_on), 422, 'The accounting period is closed or does not contain the journal effective date.');
@@ -147,7 +148,7 @@ class JournalPostingService
                 abort_if($debitIsZero === $creditIsZero, 422, 'Each journal line must contain exactly one positive debit or credit.');
                 $account = $accounts->get($line->ledger_account_id);
                 $currency = $currencies->get($line->currency_code);
-                abort_unless($account && ($account->status === 'active' || $entry->reversal_of_id !== null), 422, 'Journal lines must use active ledger accounts.');
+                abort_unless($account && ($account->status === 'active' || $entry->reversal_of_id !== null) && ! $account->is_control, 422, 'Journal lines must use active, non-control ledger accounts.');
                 abort_unless(in_array($account->currency_policy, ['single', 'multi'], true), 422, 'The ledger account has an invalid currency policy.');
                 abort_unless($currency && $currency->is_active, 422, 'Journal lines must use active currencies.');
                 if ($account->currency_policy === 'single') {
@@ -181,6 +182,7 @@ class JournalPostingService
     public function reverse(string $journalUuid, string $effectiveDate, string $idempotencyKey, User $actor, Request $request): JournalEntry
     {
         $this->authorize($actor, 'finance.ledger.post');
+        abort(409, 'Journal reversals are temporarily disabled until a dedicated independent reversal-approval workflow is implemented.');
 
         return DB::transaction(function () use ($journalUuid, $effectiveDate, $idempotencyKey, $actor, $request): JournalEntry {
             $original = JournalEntry::query()->where('uuid', $journalUuid)->lockForUpdate()->firstOrFail();
