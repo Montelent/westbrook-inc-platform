@@ -194,7 +194,6 @@ class StaffInvitationController extends Controller
         return back()->with('success', 'A new single-use invitation link has been sent. Any previous link is invalid.');
     }
 
-
     public function revoke(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
     {
         DB::transaction(function () use ($request, $invitation, $audit): void {
