@@ -220,5 +220,4 @@ class LedgerPostingTest extends TestCase
         $closed = $controls->closePeriod($ledger['period']->id, $ledger['admin'], $this->request());
         $this->assertSame('closed', $closed->status);
     }
-
 }
