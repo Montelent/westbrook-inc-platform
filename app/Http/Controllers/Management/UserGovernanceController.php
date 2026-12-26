@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Management;
 
 use App\Models\GovernanceRequest;
 use App\Models\Role;
+use App\Models\StaffInvitation;
 use App\Models\User;
 use App\Services\GovernanceAudit;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +33,7 @@ class UserGovernanceController extends Controller
             'filters' => $request->only('search', 'status'),
             'roles' => Role::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'requests' => GovernanceRequest::query()->with(['requester:id,name', 'subject:id,name,email', 'reviewer:id,name'])->latest()->limit(30)->get(),
+            'invitations' => StaffInvitation::query()->with(['requester:id,name', 'approver:id,name'])->whereIn('status', ['pending_approval', 'pending', 'delivery_failed'])->latest()->limit(30)->get(['id', 'uuid', 'name', 'email', 'role_ids', 'requested_by', 'approved_by', 'status', 'reason', 'expires_at', 'sent_at']),
         ]);
     }
 
