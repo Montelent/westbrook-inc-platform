@@ -29,7 +29,9 @@ Portability does not mean every shared-hosting plan can run every Laravel capabi
 - No mandatory Horizon, Redis, Reverb, Docker or persistent workers.
 - Local private storage only for non-sensitive test documents; verify isolation and backups.
 
-Shared hosting is suitable for development, demos and low-volume validation only if the plan meets the minimum requirements. If PostgreSQL or the required PHP runtime is unavailable, use a compatible Hostinger plan or an external managed PostgreSQL service rather than changing the application's data model.
+**Hostinger-specific constraint:** Hostinger currently documents Laravel as supported on Web and Cloud hosting, but PostgreSQL and Redis are supported only on VPS Hosting. Its Web and Cloud plans use MariaDB/MySQL rather than PostgreSQL. Therefore, a Hostinger shared/Web/Cloud test deployment can run the Laravel web application only if it connects securely to a separately hosted PostgreSQL instance; alternatively, use a Hostinger VPS for both Laravel and PostgreSQL. Do not switch this project's production database to MySQL just to fit a shared plan.
+
+Shared hosting is suitable for development, demos and low-volume validation only if the plan meets the minimum requirements. If PostgreSQL or the required PHP runtime is unavailable, use a compatible Hostinger VPS or an external managed PostgreSQL service rather than changing the application's data model.
 
 ### B. VPS or dedicated server
 - Nginx or Apache with PHP-FPM.
