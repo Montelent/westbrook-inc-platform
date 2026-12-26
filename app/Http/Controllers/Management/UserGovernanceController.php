@@ -19,7 +19,7 @@ class UserGovernanceController extends Controller
     public function index(Request $request): Response
     {
         $users = User::query()
-            ->when($request->string('search')->isNotEmpty(), fn ($query) => $query->where(fn ($q) => $q->where('name', 'ilike', '%'.$request->string('search').'%')->orWhere('email', 'ilike', '%'.$request->string('search').'%')))
+            ->when($request->string('search')->isNotEmpty(), fn ($query) => $query->where(fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower((string) $request->string('search')).'%'])->orWhereRaw('LOWER(email) LIKE ?', ['%'.mb_strtolower((string) $request->string('search')).'%'])))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->with('roles:id,name,slug')
             ->orderBy('name')
@@ -85,7 +85,7 @@ class UserGovernanceController extends Controller
                 if ($change->action === 'status') {
                     $nextStatus = $change->payload['status'];
                     if ($subject->hasRole('super-admin') && $nextStatus !== 'active') {
-                        $remaining = User::where('status', 'active')->whereKeyNot($subject->id)->whereHas('roles', fn ($q) => $q->where('slug', 'super-admin'))->lockForUpdate()->count();
+                        $remaining = User::where('status', 'active')->where('id', '<>', $subject->id)->whereHas('roles', fn ($q) => $q->where('slug', 'super-admin'))->lockForUpdate()->count();
                         abort_if($remaining < 1, 422, 'The last active super administrator cannot be suspended or closed.');
                     }
                     $subject->forceFill(['status' => $nextStatus])->save();
