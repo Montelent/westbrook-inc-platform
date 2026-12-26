@@ -14,7 +14,18 @@ class GovernanceRequest extends Model
         return ['payload' => 'array', 'reviewed_at' => 'datetime'];
     }
 
-    public function requester(): BelongsTo { return $this->belongsTo(User::class, 'requested_by'); }
-    public function subject(): BelongsTo { return $this->belongsTo(User::class, 'subject_id'); }
-    public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'subject_id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
 }
