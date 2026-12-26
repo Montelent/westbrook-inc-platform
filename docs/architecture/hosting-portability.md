@@ -9,7 +9,7 @@ Portability does not mean every shared-hosting plan can run every Laravel capabi
 - Select the latest stable, non-preview releases at scaffold time and refresh patch versions before each release.
 - Backend baseline: Laravel 13 latest stable patch. Laravel 13 supports PHP 8.3–8.6.
 - PHP target: latest security-patched PHP 8.6 where available. On Hostinger, use the newest supported PHP release that is at least 8.3; run CI against PHP 8.6 as the forward-compatibility target.
-- Frontend baseline: latest stable Vue 3, Inertia.js 3 adapters compatible with Laravel 13 and Vue 3, TypeScript 7 stable, Vite 8 stable, Tailwind CSS 4 stable.
+- Frontend baseline: latest stable Vue 3, Inertia.js 3 adapters compatible with Laravel 13 and Vue 3, latest stable TypeScript release supported by vue-tsc (currently TypeScript 5.9.x; TypeScript 7 is deferred until Vue SFC tooling supports it), Vite 8 stable, Tailwind CSS 4 stable.
 - Build runtime: Node.js 26 LTS in CI/build environment. Node.js is not required on the production shared host.
 - Database: newest generally available PostgreSQL major supported by the chosen provider. PostgreSQL 19 is the current upstream major; verify Supabase's selectable project versions before creating the project.
 - Do not use alpha, beta, release-candidate, nightly or canary releases in the production dependency graph.

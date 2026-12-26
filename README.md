@@ -9,7 +9,7 @@ Use the latest **stable, non-preview** releases available when the application i
 - **Backend:** Laravel 13, latest stable 13.x patch; PHP 8.6 latest security patch where the deployment host supports it (Laravel 13 supports PHP 8.3–8.6).
 - **Database:** PostgreSQL, newest generally available major version offered by the selected managed provider; PostgreSQL 19 is the current upstream major release. Supabase's actual project version availability must be checked at project creation.
 - **Initial test database provider:** Supabase PostgreSQL (external managed database).
-- **Frontend:** Vue 3 latest stable release (not 3.6 prerelease), Inertia.js 3 latest stable compatible Laravel/Vue adapters, TypeScript 7 latest stable.
+- **Frontend:** Vue 3 latest stable release (not 3.6 prerelease), Inertia.js 3 latest stable compatible Laravel/Vue adapters, latest stable TypeScript release supported by the Vue SFC type-checker (currently TypeScript 5.9.x; TypeScript 7 is deferred until vue-tsc compatibility is confirmed).
 - **Build tooling:** Vite 8 latest stable and Node.js 26 LTS for CI/builds; production Hostinger hosting does not need Node.js.
 - **Styling:** Tailwind CSS 4 latest stable.
 - **Queues/cache:** Laravel abstractions with database/file fallbacks; Redis when available.
