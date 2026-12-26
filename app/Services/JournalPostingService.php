@@ -35,6 +35,7 @@ class JournalPostingService
         ])->validate();
 
         foreach ($data['lines'] as $line) {
+            abort_unless($this->isValidAmount($line['debit']) && $this->isValidAmount($line['credit']), 422, 'Journal amounts must be non-negative decimals with at most eight fractional digits.');
             $debitIsZero = $this->isZero($line['debit']);
             $creditIsZero = $this->isZero($line['credit']);
             abort_if($debitIsZero === $creditIsZero, 422, 'Each journal line must contain either a positive debit or a positive credit, but not both.');
@@ -70,6 +71,7 @@ class JournalPostingService
                 $account = $accounts->get($line['ledger_account_id']);
                 $currency = $currencies->get($line['currency_code']);
                 abort_unless($account && $account->status === 'active', 422, 'Journal lines must use active ledger accounts.');
+                abort_unless(in_array($account->currency_policy, ['single', 'multi'], true), 422, 'The ledger account has an invalid currency policy.');
                 abort_unless($currency && $currency->is_active, 422, 'Journal lines must use active currencies.');
                 if ($account->currency_policy === 'single') {
                     abort_unless($account->currency_code === $line['currency_code'], 422, 'The journal line currency does not match its single-currency ledger account.');
@@ -140,12 +142,14 @@ class JournalPostingService
             $currencies = Currency::query()->whereIn('code', $currencyCodes)->get()->keyBy('code');
 
             foreach ($lines as $line) {
+                abort_unless($this->isValidAmount($line->debit) && $this->isValidAmount($line->credit), 422, 'Journal amounts must be non-negative decimals with at most eight fractional digits.');
                 $debitIsZero = $this->isZero($line->debit);
                 $creditIsZero = $this->isZero($line->credit);
                 abort_if($debitIsZero === $creditIsZero, 422, 'Each journal line must contain exactly one positive debit or credit.');
                 $account = $accounts->get($line->ledger_account_id);
                 $currency = $currencies->get($line->currency_code);
                 abort_unless($account && ($account->status === 'active' || $entry->reversal_of_id !== null), 422, 'Journal lines must use active ledger accounts.');
+                abort_unless(in_array($account->currency_policy, ['single', 'multi'], true), 422, 'The ledger account has an invalid currency policy.');
                 abort_unless($currency && $currency->is_active, 422, 'Journal lines must use active currencies.');
                 if ($account->currency_policy === 'single') {
                     abort_unless($account->currency_code === $line->currency_code, 422, 'The journal line currency does not match its single-currency ledger account.');
@@ -221,7 +225,12 @@ class JournalPostingService
         abort_unless($actor->hasRole('super-admin') || $actor->hasPermissionTo($permission), 403, 'You are not authorized to perform this ledger operation.');
     }
 
-    private function isZero(string|int|float $amount): bool
+    private function isValidAmount(string|int $amount): bool
+    {
+        return preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,8})?$/D', (string) $amount) === 1;
+    }
+
+    private function isZero(string|int $amount): bool
     {
         return preg_match('/[1-9]/', (string) $amount) !== 1;
     }
