@@ -77,6 +77,7 @@ class FinanceControlController extends Controller
         $service->reviewJournal($journal, $data['decision'], $data['note'], $request->user(), $request);
         return back()->with('success', 'Journal approval decision recorded.');
     }
+
     public function postJournal(Request $request, string $journal, JournalPostingService $service): RedirectResponse
     {
         $service->postDraft($journal, $request->user(), $request);
