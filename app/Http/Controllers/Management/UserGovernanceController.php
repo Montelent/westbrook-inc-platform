@@ -94,6 +94,10 @@ class UserGovernanceController extends Controller
                 } elseif ($change->action === 'roles') {
                     $roles = Role::whereIn('id', $change->payload['role_ids'])->get();
                     abort_if($roles->contains('slug', 'super-admin'), 403, 'Super administrator assignment is not available through this workflow.');
+                    if ($subject->hasRole('super-admin')) {
+                        $remaining = User::where('status', 'active')->where('id', '<>', $subject->id)->whereHas('roles', fn ($q) => $q->where('slug', 'super-admin'))->lockForUpdate()->count();
+                        abort_if($remaining < 1, 422, 'The last active super administrator cannot lose this role.');
+                    }
                     $subject->roles()->sync($roles->modelKeys());
                 }
             }
