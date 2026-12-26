@@ -1,1 +1,80 @@
-<script setup lang="ts">import { Head } from '@inertiajs/vue3';</script><template><Head title="Finance workspace" /><main class="min-h-screen bg-slate-950 p-8 text-slate-100"><h1 class="text-3xl font-semibold">Finance workspace</h1><p class="mt-3 text-slate-400">Finance access is gated. Ledger posting and payment execution are not implemented.</p></main></template>
+<script setup lang="ts">
+import { Head, router, useForm } from '@inertiajs/vue3';
+
+type Account = { id:number; code:string; name:string; account_type:string; normal_balance:string; currency_policy:string; currency_code:string|null; status:string; is_control:boolean; lines_count:number; parent?:{code:string;name:string}|null };
+type Period = { id:number; label:string; starts_on:string; ends_on:string; status:string; draft_entries_count:number };
+type Journal = { id:number; uuid:string; entry_number:string; description:string; effective_date:string; status:string; approval_status:string; created_by:number|null; creator?:{name:string}|null; approved_by:number|null; approval_note:string|null; lines:Array<{id:number;debit:string;credit:string;currency_code:string;account:{code:string;name:string}}> };
+const props = defineProps<{
+ accounts:Account[]; periods:Period[]; journals:Journal[]; currencies:Array<{code:string;name:string}>;
+ summary:{accounts:number;open_periods:number;pending_approvals:number;posted_journals:number};
+ abilities:{manageAccounts:boolean;managePeriods:boolean;draftJournals:boolean;reviewJournals:boolean;postJournals:boolean};
+}>();
+const accountForm=useForm({code:'',name:'',account_type:'asset',normal_balance:'debit',currency_policy:'multi',currency_code:'',parent_id:'',is_control:false});
+const periodForm=useForm({label:'',starts_on:'',ends_on:''});
+const reviewNotes=useForm({decision:'approve',note:''});
+function createAccount(){accountForm.post('/finance/accounts',{preserveScroll:true,onSuccess:()=>accountForm.reset()});}
+function createPeriod(){periodForm.post('/finance/periods',{preserveScroll:true,onSuccess:()=>periodForm.reset()});}
+function closePeriod(id:number){if(confirm('Close this accounting period? It cannot be reopened from this screen.'))router.post('/finance/periods/'+id+'/close',{}, {preserveScroll:true});}
+function submitJournal(uuid:string){router.post('/finance/journals/'+uuid+'/submit',{}, {preserveScroll:true});}
+function reviewJournal(uuid:string){reviewNotes.post('/finance/journals/'+uuid+'/review',{preserveScroll:true,onSuccess:()=>reviewNotes.reset()});}
+function postJournal(uuid:string){if(confirm('Post this independently approved journal? Posted entries are immutable.'))router.post('/finance/journals/'+uuid+'/post',{}, {preserveScroll:true});}
+function changeAccountStatus(account:Account){router.patch('/finance/accounts/'+account.id+'/status',{status:account.status==='active'?'inactive':'active'},{preserveScroll:true});}
+</script>
+
+<template>
+<Head title="Finance control centre" />
+<main class="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-8">
+<section class="mx-auto max-w-7xl">
+<header class="flex flex-wrap items-center justify-between gap-4">
+<div><p class="text-xs uppercase tracking-[.25em] text-amber-300">WESTBROOK INC. / CONTROL CENTRE</p><h1 class="mt-2 text-3xl font-semibold">Finance control centre</h1><p class="mt-2 text-sm text-slate-400">Chart of accounts, accounting periods and independently reviewed journals.</p></div>
+<a href="/dashboard" class="text-sm text-amber-300">Back to dashboard</a>
+</header>
+<div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+<article v-for="item in [{label:'Active accounts',value:summary.accounts},{label:'Open periods',value:summary.open_periods},{label:'Pending approvals',value:summary.pending_approvals},{label:'Posted journals',value:summary.posted_journals}]" :key="item.label" class="rounded-xl border border-slate-800 bg-slate-900 p-4"><p class="text-sm text-slate-400">{{item.label}}</p><p class="mt-2 text-2xl font-semibold">{{item.value}}</p></article>
+</div>
+
+<section v-if="abilities.manageAccounts" class="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-5">
+<h2 class="text-lg font-semibold">Create ledger account</h2>
+<form @submit.prevent="createAccount" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+<input v-model="accountForm.code" required maxlength="32" placeholder="Account code" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<input v-model="accountForm.name" required maxlength="160" placeholder="Account name" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<select v-model="accountForm.account_type" class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="asset">Asset</option><option value="liability">Liability</option><option value="equity">Equity</option><option value="income">Income</option><option value="expense">Expense</option></select>
+<select v-model="accountForm.normal_balance" class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="debit">Debit normal</option><option value="credit">Credit normal</option></select>
+<select v-model="accountForm.currency_policy" class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="multi">Multi-currency</option><option value="single">Single currency</option></select>
+<select v-if="accountForm.currency_policy==='single'" v-model="accountForm.currency_code" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">Choose currency</option><option v-for="currency in currencies" :key="currency.code" :value="currency.code">{{currency.code}} · {{currency.name}}</option></select>
+<select v-model="accountForm.parent_id" class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">No parent account</option><option v-for="account in accounts" :key="account.id" :value="String(account.id)">{{account.code}} · {{account.name}}</option></select>
+<label class="flex items-center gap-2 text-sm"><input v-model="accountForm.is_control" type="checkbox">Control account (subledger only)</label>
+<button :disabled="accountForm.processing" class="rounded-lg bg-amber-400 px-4 py-3 font-semibold text-slate-950 sm:col-span-2 lg:col-span-4">Create account</button>
+<p v-for="(error,key) in accountForm.errors" :key="key" class="text-sm text-rose-300 lg:col-span-4">{{error}}</p>
+</form>
+</section>
+
+<section v-if="abilities.managePeriods" class="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-5">
+<h2 class="text-lg font-semibold">Open accounting period</h2>
+<form @submit.prevent="createPeriod" class="mt-4 grid gap-3 sm:grid-cols-3">
+<input v-model="periodForm.label" required maxlength="80" placeholder="Period label (e.g. FY2027-Q1)" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<input v-model="periodForm.starts_on" type="date" required class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<input v-model="periodForm.ends_on" type="date" required class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<button :disabled="periodForm.processing" class="rounded-lg bg-amber-400 px-4 py-3 font-semibold text-slate-950 sm:col-span-3">Open period</button>
+<p v-for="(error,key) in periodForm.errors" :key="key" class="text-sm text-rose-300 sm:col-span-3">{{error}}</p>
+</form>
+</section>
+
+<section class="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-5">
+<h2 class="text-lg font-semibold">Chart of accounts</h2>
+<div class="mt-4 overflow-x-auto"><table class="w-full min-w-[720px] text-left text-sm"><thead class="text-slate-400"><tr><th class="p-2">Code</th><th class="p-2">Account</th><th class="p-2">Class</th><th class="p-2">Currency</th><th class="p-2">Activity</th><th class="p-2">Status</th><th class="p-2"></th></tr></thead><tbody><tr v-for="account in accounts" :key="account.id" class="border-t border-slate-800"><td class="p-2 font-mono">{{account.code}}</td><td class="p-2">{{account.name}}<span v-if="account.is_control" class="ml-2 text-xs text-amber-300">Control</span></td><td class="p-2 capitalize">{{account.account_type}}</td><td class="p-2">{{account.currency_policy==='single'?account.currency_code:'Multi'}}</td><td class="p-2">{{account.lines_count}} lines</td><td class="p-2">{{account.status}}</td><td class="p-2"><button v-if="abilities.manageAccounts && !account.is_system" @click="changeAccountStatus(account)" class="text-amber-300">{{account.status==='active'?'Deactivate':'Activate'}}</button></td></tr><tr v-if="!accounts.length"><td colspan="7" class="p-4 text-slate-500">No accounts configured. Add accounts only after accounting review.</td></tr></tbody></table></div>
+</section>
+
+<section class="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-5">
+<h2 class="text-lg font-semibold">Accounting periods</h2>
+<div class="mt-4 space-y-2"><article v-for="period in periods" :key="period.id" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 p-3"><div><strong>{{period.label}}</strong><p class="text-sm text-slate-400">{{period.starts_on}} – {{period.ends_on}} · {{period.draft_entries_count}} unresolved drafts</p></div><div class="flex items-center gap-3"><span class="text-xs uppercase text-amber-300">{{period.status}}</span><button v-if="abilities.managePeriods && period.status==='open'" @click="closePeriod(period.id)" class="text-sm text-rose-300">Close period</button></div></article><p v-if="!periods.length" class="text-sm text-slate-500">No accounting periods configured.</p></div>
+</section>
+
+<section class="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-5">
+<h2 class="text-lg font-semibold">Journal register</h2>
+<div class="mt-4 space-y-3"><article v-for="journal in journals" :key="journal.id" class="rounded-lg border border-slate-800 p-4"><div class="flex flex-wrap justify-between gap-2"><div><strong>{{journal.entry_number}} · {{journal.description}}</strong><p class="text-xs text-slate-500">{{journal.effective_date}} · Maker: {{journal.creator?.name??'Unavailable'}}</p></div><div class="flex gap-2 text-xs uppercase"><span class="text-slate-300">{{journal.status}}</span><span class="text-amber-300">{{journal.approval_status.replaceAll('_',' ')}}</span></div></div><div class="mt-3 grid gap-1 text-xs text-slate-400"><p v-for="line in journal.lines" :key="line.id">{{line.account.code}} {{line.account.name}} · {{line.currency_code}} · Dr {{line.debit}} / Cr {{line.credit}}</p></div><p v-if="journal.approval_note" class="mt-2 text-xs text-slate-500">Review: {{journal.approval_note}}</p><div class="mt-3 flex flex-wrap gap-3"><button v-if="abilities.draftJournals && journal.status==='draft' && journal.approval_status==='not_required'" @click="submitJournal(journal.uuid)" class="text-sm text-amber-300">Submit for review</button><form v-if="abilities.reviewJournals && journal.status==='draft' && journal.approval_status==='pending' && journal.created_by!==null" @submit.prevent="reviewJournal(journal.uuid)" class="flex flex-wrap gap-2"><select v-model="reviewNotes.decision" class="rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="approve">Approve</option><option value="reject">Reject</option></select><input v-model="reviewNotes.note" required minlength="8" maxlength="500" placeholder="Independent review rationale" class="min-w-52 rounded border border-slate-700 bg-slate-950 p-2 text-sm"><button class="rounded bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-950">Record review</button></form><button v-if="abilities.postJournals && journal.status==='draft' && journal.approval_status==='approved'" @click="postJournal(journal.uuid)" class="text-sm text-emerald-300">Post approved journal</button></div></article><p v-if="!journals.length" class="text-sm text-slate-500">No journal entries yet.</p></div>
+</section>
+<p class="mt-8 text-xs text-slate-500">Posted journals are immutable. Reversals are temporarily disabled pending a separately reviewed reversal workflow. This control centre does not execute payments, investments or trades.</p>
+</section>
+</main>
+</template>
