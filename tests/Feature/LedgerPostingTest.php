@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Currency;
+use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Models\LedgerPeriod;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\FinanceControlService;
 use App\Services\JournalPostingService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,7 +23,11 @@ class LedgerPostingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;\n\n    private User $reviewer;
+    private User $admin;
+
+    private User $reviewer;
+
+    private User $reviewer;
 
     private LedgerPeriod $period;
 
@@ -39,7 +45,16 @@ class LedgerPostingTest extends TestCase
             'status' => 'active',
             'email_verified_at' => now(),
         ]);
-        $superAdmin = Role::where('slug', 'super-admin')->firstOrFail();\n        $this->admin->roles()->attach($superAdmin);\n        $this->reviewer = User::create([\n            'name' => 'Independent Reviewer',\n            'email' => 'ledger-reviewer@example.test',\n            'password' => Hash::make('StrongPassword!234'),\n            'status' => 'active',\n            'email_verified_at' => now(),\n        ]);\n        $this->reviewer->roles()->attach($superAdmin);
+        $superAdmin = Role::where('slug', 'super-admin')->firstOrFail();
+        $this->admin->roles()->attach($superAdmin);
+        $this->reviewer = User::create([
+            'name' => 'Independent Reviewer',
+            'email' => 'ledger-reviewer@example.test',
+            'password' => Hash::make('StrongPassword!234'),
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+        $this->reviewer->roles()->attach($superAdmin);
 
         Currency::create(['code' => 'USD', 'name' => 'US Dollar', 'minor_units' => 2, 'is_active' => true]);
         Currency::create(['code' => 'EUR', 'name' => 'Euro', 'minor_units' => 2, 'is_active' => true]);
@@ -86,7 +101,21 @@ class LedgerPostingTest extends TestCase
         return rtrim(rtrim((string) $amount, '0'), '.');
     }
 
-    private function approve(JournalEntry $draft): void\n    {\n        $request = $this->request();\n        app(FinanceControlService::class)->submitJournal($draft->uuid, $this->admin, $request);\n        app(FinanceControlService::class)->reviewJournal($draft->uuid, 'approve', 'Independent review confirms supporting evidence.', $this->reviewer, $request);\n    }\n\n    private function payload(string $key = 'journal-idempotency-key-001'): array
+    private function approve(JournalEntry $draft): void
+    {
+        $request = $this->request();
+        app(FinanceControlService::class)->submitJournal($draft->uuid, $this->admin, $request);
+        app(FinanceControlService::class)->reviewJournal($draft->uuid, 'approve', 'Independent review confirms supporting evidence.', $this->reviewer, $request);
+    }
+
+    private function approve(JournalEntry $draft): void
+    {
+        $request = $this->request();
+        app(FinanceControlService::class)->submitJournal($draft->uuid, $this->admin, $request);
+        app(FinanceControlService::class)->reviewJournal($draft->uuid, 'approve', 'Independent review confirms supporting evidence.', $this->reviewer, $request);
+    }
+
+    private function payload(string $key = 'journal-idempotency-key-001'): array
     {
         return [
             'description' => 'Initial capital funding',
@@ -108,7 +137,9 @@ class LedgerPostingTest extends TestCase
         $draft = $service->createDraft($this->payload(), $this->admin, $this->request());
 
         $this->assertSame('draft', $draft->status);
-        $this->approve($draft);\n        $posted = $service->postDraft($draft->uuid, $this->admin, $this->request());
+        $this->approve($draft);
+        $this->approve($draft);
+        $posted = $service->postDraft($draft->uuid, $this->admin, $this->request());
 
         $this->assertSame('posted', $posted->fresh()->status);
         $this->assertNotNull($posted->fresh()->posted_at);
@@ -127,6 +158,7 @@ class LedgerPostingTest extends TestCase
         $payload['lines'][1]['credit'] = '120.00000000';
         $draft = $service->createDraft($payload, $this->admin, $this->request());
 
+        $this->approve($draft);
         try {
             $service->postDraft($draft->uuid, $this->admin, $this->request());
             $this->fail('An unbalanced journal should not post.');
@@ -145,6 +177,7 @@ class LedgerPostingTest extends TestCase
         $payload['lines'][1]['currency_code'] = 'EUR';
         $draft = $service->createDraft($payload, $this->admin, $this->request());
 
+        $this->approve($draft);
         $this->expectException(HttpException::class);
         $service->postDraft($draft->uuid, $this->admin, $this->request());
     }
