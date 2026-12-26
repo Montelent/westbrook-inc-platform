@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Management;
 
-use Illuminate\Routing\Controller;
 use App\Models\AuditLog;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
 
