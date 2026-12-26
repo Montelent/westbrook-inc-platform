@@ -52,15 +52,17 @@ class UserGovernanceController extends Controller
         }
 
         $payload = $data['action'] === 'status' ? ['status' => $data['status']] : ['role_ids' => array_values($data['roles'])];
-        GovernanceRequest::create([
-            'requested_by' => $request->user()->id,
-            'subject_id' => $user->id,
-            'action' => $data['action'],
-            'payload' => $payload,
-            'reason' => $data['reason'],
-        ]);
+        DB::transaction(function () use ($request, $user, $data, $payload): void {
+            GovernanceRequest::create([
+                'requested_by' => $request->user()->id,
+                'subject_id' => $user->id,
+                'action' => $data['action'],
+                'payload' => $payload,
+                'reason' => $data['reason'],
+            ]);
 
-        app(GovernanceAudit::class)->record($request, $request->user()->id, $user->id, 'governance.requested.'.$data['action'], $data['reason'], null, $payload);
+            app(GovernanceAudit::class)->record($request, $request->user()->id, $user->id, 'governance.requested.'.$data['action'], $data['reason'], null, $payload);
+        });
 
         return back()->with('success', 'Change request submitted for independent approval.');
     }
