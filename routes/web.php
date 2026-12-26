@@ -33,7 +33,7 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
             Route::get('/invitations', [StaffInvitationController::class, 'index'])->middleware('can:users.invite')->name('invitations.index');
             Route::post('/invitations', [StaffInvitationController::class, 'store'])->middleware('can:users.invite')->name('invitations.store');
             Route::post('/invitations/{invitation}/review', [StaffInvitationController::class, 'review'])->middleware(['can:users.invite', 'can:roles.manage'])->name('invitations.review');
-            Route::post('/invitations/{invitation}/resend', [StaffInvitationController::class, 'resend'])->middleware('can:users.invite')->name('invitations.resend');
+            Route::post('/invitations/{invitation}/resend', [StaffInvitationController::class, 'resend'])->middleware('can:users.invite')->name('invitations.resend');\n            Route::post('/invitations/{invitation}/revoke', [StaffInvitationController::class, 'revoke'])->middleware('can:users.invite')->name('invitations.revoke');
         });
     });
 });
