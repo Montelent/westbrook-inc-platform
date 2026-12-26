@@ -96,6 +96,7 @@ class StaffInvitationController extends Controller
 
         return back()->with('success', 'Invitation approved and email sent.');
     }
+
     public function resend(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
     {
         $token = Str::random(64);
@@ -141,6 +142,7 @@ class StaffInvitationController extends Controller
 
         return back()->with('success', 'A fresh single-use invitation link has been sent.');
     }
+
     public function cancel(Request $request, StaffInvitation $invitation, GovernanceAudit $audit): RedirectResponse
     {
         abort_if(in_array($invitation->status, ['accepted', 'cancelled'], true), 409);
