@@ -1,6 +1,7 @@
 <?php
 
-use App\Http\Controllers\Management\AuditLogController;\nuse App\Http\Controllers\Management\UserGovernanceController;
+use App\Http\Controllers\Management\AuditLogController;
+use App\Http\Controllers\Management\UserGovernanceController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
