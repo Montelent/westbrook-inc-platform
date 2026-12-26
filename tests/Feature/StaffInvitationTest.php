@@ -47,7 +47,7 @@ class StaffInvitationTest extends TestCase
     {
         Notification::fake();
         $requester = $this->userWithPermissions('inviter@example.test', ['users.invite']);
-        $reviewer = $this->userWithPermissions('reviewer@example.test', ['roles.manage']);
+        $reviewer = $this->userWithPermissions('reviewer@example.test', ['users.invite', 'roles.manage']);
         $finance = Role::where('slug', 'finance')->firstOrFail();
 
         $this->actingAs($requester)->post('/management/admin/invitations', [
