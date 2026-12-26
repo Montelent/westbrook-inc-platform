@@ -130,6 +130,8 @@ class TreasuryStatementService
             Storage::disk('local')->delete($path);
             $existing = StatementImport::query()->where('bank_account_id', $bankAccount->id)->where('file_sha256', $hash)->first();
             if ($existing) {
+                abort_unless($existing->period_start->toDateString() === $periodStart && $existing->period_end->toDateString() === $periodEnd, 409, 'This statement file was already imported with a different declared period.');
+
                 return $existing;
             }
             throw $exception;
