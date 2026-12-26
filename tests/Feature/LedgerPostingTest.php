@@ -205,4 +205,19 @@ class LedgerPostingTest extends TestCase
             'ends_on' => now()->endOfMonth()->toDateString(),
         ], $ledger['admin'], $this->request());
     }
+    public function test_rejected_journal_is_voided_and_does_not_block_period_close(): void
+    {
+        $ledger = $this->setUpLedger();
+        $draft = app(JournalPostingService::class)->createDraft($this->payload($ledger['debitAccount'], $ledger['creditAccount']), $ledger['admin'], $this->request());
+        $controls = app(FinanceControlService::class);
+        $controls->submitJournal($draft->uuid, $ledger['admin'], $this->request());
+        $rejected = $controls->reviewJournal($draft->uuid, 'reject', 'Supporting evidence is insufficient.', $ledger['reviewer'], $this->request());
+
+        $this->assertSame('void', $rejected->status);
+        $this->assertSame('rejected', $rejected->approval_status);
+
+        $closed = $controls->closePeriod($ledger['period']->id, $ledger['admin'], $this->request());
+        $this->assertSame('closed', $closed->status);
+    }
+
 }
