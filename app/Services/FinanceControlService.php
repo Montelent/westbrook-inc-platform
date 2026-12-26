@@ -46,6 +46,7 @@ class FinanceControlService
     {
         $this->authorize($actor, 'finance.accounts.manage');
         abort_unless(in_array($status, ['active', 'inactive'], true), 422);
+
         return DB::transaction(function () use ($accountId, $status, $actor, $request): LedgerAccount {
             $account = LedgerAccount::query()->lockForUpdate()->findOrFail($accountId);
             abort_if($account->is_system && $status !== 'active', 422, 'System accounts cannot be deactivated through this workflow.');
@@ -66,6 +67,7 @@ class FinanceControlService
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
         ])->validate();
+
         return DB::transaction(function () use ($data, $actor, $request): LedgerPeriod {
             if (DB::getDriverName() === 'pgsql') {
                 DB::select('SELECT pg_advisory_xact_lock(20261226, 7)');
@@ -85,6 +87,7 @@ class FinanceControlService
     public function closePeriod(int $periodId, User $actor, Request $request): LedgerPeriod
     {
         $this->authorize($actor, 'finance.periods.manage');
+
         return DB::transaction(function () use ($periodId, $actor, $request): LedgerPeriod {
             $period = LedgerPeriod::query()->lockForUpdate()->findOrFail($periodId);
             abort_unless($period->status === 'open', 409, 'Only open accounting periods can be closed.');
@@ -102,6 +105,7 @@ class FinanceControlService
     public function submitJournal(string $uuid, User $actor, Request $request): JournalEntry
     {
         $this->authorize($actor, 'finance.ledger.draft');
+
         return DB::transaction(function () use ($uuid, $actor, $request): JournalEntry {
             $entry = JournalEntry::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($entry->status === 'draft' && $entry->approval_status === 'not_required', 409, 'This journal is not an editable draft awaiting submission.');
@@ -116,6 +120,7 @@ class FinanceControlService
     {
         $this->authorize($actor, 'finance.ledger.review');
         abort_unless(in_array($decision, ['approve', 'reject'], true), 422);
+
         return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): JournalEntry {
             $entry = JournalEntry::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($entry->status === 'draft' && $entry->approval_status === 'pending', 409, 'This journal is not awaiting approval.');
