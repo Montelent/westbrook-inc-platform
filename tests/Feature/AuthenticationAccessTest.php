@@ -24,8 +24,9 @@ class AuthenticationAccessTest extends TestCase
     public function test_active_unverified_account_is_sent_to_email_verification(): void
     {
         User::create(['name'=>'Active User','email'=>'active@example.test','password'=>Hash::make('StrongPassword!234'),'status'=>'active']);
-        $this->post('/login',['email'=>'active@example.test','password'=>'StrongPassword!234'])->assertRedirect('/email/verify');
+        $this->post('/login',['email'=>'active@example.test','password'=>'StrongPassword!234'])->assertRedirect('/dashboard');
         $this->assertAuthenticated();
+        $this->get('/dashboard')->assertRedirect('/email/verify');
     }
     public function test_role_permissions_are_enforced_by_gates(): void
     {
