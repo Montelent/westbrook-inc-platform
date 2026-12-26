@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 
-type Account = { id:number; code:string; name:string; account_type:string; normal_balance:string; currency_policy:string; currency_code:string|null; status:string; is_control:boolean; lines_count:number; parent?:{code:string;name:string}|null };
+type Account = { id:number; code:string; name:string; account_type:string; normal_balance:string; currency_policy:string; currency_code:string|null; status:string; is_control:boolean; is_system:boolean; lines_count:number; parent?:{code:string;name:string}|null };
 type Period = { id:number; label:string; starts_on:string; ends_on:string; status:string; draft_entries_count:number };
 type Journal = { id:number; uuid:string; entry_number:string; description:string; effective_date:string; status:string; approval_status:string; created_by:number|null; creator?:{name:string}|null; approved_by:number|null; approval_note:string|null; lines:Array<{id:number;debit:string;credit:string;currency_code:string;account:{code:string;name:string}}> };
 const { accounts, periods, journals, currencies, summary, abilities, currentUserId } = defineProps<{
