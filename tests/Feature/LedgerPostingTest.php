@@ -205,6 +205,7 @@ class LedgerPostingTest extends TestCase
             'ends_on' => now()->endOfMonth()->toDateString(),
         ], $ledger['admin'], $this->request());
     }
+
     public function test_rejected_journal_is_voided_and_does_not_block_period_close(): void
     {
         $ledger = $this->setUpLedger();
