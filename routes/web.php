@@ -17,7 +17,7 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/management', fn () => Inertia::render('Portals/Management'))->middleware('can:management.access')->name('management.home');
         Route::get('/trading', fn () => Inertia::render('Portals/Trading'))->middleware('can:trading.access')->name('trading.home');
         Route::get('/compliance', fn () => Inertia::render('Portals/Compliance'))->middleware('can:compliance.access')->name('compliance.home');
-        Route::get('/finance', [FinanceControlController::class, 'index'])->middleware('can:finance.access')->name('finance.home');
+        Route::get('/finance', [FinanceControlController::class, 'index'])->middleware('can:finance.access')->name('finance.home');\n        Route::get('/finance/treasury', [TreasuryController::class, 'index'])->middleware('can:treasury.access')->name('finance.treasury.index');\n        Route::post('/finance/treasury/accounts', [TreasuryController::class, 'createBankAccount'])->middleware('can:treasury.accounts.manage')->name('finance.treasury.accounts.create');\n        Route::post('/finance/treasury/accounts/{bankAccount}/statements', [TreasuryController::class, 'importStatement'])->middleware('can:treasury.statements.import')->name('finance.treasury.statements.import');
         Route::get('/risk', fn () => Inertia::render('Portals/Risk'))->middleware('can:risk.access')->name('risk.home');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', fn () => Inertia::render('Portals/Investor'))->middleware(['privileged.mfa', 'can:investor.portal.access'])->name('investor.home');
