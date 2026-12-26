@@ -86,6 +86,9 @@ BEGIN
     IF OLD.status = 'approved' THEN
         RAISE EXCEPTION 'Approved reconciliations are immutable';
     END IF;
+    IF OLD.status = NEW.status THEN
+        RAISE EXCEPTION 'Reconciliation updates must be valid state transitions';
+    END IF;
     IF ROW(NEW.uuid, NEW.bank_account_id, NEW.start_date, NEW.end_date, NEW.prepared_by)
        IS DISTINCT FROM
        ROW(OLD.uuid, OLD.bank_account_id, OLD.start_date, OLD.end_date, OLD.prepared_by) THEN
