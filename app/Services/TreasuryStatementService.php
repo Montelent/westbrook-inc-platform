@@ -35,7 +35,7 @@ class TreasuryStatementService
             $ledgerAccount = LedgerAccount::query()->lockForUpdate()->findOrFail($data['ledger_account_id']);
             abort_unless(
                 $ledgerAccount->status === 'active'
-                    && ! $ledgerAccount->is_control
+                    && $ledgerAccount->is_control === false
                     && $ledgerAccount->account_type === 'asset'
                     && $ledgerAccount->currency_policy === 'single'
                     && $ledgerAccount->currency_code === $data['currency_code'],
@@ -176,7 +176,7 @@ class TreasuryStatementService
                 abort_unless($transactionDate >= $periodStart && $transactionDate <= $periodEnd, 422, 'CSV row '.$lineNumber.' is outside the declared statement period.');
                 abort_unless($currencyCode === $bankAccount->currency_code, 422, 'CSV row '.$lineNumber.' currency does not match the bank account currency.');
                 abort_unless((bool) preg_match('/^-?(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,8})?$/', $amount), 422, 'CSV row '.$lineNumber.' amount must be a signed decimal with up to 8 fractional digits.');
-                abort_unless(! preg_match('/^-?0(?:\.0{1,8})?$/', $amount), 422, 'CSV row '.$lineNumber.' amount cannot be zero.');
+                abort_if(preg_match('/^-?0(?:\.0{1,8})?$/', $amount), 422, 'CSV row '.$lineNumber.' amount cannot be zero.');
                 abort_unless(strlen($reference) <= 120 && strlen($description) <= 240, 422, 'CSV row '.$lineNumber.' reference or description is too long.');
                 abort_unless($description !== '', 422, 'CSV row '.$lineNumber.' description is required.');
 
