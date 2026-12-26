@@ -23,6 +23,13 @@ class AuditLog extends Model
         static::deleting(fn () => throw new LogicException('Audit records are append-only.'));
     }
 
-    public function actor(): BelongsTo { return $this->belongsTo(User::class, 'actor_id'); }
-    public function subject(): BelongsTo { return $this->belongsTo(User::class, 'subject_id'); }
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'subject_id');
+    }
 }
