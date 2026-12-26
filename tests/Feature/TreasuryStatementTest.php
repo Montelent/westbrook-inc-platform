@@ -130,6 +130,7 @@ class TreasuryStatementTest extends TestCase
 
         $this->expectException(HttpException::class);
         $fixtures['service']->importCsv($bankAccount, $file, '2027-02-01', '2027-02-28', $fixtures['user'], $this->request());
+    }
 
     public function test_import_rejects_wrong_currency_and_malformed_amounts(): void
     {
