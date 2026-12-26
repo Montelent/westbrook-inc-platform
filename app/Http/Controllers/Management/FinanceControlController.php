@@ -7,6 +7,7 @@ use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Models\LedgerPeriod;
 use App\Services\FinanceControlService;
+use App\Services\JournalPostingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -15,7 +16,7 @@ use Inertia\Response;
 
 class FinanceControlController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Portals/Finance', [
             'accounts' => LedgerAccount::query()->with('parent:id,code,name')->withCount('lines')->orderBy('code')->get(),
@@ -67,5 +68,10 @@ class FinanceControlController extends Controller
         $data = $request->validate(['decision' => ['required', 'in:approve,reject'], 'note' => ['required', 'string', 'min:8', 'max:500']]);
         $service->reviewJournal($journal, $data['decision'], $data['note'], $request->user(), $request);
         return back()->with('success', 'Journal approval decision recorded.');
+    }
+    public function postJournal(Request $request, string $journal, JournalPostingService $service): RedirectResponse
+    {
+        $service->postDraft($journal, $request->user(), $request);
+        return back()->with('success', 'Approved journal posted.');
     }
 }
