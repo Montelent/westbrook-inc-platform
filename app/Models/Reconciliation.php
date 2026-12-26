@@ -23,7 +23,7 @@ class Reconciliation extends Model
                 }
             }
             if ($reconciliation->isDirty('status') && $reconciliation->status === 'approved') {
-                if ($reconciliation->getOriginal('status') !== 'in_review' || ! $reconciliation->reviewed_by || $reconciliation->reviewed_by === $reconciliation->prepared_by || mb_strlen(trim((string) $reconciliation->review_note)) < 8) {
+                if ($reconciliation->getOriginal('status') !== 'in_review' || $reconciliation->reviewed_by === null || $reconciliation->reviewed_by === $reconciliation->prepared_by || mb_strlen(trim((string) $reconciliation->review_note)) < 8) {
                     throw new LogicException('Approval requires independent review and a reason.');
                 }
             }
