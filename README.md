@@ -2,16 +2,21 @@
 
 Institutional financial analytics and investment management platform covering the public corporate website, investor portal, management portal and trader portal.
 
-## Technology direction
+## Technology direction — latest stable releases
 
-- **Backend:** Laravel 13 (PHP 8.3+) subject to Hostinger runtime verification
-- **Database:** PostgreSQL via Laravel's native PostgreSQL driver
-- **Initial test database provider:** Supabase PostgreSQL (external managed database)
-- **Frontend:** Vue 3 + TypeScript + Inertia.js
-- **Styling:** Tailwind CSS
-- **Queues/cache:** Laravel abstractions with database/file fallbacks; Redis when available
-- **Charts:** Apache ECharts
-- **Testing:** Pest or PHPUnit
+Use the latest **stable, non-preview** releases available when the application is scaffolded. Keep dependency ranges compatible with the framework ecosystem and commit Composer/npm lockfiles so builds remain reproducible.
+
+- **Backend:** Laravel 13, latest stable 13.x patch; PHP 8.6 latest security patch where the deployment host supports it (Laravel 13 supports PHP 8.3–8.6).
+- **Database:** PostgreSQL, newest generally available major version offered by the selected managed provider; PostgreSQL 19 is the current upstream major release. Supabase's actual project version availability must be checked at project creation.
+- **Initial test database provider:** Supabase PostgreSQL (external managed database).
+- **Frontend:** Vue 3 latest stable release (not 3.6 prerelease), Inertia.js 3 latest stable compatible Laravel/Vue adapters, TypeScript 7 latest stable.
+- **Build tooling:** Vite 8 latest stable and Node.js 26 LTS for CI/builds; production Hostinger hosting does not need Node.js.
+- **Styling:** Tailwind CSS 4 latest stable.
+- **Queues/cache:** Laravel abstractions with database/file fallbacks; Redis when available.
+- **Charts:** Latest stable Apache ECharts compatible with the selected frontend.
+- **Testing:** Latest stable Pest compatible with Laravel 13, or PHPUnit if required by dependencies.
+
+Do not blindly install beta, alpha, release-candidate, nightly or canary builds just because their version number is higher. Recheck current stable package releases when generating lockfiles. Use the latest security patch releases, not floating dependencies in production.
 
 The system will begin as a modular monolith. The portals share one governed application and domain model, while access policies and layouts remain separated by user type. Supabase is a hosting choice for the initial test database, not a core application dependency; the application must remain compatible with standard PostgreSQL providers.
 
@@ -19,7 +24,9 @@ The system will begin as a modular monolith. The portals share one governed appl
 
 Hostinger shared hosting is the initial application test environment. Since shared hosting does not provide PostgreSQL, Laravel will connect to Supabase PostgreSQL through the shared Session pooler using SSL (port 5432). The application must use Laravel's native PostgreSQL driver, not browser-side Supabase access for core business operations.
 
-Before deployment, verify PHP 8.3+, pdo_pgsql, outbound connectivity to the pooler, SSH/Composer or an artifact deployment path, cron and a safe Laravel public document root. See [Hostinger + Supabase test deployment](docs/deployment/hostinger-supabase.md).
+The application baseline will target the latest Laravel 13 patch and PHP 8.6 where possible. Hostinger must support at least PHP 8.3 plus pdo_pgsql and outbound connectivity to the Supabase pooler. If Hostinger does not offer the latest PHP runtime, we will use the newest PHP version it supports that satisfies Laravel 13, and run CI against the latest PHP version as an additional compatibility check. Do not downgrade Laravel or switch databases just to match an outdated hosting runtime.
+
+See [Hostinger + Supabase test deployment](docs/deployment/hostinger-supabase.md).
 
 Redis, persistent queue workers, WebSockets, Docker and Node.js on the production host will not be mandatory for core application workflows. Production financial operations will require stronger operational controls than shared hosting and a free database tier.
 
