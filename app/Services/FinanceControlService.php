@@ -37,7 +37,7 @@ class FinanceControlService
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.account.created', 'Chart-of-accounts account created.', null, [
                 'account_id' => $account->id, 'code' => $account->code, 'account_type' => $account->account_type,
             ]);
-            
+
             return $account;
         });
     }
@@ -76,8 +76,8 @@ class FinanceControlService
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.period.opened', 'Accounting period opened.', null, [
                 'period_id' => $period->id, 'label' => $period->label, 'starts_on' => $data['starts_on'], 'ends_on' => $data['ends_on'],
             ]);
-            
-            
+
+
             return $period;
         });
     }
@@ -106,8 +106,8 @@ class FinanceControlService
             abort_unless($entry->status === 'draft' && $entry->approval_status === 'not_required', 409, 'This journal is not an editable draft awaiting submission.');
             $entry->forceFill(['approval_status' => 'pending', 'submitted_for_approval_at' => now()])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'ledger.journal.submitted', 'Journal submitted for independent approval.', null, ['journal_uuid' => $entry->uuid, 'entry_number' => $entry->entry_number]);
-            
-            
+
+
             return $entry;
         });
     }
