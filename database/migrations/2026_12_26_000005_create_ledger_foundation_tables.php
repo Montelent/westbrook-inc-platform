@@ -24,7 +24,8 @@ return new class extends Migration
             $table->string('account_type', 24);
             $table->string('normal_balance', 8);
             $table->string('currency_policy', 16)->default('multi');
-            $table->char('currency_code', 3)->nullable()->constrained('currencies', 'code')->restrictOnDelete();
+            $table->char('currency_code', 3)->nullable();
+            $table->foreign('currency_code')->references('code')->on('currencies')->restrictOnDelete();
             $table->foreignId('parent_id')->nullable()->constrained('ledger_accounts')->restrictOnDelete();
             $table->boolean('is_control')->default(false);
             $table->boolean('is_system')->default(false);
@@ -74,7 +75,8 @@ return new class extends Migration
             $table->foreignId('journal_entry_id')->constrained('journal_entries')->restrictOnDelete();
             $table->foreignId('ledger_account_id')->constrained('ledger_accounts')->restrictOnDelete();
             $table->unsignedSmallInteger('line_number');
-            $table->char('currency_code', 3)->constrained('currencies', 'code')->restrictOnDelete();
+            $table->char('currency_code', 3);
+            $table->foreign('currency_code')->references('code')->on('currencies')->restrictOnDelete();
             $table->string('description', 240)->nullable();
             $table->decimal('debit', 24, 8)->default(0);
             $table->decimal('credit', 24, 8)->default(0);
