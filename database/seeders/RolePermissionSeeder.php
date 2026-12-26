@@ -28,7 +28,7 @@ class RolePermissionSeeder extends Seeder
             'investor' => ['name' => 'Investor', 'permissions' => ['investor.portal.access', 'investor.profile.read', 'investor.portfolio.read', 'investor.statements.read', 'investor.documents.manage']],
             'trader' => ['name' => 'Trader', 'permissions' => ['trading.access', 'trading.orders.create', 'investor.portfolio.read']],
             'compliance' => ['name' => 'Compliance Officer', 'permissions' => ['compliance.access', 'compliance.cases.manage', 'audit.read']],
-            'finance' => ['name' => 'Finance Officer', 'permissions' => ['finance.access', 'finance.ledger.read', 'finance.ledger.draft', 'finance.ledger.review', 'finance.accounts.manage', 'finance.periods.manage', 'finance.reconciliation.manage', 'treasury.access', 'treasury.accounts.manage', 'treasury.statements.import', 'audit.read']],
+            'finance' => ['name' => 'Finance Officer', 'permissions' => ['finance.access', 'finance.ledger.read', 'finance.ledger.draft', 'finance.ledger.review', 'finance.accounts.manage', 'finance.periods.manage', 'finance.reconciliation.manage', 'treasury.access', 'treasury.accounts.manage', 'treasury.statements.import', 'treasury.reconciliation.manage', 'treasury.reconciliation.review', 'audit.read']],
             'operations' => ['name' => 'Operations', 'permissions' => ['operations.access', 'investor.profile.read', 'investor.documents.manage']],
             'risk-officer' => ['name' => 'Risk Officer', 'permissions' => ['risk.access', 'risk.limits.manage', 'audit.read']],
         ];
