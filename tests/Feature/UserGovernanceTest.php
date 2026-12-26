@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\GovernanceRequest;\nuse App\\Models\\Permission;
-use App\\Models\\Role;
-use App\\Models\\User;
-use Database\\Seeders\\RolePermissionSeeder;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\Hash;
-use Tests\\TestCase;
+use App\Models\GovernanceRequest;\nuse App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
 
 class UserGovernanceTest extends TestCase
 {
@@ -90,16 +90,16 @@ class UserGovernanceTest extends TestCase
         $this->assertSame('active', $lastAdmin->fresh()->status);
     }
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\GovernanceRequest;\nuse App\\Models\\Permission;
-use App\\Models\\Role;
-use App\\Models\\User;
-use Database\\Seeders\\RolePermissionSeeder;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\Hash;
-use Tests\\TestCase;
+use App\Models\GovernanceRequest;\nuse App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
 
 class UserGovernanceTest extends TestCase
 {
