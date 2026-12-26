@@ -81,4 +81,4 @@ jobs:
           extensions: pdo_pgsql
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
-      - run: php artisan test --filter=PostgresLedgerGuardTest
+      - run: php artisan test --filter=Postgres
