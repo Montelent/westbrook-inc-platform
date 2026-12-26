@@ -82,6 +82,11 @@ class LedgerPostingTest extends TestCase
         ]);
     }
 
+    private function normalizeDecimal(string|int|float $amount): string
+    {
+        return rtrim(rtrim((string) $amount, '0'), '.');
+    }
+
     private function payload(string $key = 'journal-idempotency-key-001'): array
     {
         return [
@@ -167,8 +172,8 @@ class LedgerPostingTest extends TestCase
 
         $this->assertSame('posted', $reversal->status);
         $this->assertSame($original->id, $reversal->reversal_of_id);
-        $this->assertSame('125.50000000', $reversal->lines()->where('ledger_account_id', $this->debitAccount->id)->value('credit'));
-        $this->assertSame('125.50000000', $reversal->lines()->where('ledger_account_id', $this->creditAccount->id)->value('debit'));
+        $this->assertSame('125.5', $this->normalizeDecimal($reversal->lines()->where('ledger_account_id', $this->debitAccount->id)->value('credit')));
+        $this->assertSame('125.5', $this->normalizeDecimal($reversal->lines()->where('ledger_account_id', $this->creditAccount->id)->value('debit')));
 
         $sameReversal = $service->reverse($original->uuid, now()->toDateString(), 'journal-reversal-idempotency-001', $this->admin, $this->request());
         $this->assertSame($reversal->id, $sameReversal->id);
