@@ -23,7 +23,7 @@ class TreasuryStatementService
         $data = validator($input, [
             'name' => ['required', 'string', 'max:120'],
             'institution_name' => ['nullable', 'string', 'max:120'],
-            'masked_reference' => ['required', 'string', 'max:64', 'regex:/(?:\*|x|X|•)/u'],
+            'masked_reference' => ['required', 'string', 'max:64', 'regex:/^(?:\*|x|X|•){2,}(?:[\s-]?[A-Za-z0-9]){0,4}$/u'],
             'currency_code' => ['required', 'string', 'exists:currencies,code'],
             'ledger_account_id' => ['required', 'integer', 'exists:ledger_accounts,id', 'unique:bank_accounts,ledger_account_id'],
         ])->validate();
