@@ -86,6 +86,9 @@ class PostgresTreasuryGuardTest extends TestCase
             'status' => 'unmatched',
         ]);
 
+        DB::table('statement_lines')->where('id', $line->id)->update(['status' => 'excluded']);
+        $this->assertDatabaseHas('statement_lines', ['id' => $line->id, 'status' => 'excluded']);
+
         try {
             DB::transaction(fn () => DB::table('statement_lines')->where('id', $line->id)->update(['description' => 'Tampered']));
             $this->fail('PostgreSQL must reject changes to imported statement lines.');
