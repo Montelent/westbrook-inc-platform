@@ -25,7 +25,7 @@ class StatementLine extends Model
 
     protected function casts(): array
     {
-        return ['transaction_date' => 'date', 'value_date' => 'date'];
+        return ['transaction_date' => 'date', 'value_date' => 'date', 'matched_at' => 'datetime'];
     }
 
     public function statementImport(): BelongsTo
