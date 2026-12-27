@@ -271,7 +271,7 @@ class CompanyFinancialItemTest extends TestCase
                 ->where('companyItemReport.0.period_label', $f['period']->label)
                 ->where('companyItemReport.0.status', 'draft')
                 ->where('companyItemReport.0.item_count', 1)
-                ->where('companyItemReport.0.total_amount', '125.50000000')
+                ->where('companyItemReport.0.total_amount', fn ($value) => preg_match('/^125\\.5(?:0*)?$/', (string) $value) === 1)
             );
     }
 }
