@@ -52,8 +52,11 @@ BEGIN
         RETURN OLD;
     END IF;
     IF OLD.status = 'posted' THEN RAISE EXCEPTION 'Posted company financial items are immutable'; END IF;
-    IF OLD.status = 'approved' AND (NEW.status <> 'posted' OR NEW.journal_entry_id IS NULL OR NEW.journal_entry_id IS DISTINCT FROM OLD.journal_entry_id) THEN
-        RAISE EXCEPTION 'Approved company financial items may only transition to posted with their linked journal';
+    IF OLD.status = 'approved' AND NOT (
+        (NEW.status = 'approved' AND NEW.journal_entry_id IS NOT NULL AND OLD.journal_entry_id IS NULL)
+        OR (NEW.status = 'posted' AND NEW.journal_entry_id IS NOT NULL AND NEW.journal_entry_id IS NOT DISTINCT FROM OLD.journal_entry_id)
+    ) THEN
+        RAISE EXCEPTION 'Approved company financial items may only attach one journal or transition to posted';
     END IF;
     RETURN NEW;
 END;
