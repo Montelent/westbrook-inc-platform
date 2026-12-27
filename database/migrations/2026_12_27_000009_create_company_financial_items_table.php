@@ -50,6 +50,10 @@ ALTER TABLE company_financial_items
     ADD CONSTRAINT westbrook_company_item_distinct_accounts CHECK (primary_account_id <> counter_account_id);
 CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item() RETURNS trigger AS $$
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.status <> 'draft' THEN RAISE EXCEPTION 'Company financial items must be created as drafts'; END IF;
+        RETURN NEW;
+    END IF;
     IF TG_OP = 'DELETE' THEN
         IF OLD.status IN ('posted', 'approved', 'cancelled') THEN RAISE EXCEPTION 'Approved, posted or cancelled company financial items cannot be deleted'; END IF;
         RETURN OLD;
@@ -87,7 +91,7 @@ BEGIN
 END;
 $ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_company_financial_item_guard
-BEFORE UPDATE OR DELETE ON company_financial_items
+BEFORE INSERT OR UPDATE OR DELETE ON company_financial_items
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_company_financial_item();
 SQL);
         }
