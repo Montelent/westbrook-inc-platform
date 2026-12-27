@@ -23,8 +23,23 @@ class CompanyFinancialItem extends Model
     protected static function booted(): void
     {
         static::updating(function (CompanyFinancialItem $item): void {
-            if ($item->getOriginal('status') === 'posted') {
+            $originalStatus = $item->getOriginal('status');
+            if ($originalStatus === 'posted') {
                 throw new LogicException('Posted company financial items are immutable.');
+            }
+            if ($originalStatus === 'approved') {
+                $dirty = array_keys($item->getDirty());
+                $attachingJournal = $item->status === 'approved'
+                    && $item->getOriginal('journal_entry_id') === null
+                    && $item->journal_entry_id !== null
+                    && count(array_diff($dirty, ['journal_entry_id', 'updated_at'])) === 0;
+                $confirmingPost = $item->status === 'posted'
+                    && $item->getOriginal('journal_entry_id') !== null
+                    && $item->journal_entry_id === $item->getOriginal('journal_entry_id')
+                    && count(array_diff($dirty, ['status', 'updated_at'])) === 0;
+                if (! $attachingJournal && ! $confirmingPost) {
+                    throw new LogicException('Approved company financial items only allow one journal link and confirmation of that journal posting.');
+                }
             }
         });
         static::deleting(function (CompanyFinancialItem $item): void {
