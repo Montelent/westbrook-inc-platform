@@ -160,6 +160,30 @@ class CompanyFinancialItemTest extends TestCase
         $service->markPosted($item->uuid, $f['poster'], $this->request());
     }
 
+    public function test_approved_company_item_financial_fields_are_immutable(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $item = $service->create($this->payload($f), $f['maker'], $this->request());
+        $service->submit($item->uuid, $f['maker'], $this->request());
+        $approved = $service->review($item->uuid, 'approve', 'Independent approval recorded.', $f['reviewer'], $this->request());
+        $approved->description = 'Tampered after approval';
+
+        $this->expectException(\LogicException::class);
+        $approved->save();
+    }
+
+    public function test_finance_role_does_not_receive_company_ledger_posting_authority(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $financeRole = Role::where('slug', 'finance')->firstOrFail();
+        $permissions = $financeRole->permissions()->pluck('slug')->all();
+
+        $this->assertContains('finance.company_items.read', $permissions);
+        $this->assertContains('finance.company_items.approve', $permissions);
+        $this->assertNotContains('finance.company_items.post', $permissions);
+    }
+
     public function test_posted_company_item_is_immutable_at_model_level(): void
     {
         $item = new CompanyFinancialItem(['status' => 'posted']);
