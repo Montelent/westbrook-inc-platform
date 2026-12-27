@@ -50,10 +50,16 @@ class CompanyFinancialItem extends Model
     }
 
     public function period(): BelongsTo { return $this->belongsTo(LedgerPeriod::class, 'period_id'); }
+
     public function currency(): BelongsTo { return $this->belongsTo(Currency::class, 'currency_code', 'code'); }
+
     public function primaryAccount(): BelongsTo { return $this->belongsTo(LedgerAccount::class, 'primary_account_id'); }
+
     public function counterAccount(): BelongsTo { return $this->belongsTo(LedgerAccount::class, 'counter_account_id'); }
+
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
+
     public function journal(): BelongsTo { return $this->belongsTo(JournalEntry::class, 'journal_entry_id'); }
 }
