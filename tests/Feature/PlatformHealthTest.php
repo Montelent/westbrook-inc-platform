@@ -13,6 +13,6 @@ class PlatformHealthTest extends TestCase
 
     public function test_public_landing_page_renders_inertia(): void
     {
-        $this->get('/')->assertOk()->assertInertia(fn ($page) => $page->component('Welcome', false));
+        $this->get('/')->assertOk()->assertInertia(fn ($page) => $page->component('Welcome', false)->where('appName', config('app.name')));
     }
 }
