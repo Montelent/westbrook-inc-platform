@@ -3,23 +3,27 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 
 type Account = { id:number; code:string; name:string; account_type:string; normal_balance:string; currency_policy:string; currency_code:string|null; status:string; is_control:boolean; is_system:boolean; lines_count:number; parent?:{code:string;name:string}|null };
 type Period = { id:number; label:string; starts_on:string; ends_on:string; status:string; draft_entries_count:number };
-type CompanyItem = { id:number; uuid:string; item_type:string; category:string; description:string; effective_date:string; currency_code:string; amount:string; status:string; created_by:number; creator?:{name:string}|null; reviewed_by:number|null; reviewer?:{name:string}|null; review_note:string|null; journal?:{uuid:string;status:string;entry_number:string}|null; primary_account:{code:string;name:string}; counter_account:{code:string;name:string} };
+type Evidence = { id:number; uuid:string; original_filename:string; file_size:number; created_at:string };
+type CompanyItem = { id:number; uuid:string; item_type:string; category:string; description:string; effective_date:string; currency_code:string; amount:string; status:string; created_by:number; creator?:{name:string}|null; reviewed_by:number|null; reviewer?:{name:string}|null; review_note:string|null; journal?:{uuid:string;status:string;entry_number:string}|null; primary_account:{code:string;name:string}; counter_account:{code:string;name:string}; evidence:Evidence[] };
 type Journal = { id:number; uuid:string; entry_number:string; description:string; effective_date:string; status:string; approval_status:string; created_by:number|null; creator?:{name:string}|null; approved_by:number|null; approval_note:string|null; lines:Array<{id:number;debit:string;credit:string;currency_code:string;account:{code:string;name:string}}> };
 const { accounts, periods, journals, currencies, companyItems, summary, abilities, currentUserId } = defineProps<{
  accounts:Account[]; periods:Period[]; journals:Journal[]; companyItems:CompanyItem[]; currencies:Array<{code:string;name:string}>;
  summary:{accounts:number;open_periods:number;pending_approvals:number;posted_journals:number};
- abilities:{manageAccounts:boolean;managePeriods:boolean;draftJournals:boolean;reviewJournals:boolean;postJournals:boolean;readCompanyItems:boolean;createCompanyItems:boolean;submitCompanyItems:boolean;reviewCompanyItems:boolean;postCompanyItems:boolean}; currentUserId:number;
+ abilities:{manageAccounts:boolean;managePeriods:boolean;draftJournals:boolean;reviewJournals:boolean;postJournals:boolean;readCompanyItems:boolean;createCompanyItems:boolean;submitCompanyItems:boolean;reviewCompanyItems:boolean;postCompanyItems:boolean;uploadCompanyEvidence:boolean;readCompanyEvidence:boolean}; currentUserId:number;
 }>();
 const accountForm=useForm({code:'',name:'',account_type:'asset',normal_balance:'debit',currency_policy:'multi',currency_code:'',parent_id:'',is_control:false});
 const periodForm=useForm({label:'',starts_on:'',ends_on:''});
 const reviewNotes=useForm({decision:'approve',note:''});
 const companyItemForm=useForm({item_type:'revenue',category:'',description:'',effective_date:new Date().toISOString().slice(0,10),period_id:'',currency_code:'',amount:'',primary_account_id:'',counter_account_id:'',source_reference:'',idempotency_key:crypto.randomUUID()});
 const companyReviewForm=useForm({decision:'approve',note:''});
+const evidenceForm=useForm({evidence:null as File|null});
 function createCompanyItem(){companyItemForm.post('/finance/company-items',{preserveScroll:true,onSuccess:()=>{companyItemForm.reset();companyItemForm.idempotency_key=crypto.randomUUID();}});}
 function submitCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/submit',{}, {preserveScroll:true});}
 function reviewCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/review',companyReviewForm.data(),{preserveScroll:true,onSuccess:()=>companyReviewForm.reset()});}
 function createCompanyJournal(uuid:string){router.post('/finance/company-items/'+uuid+'/journal',{}, {preserveScroll:true});}
 function markCompanyItemPosted(uuid:string){router.post('/finance/company-items/'+uuid+'/posted',{}, {preserveScroll:true});}
+function selectEvidenceFile(event:Event){const input=event.target as HTMLInputElement;evidenceForm.evidence=input.files?.[0]??null;}
+function uploadCompanyEvidence(uuid:string){evidenceForm.post('/finance/company-items/'+uuid+'/evidence',{forceFormData:true,preserveScroll:true,onSuccess:()=>evidenceForm.reset()});}
 function createAccount(){accountForm.post('/finance/accounts',{preserveScroll:true,onSuccess:()=>accountForm.reset()});}
 function createPeriod(){periodForm.post('/finance/periods',{preserveScroll:true,onSuccess:()=>periodForm.reset()});}
 function closePeriod(id:number){if(confirm('Close this accounting period? It cannot be reopened from this screen.'))router.post('/finance/periods/'+id+'/close',{}, {preserveScroll:true});}
@@ -105,6 +109,8 @@ function changeAccountStatus(account:Account){router.patch('/finance/accounts/'+
 <div class="flex flex-wrap justify-between gap-2"><div><strong class="capitalize">{{item.item_type}} · {{item.category}}</strong><p class="mt-1 text-sm">{{item.description}}</p><p class="mt-1 text-xs text-slate-500">{{item.effective_date}} · {{item.currency_code}} {{item.amount}} · Maker: {{item.creator?.name??'Unavailable'}}</p><p class="text-xs text-slate-500">{{item.primary_account.code}} / {{item.counter_account.code}}</p></div><span class="text-xs uppercase text-amber-300">{{item.status.replaceAll('_',' ')}}</span></div>
 <p v-if="item.review_note" class="mt-2 text-xs text-slate-400">Review: {{item.review_note}}</p>
 <p v-if="item.journal" class="mt-2 text-xs text-slate-400">Ledger: {{item.journal.entry_number}} · {{item.journal.status}}</p>
+<div v-if="abilities.readCompanyEvidence && item.evidence?.length" class="mt-3 space-y-1"><p class="text-xs font-semibold text-slate-400">Private supporting evidence</p><a v-for="file in item.evidence" :key="file.uuid" :href="'/finance/company-items/'+item.uuid+'/evidence/'+file.uuid" class="block text-sm text-amber-300 underline">{{file.original_filename}} · {{Math.ceil(file.file_size/1024)}} KB</a></div>
+<form v-if="abilities.uploadCompanyEvidence && item.status==='draft' && item.created_by===currentUserId" @submit.prevent="uploadCompanyEvidence(item.uuid)" class="mt-3 flex flex-wrap items-center gap-2"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required @change="selectEvidenceFile" class="max-w-full text-xs text-slate-300 file:mr-3 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-2 file:text-slate-100"><button :disabled="evidenceForm.processing || !evidenceForm.evidence" class="rounded border border-slate-700 px-3 py-2 text-xs text-amber-300">Upload private evidence</button><span class="text-xs text-slate-500">PDF/JPEG/PNG/WebP · max 5 MB</span><p v-for="(error,key) in evidenceForm.errors" :key="key" class="w-full text-xs text-rose-300">{{error}}</p></form>
 <div class="mt-3 flex flex-wrap items-center gap-3">
 <button v-if="abilities.submitCompanyItems && item.status==='draft' && item.created_by===currentUserId" @click="submitCompanyItem(item.uuid)" class="text-sm text-amber-300">Submit for review</button>
 <form v-if="abilities.reviewCompanyItems && item.status==='in_review' && item.created_by!==currentUserId" @submit.prevent="reviewCompanyItem(item.uuid)" class="flex flex-wrap gap-2">
