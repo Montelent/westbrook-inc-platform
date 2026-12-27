@@ -204,7 +204,7 @@ class TreasuryReconciliationTest extends TestCase
         $this->assertSame('Bank fee is documented for follow-up.', $excluded->exclusion_reason);
 
         $approved->review_note = 'Attempted edit after approval.';
-        $this->expectException(\\LogicException::class);
+        $this->expectException(LogicException::class);
         $approved->save();
     }
 
@@ -251,7 +251,7 @@ class TreasuryReconciliationTest extends TestCase
         $fixtures['reconciliationService']->create([
             'bank_account_id' => $fixtures['bankAccount']->id,
             'start_date' => '2027-01-15',
-            'end_date' => '2027-02-15',
+            'end_date' => '2027-01-25',
         ], $fixtures['maker'], $fixtures['request']);
     }
 
