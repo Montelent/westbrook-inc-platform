@@ -40,8 +40,10 @@ class CompanyFinancialItemService
 
         return DB::transaction(function () use ($data, $payloadHash, $actor, $request): CompanyFinancialItem {
             $existing = CompanyFinancialItem::where('idempotency_key', $data['idempotency_key'])->first();
+
             if ($existing) {
                 abort_unless(hash_equals($existing->payload_hash, $payloadHash), 409, 'This idempotency key was already used with a different item.');
+
                 return $existing;
             }
             $period = LedgerPeriod::query()->lockForUpdate()->findOrFail($data['period_id']);
@@ -57,8 +59,10 @@ class CompanyFinancialItemService
             abort_unless(in_array($counter->account_type, $revenue ? ['asset'] : ['liability'], true), 422, 'The counter-account must be an asset for revenue or a liability for expenses.');
             abort_unless($primary->normal_balance === ($revenue ? 'credit' : 'debit'), 422, 'The primary account has an incompatible normal balance.');
             abort_unless($counter->normal_balance === ($revenue ? 'debit' : 'credit'), 422, 'The counter-account has an incompatible normal balance.');
+
             foreach ([$primary, $counter] as $account) {
                 abort_unless(in_array($account->currency_policy, ['single', 'multi'], true), 422, 'An account has an invalid currency policy.');
+
                 if ($account->currency_policy === 'single') {
                     abort_unless($account->currency_code === strtoupper($data['currency_code']), 422, 'The selected currency does not match a single-currency account.');
                 }
@@ -71,6 +75,7 @@ class CompanyFinancialItemService
                 'item_uuid' => $item->uuid, 'item_type' => $item->item_type, 'amount' => $item->amount,
                 'currency_code' => $item->currency_code, 'period_id' => $item->period_id,
             ]);
+
             return $item;
         });
     }
@@ -102,6 +107,7 @@ class CompanyFinancialItemService
         $storagePath = $directory.'/'.$evidenceUuid.'.'.$extension;
 
         try {
+
             return DB::transaction(function () use ($uuid, $file, $actor, $request, $mime, $extension, $sha256, $filename, $evidenceUuid, $directory, $storagePath): CompanyFinancialItemEvidence {
                 $lockedItem = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
                 abort_unless($lockedItem->status === 'draft' && $lockedItem->created_by === $actor->id, 409, 'Evidence can only be added by the maker while the item is a draft.');
@@ -110,6 +116,7 @@ class CompanyFinancialItemService
                 $stored = Storage::disk('local')->putFileAs($directory, $file, $evidenceUuid.'.'.$extension);
 
                 if ($stored === false) {
+
                     throw new RuntimeException('The private evidence file could not be stored.');
                 }
 
@@ -145,11 +152,13 @@ class CompanyFinancialItemService
     public function submit(string $uuid, User $actor, Request $request): CompanyFinancialItem
     {
         $this->authorize($actor, 'finance.company_items.submit');
+
         return DB::transaction(function () use ($uuid, $actor, $request): CompanyFinancialItem {
             $item = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($item->status === 'draft' && $item->created_by === $actor->id, 409, 'Only the maker can submit their own draft.');
             $item->forceFill(['status' => 'in_review', 'submitted_at' => now()])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.company_item.submitted', 'Company financial item submitted for independent review.', null, ['item_uuid' => $item->uuid]);
+
             return $item;
         });
     }
@@ -158,12 +167,14 @@ class CompanyFinancialItemService
     {
         $this->authorize($actor, 'finance.company_items.approve');
         abort_unless(in_array($decision, ['approve', 'reject'], true), 422);
+
         return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): CompanyFinancialItem {
             $item = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($item->status === 'in_review', 409, 'This item is not awaiting review.');
             abort_if($item->created_by === $actor->id, 403, 'The maker cannot review their own item.');
             $item->forceFill(['status' => $decision === 'approve' ? 'approved' : 'rejected', 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => $note])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.company_item.'.$item->status, $note, ['status' => 'in_review'], ['item_uuid' => $item->uuid, 'status' => $item->status, 'maker_id' => $item->created_by]);
+
             return $item;
         });
     }
@@ -197,10 +208,13 @@ class CompanyFinancialItemService
     public function createJournal(string $uuid, User $actor, Request $request, JournalPostingService $journals): JournalEntry
     {
         $this->authorize($actor, 'finance.company_items.post');
+
         return DB::transaction(function () use ($uuid, $actor, $request, $journals): JournalEntry {
             $item = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($item->status === 'approved', 409, 'Only an approved item can be sent to the ledger.');
+
             if ($item->journal_entry_id) {
+
                 return JournalEntry::with('lines')->findOrFail($item->journal_entry_id);
             }
             $amount = (string) $item->amount;
@@ -222,6 +236,7 @@ class CompanyFinancialItemService
             ], $actor, $request);
             $item->forceFill(['journal_entry_id' => $journal->id])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.company_item.journal_created', 'Ledger draft created for approved company financial item.', null, ['item_uuid' => $item->uuid, 'journal_uuid' => $journal->uuid]);
+
             return $journal;
         });
     }
@@ -229,6 +244,7 @@ class CompanyFinancialItemService
     public function markPosted(string $uuid, User $actor, Request $request): CompanyFinancialItem
     {
         $this->authorize($actor, 'finance.company_items.post');
+
         return DB::transaction(function () use ($uuid, $actor, $request): CompanyFinancialItem {
             $item = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($item->status === 'approved' && $item->journal_entry_id, 409, 'The approved item must first have a ledger journal.');
@@ -236,6 +252,7 @@ class CompanyFinancialItemService
             abort_unless($journal->status === 'posted', 409, 'The linked journal must complete its separate approval and posting workflow first.');
             $item->forceFill(['status' => 'posted'])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.company_item.posted', 'Company financial item linked to a posted ledger journal.', ['status' => 'approved'], ['item_uuid' => $item->uuid, 'journal_uuid' => $journal->uuid]);
+
             return $item;
         });
     }
