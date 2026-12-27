@@ -44,7 +44,7 @@ class CompanyFinancialItem extends Model
         });
         static::deleting(function (CompanyFinancialItem $item): void {
             if (in_array($item->status, ['approved', 'posted', 'cancelled'], true)) {
-                throw new LogicException('Approved, posted or cancelled company financial items cannot be deleted.
+                throw new LogicException('Approved, posted or cancelled company financial items cannot be deleted.');
             }
         });
     }
