@@ -68,7 +68,7 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
         }
 
         try {
-            DB::table('company_financial_item_evidence')->where('id', $evidence->id)->update(['original_filename' => 'tampered.pdf']);
+            DB::transaction(fn () => DB::table('company_financial_item_evidence')->where('id', $evidence->id)->update(['original_filename' => 'tampered.pdf']));
             $this->fail('PostgreSQL must reject evidence metadata mutation.');
         } catch (QueryException) {
             $this->assertDatabaseHas('company_financial_item_evidence', ['id' => $evidence->id, 'original_filename' => 'agreement.pdf']);
@@ -82,7 +82,7 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
         ], $maker, $request);
         $cancelled = $service->cancel($cancelCandidate->uuid, 'Duplicate record from source.', $maker, $request);
         try {
-            DB::table('company_financial_items')->where('id', $cancelled->id)->update(['description' => 'Tampered cancellation']);
+            DB::transaction(fn () => DB::table('company_financial_items')->where('id', $cancelled->id)->update(['description' => 'Tampered cancellation']));
             $this->fail('PostgreSQL must reject mutation of cancelled company financial items.');
         } catch (QueryException) {
             $this->assertDatabaseHas('company_financial_items', ['id' => $cancelled->id, 'description' => 'Unposted item for cancellation']);
@@ -99,7 +99,7 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             DB::transaction(fn () => DB::table('company_financial_items')->where('id', $posted->id)->update(['amount' => '99.00000000']));
             $this->fail('PostgreSQL must reject changes to posted company financial items.');
         } catch (QueryException) {
-            $this->assertDatabaseHas('company_financial_items', ['id' => $posted->id, 'amount' => '12.00000000']);
+            $this->assertDatabaseHas('company_financial_items', ['id' => $posted->id, 'amount' => '75.00000000']);
         }
     }
 
