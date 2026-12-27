@@ -129,7 +129,7 @@ class FinanceControlController extends Controller
         $actualHash = hash_file('sha256', Storage::disk('local')->path($record->storage_path));
         abort_unless(is_string($actualHash) && hash_equals($record->sha256, $actualHash), 409, 'The evidence file failed its integrity check.');
 
-        app(\\App\\Services\\GovernanceAudit::class)->record($request, $request->user()->id, null, 'finance.company_item.evidence_downloaded', 'Private company financial evidence downloaded.', null, [
+        app(GovernanceAudit::class)->record($request, $request->user()->id, null, 'finance.company_item.evidence_downloaded', 'Private company financial evidence downloaded.', null, [
             'item_uuid' => $companyItem->uuid,
             'evidence_uuid' => $record->uuid,
             'sha256' => $record->sha256,
