@@ -69,6 +69,32 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             $this->assertDatabaseHas('company_financial_items', ['id' => $approved->id, 'description' => 'Approved service entitlement']);
         }
 
+
+        try {
+            DB::transaction(fn () => DB::table('company_financial_items')->insert([
+                'uuid' => (string) Str::uuid(),
+                'item_type' => 'revenue',
+                'category' => 'service_fee',
+                'description' => 'Invalid revision from approved item',
+                'effective_date' => now()->toDateString(),
+                'period_id' => $period->id,
+                'currency_code' => 'USD',
+                'amount' => '5.00000000',
+                'primary_account_id' => $income->id,
+                'counter_account_id' => $receivable->id,
+                'status' => 'draft',
+                'idempotency_key' => 'pg-invalid-revision-key-0001',
+                'payload_hash' => hash('sha256', 'invalid-revision'),
+                'created_by' => $maker->id,
+                'revision_of_id' => $approved->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]));
+            $this->fail('PostgreSQL must reject revisions from non-rejected parent items.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('company_financial_items', ['idempotency_key' => 'pg-invalid-revision-key-0001']);
+        }
+
         try {
             DB::transaction(fn () => DB::table('company_financial_item_evidence')->where('id', $evidence->id)->update(['original_filename' => 'tampered.pdf']));
             $this->fail('PostgreSQL must reject evidence metadata mutation.');
