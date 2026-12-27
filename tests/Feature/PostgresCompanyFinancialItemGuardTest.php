@@ -32,6 +32,7 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
 
     public function test_postgres_prevents_mutation_of_approved_and_posted_company_items(): void
     {
+        Storage::fake('local');
         $this->seed(RolePermissionSeeder::class);
         $maker = $this->user('company-pg-maker@example.test');
         $reviewer = $this->user('company-pg-reviewer@example.test');
@@ -54,6 +55,7 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             'amount' => '75.00000000', 'primary_account_id' => $income->id, 'counter_account_id' => $receivable->id,
             'idempotency_key' => 'pg-company-item-key-0001',
         ], $maker, $request);
+        $evidence = $service->uploadEvidence($item->uuid, UploadedFile::fake()->create('agreement.pdf', 20, 'application/pdf'), $maker, $request);
         $service->submit($item->uuid, $maker, $request);
         $approved = $service->review($item->uuid, 'approve', 'Independent PostgreSQL review.', $reviewer, $request);
 
@@ -62,6 +64,13 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             $this->fail('PostgreSQL must reject financial field changes after approval.');
         } catch (QueryException) {
             $this->assertDatabaseHas('company_financial_items', ['id' => $approved->id, 'description' => 'Approved service entitlement']);
+        }
+
+        try {
+            DB::table('company_financial_item_evidence')->where('id', $evidence->id)->update(['original_filename' => 'tampered.pdf']);
+            $this->fail('PostgreSQL must reject evidence metadata mutation.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('company_financial_item_evidence', ['id' => $evidence->id, 'original_filename' => 'agreement.pdf']);
         }
 
         $posted = CompanyFinancialItem::create([
