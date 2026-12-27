@@ -30,7 +30,7 @@ return new class extends Migration
 ALTER TABLE company_financial_item_evidence
     ADD CONSTRAINT westbrook_company_evidence_size CHECK (file_size > 0 AND file_size <= 5242880),
     ADD CONSTRAINT westbrook_company_evidence_disk CHECK (disk = 'local');
-CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item_evidence() RETURNS trigger AS $
+CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item_evidence() RETURNS trigger AS $fn$
 DECLARE
     item_status varchar(16);
     item_maker bigint;
