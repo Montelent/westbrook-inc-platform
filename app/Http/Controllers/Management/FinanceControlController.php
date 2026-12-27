@@ -24,7 +24,7 @@ class FinanceControlController extends Controller
             'accounts' => LedgerAccount::query()->with('parent:id,code,name')->withCount('lines')->orderBy('code')->get(),
             'periods' => LedgerPeriod::query()->withCount(['entries as draft_entries_count' => fn ($q) => $q->where('status', 'draft')])->orderByDesc('starts_on')->limit(36)->get(),
             'journals' => JournalEntry::query()->with(['creator:id,name', 'poster:id,name', 'lines.account:id,code,name'])->latest()->limit(50)->get(),
-            'companyItems' => CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number'])->latest()->limit(100)->get(),
+            'companyItems' => $request->user()->can('finance.company_items.read') ? CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number'])->latest()->limit(100)->get() : collect(),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
             'currentUserId' => $request->user()->id,
             'abilities' => [
