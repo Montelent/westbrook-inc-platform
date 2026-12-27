@@ -9,6 +9,7 @@ use App\Models\LedgerPeriod;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CompanyFinancialItemService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
 
     public function test_postgres_prevents_mutation_of_approved_and_posted_company_items(): void
     {
-        $this->seed(\Database\Seeders\RolePermissionSeeder::class);
+        $this->seed(RolePermissionSeeder::class);
         $maker = $this->user('company-pg-maker@example.test');
         $reviewer = $this->user('company-pg-reviewer@example.test');
         $superAdmin = Role::where('slug', 'super-admin')->firstOrFail();
