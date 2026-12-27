@@ -31,6 +31,9 @@ return new class extends Migration
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestampTz('reviewed_at')->nullable();
             $table->string('review_note', 500)->nullable();
+            $table->foreignId('cancelled_by')->nullable()->constrained('users')->restrictOnDelete();
+            $table->timestampTz('cancelled_at')->nullable();
+            $table->string('cancellation_reason', 500)->nullable();
             $table->foreignId('journal_entry_id')->nullable()->unique()->constrained('journal_entries')->restrictOnDelete();
             $table->timestampTz('created_at');
             $table->timestampTz('updated_at');
@@ -48,10 +51,16 @@ ALTER TABLE company_financial_items
 CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item() RETURNS trigger AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF OLD.status IN ('posted', 'approved') THEN RAISE EXCEPTION 'Approved or posted company financial items cannot be deleted'; END IF;
+        IF OLD.status IN ('posted', 'approved', 'cancelled') THEN RAISE EXCEPTION 'Approved, posted or cancelled company financial items cannot be deleted'; END IF;
         RETURN OLD;
     END IF;
-    IF OLD.status = 'posted' THEN RAISE EXCEPTION 'Posted company financial items are immutable'; END IF;
+    IF OLD.status IN ('posted', 'cancelled') THEN RAISE EXCEPTION 'Posted or cancelled company financial items are immutable'; END IF;
+    IF NEW.status = 'cancelled' THEN
+        IF OLD.status NOT IN ('draft', 'rejected') OR NEW.cancelled_by IS NULL OR NEW.cancelled_at IS NULL OR length(trim(COALESCE(NEW.cancellation_reason, ''))) < 8
+            OR (to_jsonb(NEW) - ARRAY['status', 'cancelled_by', 'cancelled_at', 'cancellation_reason', 'updated_at']) <> (to_jsonb(OLD) - ARRAY['status', 'cancelled_by', 'cancelled_at', 'cancellation_reason', 'updated_at']) THEN
+            RAISE EXCEPTION 'Only unchanged draft or rejected company items may be cancelled with a reason';
+        END IF;
+    END IF;
     IF OLD.status = 'approved' AND NOT (
         (NEW.status = 'approved' AND OLD.journal_entry_id IS NULL AND NEW.journal_entry_id IS NOT NULL
             AND (to_jsonb(NEW) - ARRAY['journal_entry_id', 'updated_at']) = (to_jsonb(OLD) - ARRAY['journal_entry_id', 'updated_at']))
