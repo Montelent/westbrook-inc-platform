@@ -70,6 +70,70 @@ class CompanyFinancialItemService
         });
     }
 
+    public function uploadEvidence(string $uuid, UploadedFile $file, User $actor, Request $request): CompanyFinancialItemEvidence
+    {
+        $this->authorize($actor, 'finance.company_items.evidence.upload');
+
+        $item = CompanyFinancialItem::query()->where('uuid', $uuid)->firstOrFail();
+        abort_unless($item->status === 'draft' && $item->created_by === $actor->id, 409, 'Evidence can only be added by the maker while the item is a draft.');
+
+        $mime = $file->getMimeType() ?: 'application/octet-stream';
+        $extension = match ($mime) {
+            'application/pdf' => 'pdf',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => null,
+        };
+        abort_unless($extension !== null, 422, 'Only PDF, JPEG, PNG and WebP evidence files are accepted.');
+
+        $sha256 = hash_file('sha256', $file->getRealPath());
+        abort_unless(is_string($sha256), 422, 'The evidence file could not be verified.');
+        $filename = preg_replace('/[^A-Za-z0-9._-]+/', '_', basename($file->getClientOriginalName())) ?: 'evidence';
+        $filename = mb_substr($filename, 0, 180);
+        $evidenceUuid = (string) Str::uuid();
+        $directory = 'company-financial-items/'.$uuid;
+        $storagePath = $directory.'/'.$evidenceUuid.'.'.$extension;
+
+        try {
+            return DB::transaction(function () use ($uuid, $file, $actor, $request, $mime, $extension, $sha256, $filename, $evidenceUuid, $directory, $storagePath): CompanyFinancialItemEvidence {
+                $lockedItem = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+                abort_unless($lockedItem->status === 'draft' && $lockedItem->created_by === $actor->id, 409, 'Evidence can only be added by the maker while the item is a draft.');
+                abort_unless(! $lockedItem->evidence()->where('sha256', $sha256)->exists(), 409, 'This evidence file is already attached to the item.');
+
+                $stored = Storage::disk('local')->putFileAs($directory, $file, $evidenceUuid.'.'.$extension);
+                if (! $stored) {
+                    throw new RuntimeException('The private evidence file could not be stored.');
+                }
+
+                $evidence = CompanyFinancialItemEvidence::create([
+                    'uuid' => $evidenceUuid,
+                    'company_financial_item_id' => $lockedItem->id,
+                    'disk' => 'local',
+                    'storage_path' => $storagePath,
+                    'original_filename' => $filename,
+                    'mime_type' => $mime,
+                    'file_size' => $file->getSize(),
+                    'sha256' => $sha256,
+                    'uploaded_by' => $actor->id,
+                    'created_at' => now(),
+                ]);
+
+                app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.company_item.evidence_uploaded', 'Private evidence attached to a company financial item.', null, [
+                    'item_uuid' => $lockedItem->uuid,
+                    'evidence_uuid' => $evidence->uuid,
+                    'sha256' => $sha256,
+                    'file_size' => $evidence->file_size,
+                ]);
+
+                return $evidence;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($storagePath);
+            throw $exception;
+        }
+    }
+
     public function submit(string $uuid, User $actor, Request $request): CompanyFinancialItem
     {
         $this->authorize($actor, 'finance.company_items.submit');
