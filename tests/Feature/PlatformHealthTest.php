@@ -16,4 +16,3 @@ class PlatformHealthTest extends TestCase
         $this->get('/')->assertOk()->assertInertia(fn ($page) => $page->component('Welcome', false)->where('appName', config('app.name')));
     }
 }
-
