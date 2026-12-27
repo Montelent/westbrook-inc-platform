@@ -48,7 +48,7 @@ ALTER TABLE company_financial_items
     ADD CONSTRAINT westbrook_company_item_status CHECK (status IN ('draft', 'in_review', 'rejected', 'approved', 'posted', 'cancelled')),
     ADD CONSTRAINT westbrook_company_item_amount CHECK (amount > 0),
     ADD CONSTRAINT westbrook_company_item_distinct_accounts CHECK (primary_account_id <> counter_account_id);
-CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item() RETURNS trigger AS $fn$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.status <> 'draft' THEN RAISE EXCEPTION 'Company financial items must be created as drafts'; END IF;
@@ -89,7 +89,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$fn$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_company_financial_item_guard
 BEFORE INSERT OR UPDATE OR DELETE ON company_financial_items
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_company_financial_item();
