@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\CompanyFinancialItem;
 use App\Models\Currency;
 use App\Models\LedgerAccount;
 use App\Models\LedgerPeriod;
