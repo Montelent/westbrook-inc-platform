@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CompanyFinancialItem;
+use App\Models\CompanyFinancialItemEvidence;
 use App\Models\Currency;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
