@@ -28,6 +28,31 @@ class CompanyFinancialItem extends Model
             if (in_array($originalStatus, ['posted', 'cancelled'], true)) {
                 throw new LogicException('Posted or cancelled company financial items are immutable.');
             }
+            $dirty = array_keys($item->getDirty());
+            $allowedDraftSubmit = $originalStatus === 'draft'
+                && $item->status === 'in_review'
+                && $item->getOriginal('submitted_at') === null
+                && $item->submitted_at !== null
+                && count(array_diff($dirty, ['status', 'submitted_at', 'updated_at'])) === 0;
+            $allowedCancellation = in_array($originalStatus, ['draft', 'rejected'], true)
+                && $item->status === 'cancelled'
+                && $item->cancelled_by !== null
+                && $item->cancelled_at !== null
+                && strlen(trim((string) $item->cancellation_reason)) >= 8
+                && count(array_diff($dirty, ['status', 'cancelled_by', 'cancelled_at', 'cancellation_reason', 'updated_at'])) === 0;
+            $allowedReview = $originalStatus === 'in_review'
+                && in_array($item->status, ['approved', 'rejected'], true)
+                && $item->reviewed_by !== null
+                && $item->reviewed_by !== $item->created_by
+                && $item->reviewed_at !== null
+                && strlen(trim((string) $item->review_note)) >= 8
+                && count(array_diff($dirty, ['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at'])) === 0;
+            if ($allowedDraftSubmit || $allowedCancellation || $allowedReview) {
+                return;
+            }
+            if (in_array($originalStatus, ['draft', 'in_review', 'rejected'], true)) {
+                throw new LogicException('Company financial items may only change through their validated workflow transitions.');
+            }
             if ($originalStatus === 'approved') {
                 $dirty = array_keys($item->getDirty());
                 $attachingJournal = $item->status === 'approved'
