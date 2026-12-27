@@ -13,9 +13,9 @@ const { accounts, periods, journals, currencies, companyItems, summary, abilitie
 const accountForm=useForm({code:'',name:'',account_type:'asset',normal_balance:'debit',currency_policy:'multi',currency_code:'',parent_id:'',is_control:false});
 const periodForm=useForm({label:'',starts_on:'',ends_on:''});
 const reviewNotes=useForm({decision:'approve',note:''});
-const companyItemForm=useForm({item_type:'revenue',category:'',description:'',effective_date:new Date().toISOString().slice(0,10),period_id:'',currency_code:'',amount:'',primary_account_id:'',counter_account_id:'',source_reference:'',idempotency_key:''});
+const companyItemForm=useForm({item_type:'revenue',category:'',description:'',effective_date:new Date().toISOString().slice(0,10),period_id:'',currency_code:'',amount:'',primary_account_id:'',counter_account_id:'',source_reference:'',idempotency_key:crypto.randomUUID()});
 const companyReviewForm=useForm({decision:'approve',note:''});
-function createCompanyItem(){companyItemForm.post('/finance/company-items',{preserveScroll:true,onSuccess:()=>companyItemForm.reset()});}
+function createCompanyItem(){companyItemForm.post('/finance/company-items',{preserveScroll:true,onSuccess:()=>{companyItemForm.reset();companyItemForm.idempotency_key=crypto.randomUUID();}});}
 function submitCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/submit',{}, {preserveScroll:true});}
 function reviewCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/review',companyReviewForm.data(),{preserveScroll:true,onSuccess:()=>companyReviewForm.reset()});}
 function createCompanyJournal(uuid:string){router.post('/finance/company-items/'+uuid+'/journal',{}, {preserveScroll:true});}
@@ -96,7 +96,7 @@ function changeAccountStatus(account:Account){router.patch('/finance/accounts/'+
 <select v-model="companyItemForm.primary_account_id" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">Income / expense account</option><option v-for="account in accounts.filter(a=>a.status==='active' && !a.is_control)" :key="account.id" :value="String(account.id)">{{account.code}} · {{account.name}} ({{account.account_type}})</option></select>
 <select v-model="companyItemForm.counter_account_id" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">Receivable / payable account</option><option v-for="account in accounts.filter(a=>a.status==='active' && !a.is_control)" :key="account.id" :value="String(account.id)">{{account.code}} · {{account.name}} ({{account.account_type}})</option></select>
 <input v-model="companyItemForm.source_reference" maxlength="120" placeholder="Agreement / invoice reference" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
-<input v-model="companyItemForm.idempotency_key" required minlength="16" maxlength="100" placeholder="Unique submission key (16+ chars)" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+
 <button :disabled="companyItemForm.processing" class="rounded-lg bg-amber-400 px-4 py-3 font-semibold text-slate-950">Save company item draft</button>
 <p v-for="(error,key) in companyItemForm.errors" :key="key" class="text-sm text-rose-300 lg:col-span-3">{{error}}</p>
 </form>
