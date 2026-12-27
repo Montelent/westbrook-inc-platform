@@ -46,7 +46,7 @@ class CompanyFinancialItemService
             $accounts = LedgerAccount::query()->whereIn('id', [$data['primary_account_id'], $data['counter_account_id']])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $primary = $accounts->get($data['primary_account_id']);
             $counter = $accounts->get($data['counter_account_id']);
-            abort_unless($primary && $counter && $primary->status === 'active' && $counter->status === 'active' && ! $primary->is_control && ! $counter->is_control, 422, 'Both accounts must be active, non-control ledger accounts.');
+            abort_unless($primary && $counter && $primary->status === 'active' && $counter->status === 'active' && $primary->is_control === false && $counter->is_control === false, 422, 'Both accounts must be active, non-control ledger accounts.');
             $revenue = $data['item_type'] === 'revenue';
             abort_unless($primary->account_type === ($revenue ? 'income' : 'expense'), 422, 'The primary account must be an income account for revenue or an expense account for expenses.');
             abort_unless(in_array($counter->account_type, $revenue ? ['asset'] : ['liability'], true), 422, 'The counter-account must be an asset for revenue or a liability for expenses.');
