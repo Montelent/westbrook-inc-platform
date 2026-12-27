@@ -19,6 +19,13 @@ class StatementLine extends Model
                     throw new LogicException('Imported statement source fields are immutable.');
                 }
             }
+            $originalReconciliationId = $line->getOriginal('reconciliation_id');
+            if ($originalReconciliationId !== null && (int) $line->reconciliation_id !== (int) $originalReconciliationId) {
+                throw new LogicException('A statement line cannot be moved to another reconciliation.');
+            }
+            if ($line->reconciliation_id === null || Reconciliation::query()->whereKey($line->reconciliation_id)->value('status') !== 'draft') {
+                throw new LogicException('Statement line metadata can only change in a draft reconciliation.');
+            }
         });
         static::deleting(fn () => throw new LogicException('Imported statement lines are immutable.'));
     }
