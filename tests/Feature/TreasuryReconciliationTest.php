@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\BankAccount;
 use App\Models\Currency;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
