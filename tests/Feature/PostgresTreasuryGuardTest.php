@@ -95,7 +95,7 @@ class PostgresTreasuryGuardTest extends TestCase
             'status' => 'draft',
             'prepared_by' => $user->id,
         ]);
-        DB::table('statement_lines')->where('id', $line->id)->update(['reconciliation_id' => $reconciliation->id, 'status' => 'excluded']);
+        DB::table('statement_lines')->where('id', $line->id)->update(['reconciliation_id' => $reconciliation->id, 'status' => 'excluded', 'matched_by' => $user->id, 'matched_at' => now(), 'exclusion_reason' => 'Documented bank-side exception.']);
         $this->assertDatabaseHas('statement_lines', ['id' => $line->id, 'status' => 'excluded']);
 
         try {
