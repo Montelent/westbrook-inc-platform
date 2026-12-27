@@ -26,6 +26,7 @@ use Tests\TestCase;
 class TreasuryReconciliationTest extends TestCase
 {
     use RefreshDatabase;
+
     private function fixtures(): array
     {
         Storage::fake('local');
