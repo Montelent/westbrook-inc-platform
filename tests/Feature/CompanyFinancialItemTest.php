@@ -183,6 +183,35 @@ class CompanyFinancialItemTest extends TestCase
         $this->assertNotContains('finance.company_items.post', $permissions);
     }
 
+    public function test_maker_can_attach_private_evidence_to_their_own_draft(): void
+    {
+        Storage::fake('local');
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $item = $service->create($this->payload($f), $f['maker'], $this->request());
+        $file = UploadedFile::fake()->create('signed-agreement.pdf', 20, 'application/pdf');
+
+        $evidence = $service->uploadEvidence($item->uuid, $file, $f['maker'], $this->request());
+
+        $this->assertSame('local', $evidence->disk);
+        $this->assertSame($item->id, $evidence->company_financial_item_id);
+        Storage::disk('local')->assertExists($evidence->storage_path);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'finance.company_item.evidence_uploaded']);
+    }
+
+    public function test_evidence_cannot_be_added_after_a_company_item_is_submitted(): void
+    {
+        Storage::fake('local');
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $item = $service->create($this->payload($f), $f['maker'], $this->request());
+        $service->submit($item->uuid, $f['maker'], $this->request());
+
+        $this->expectException(HttpException::class);
+        $service->uploadEvidence($item->uuid, UploadedFile::fake()->create('signed-agreement.pdf', 20, 'application/pdf'), $f['maker'], $this->request());
+    }
+
+
     public function test_posted_company_item_is_immutable_at_model_level(): void
     {
         $item = new CompanyFinancialItem(['status' => 'posted']);
