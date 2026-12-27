@@ -57,7 +57,7 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             'amount' => '75.00000000', 'primary_account_id' => $income->id, 'counter_account_id' => $receivable->id,
             'idempotency_key' => 'pg-company-item-key-0001',
         ], $maker, $request);
-        $evidence = $service->uploadEvidence($item->uuid, UploadedFile::fake()->create('agreement.pdf', 20, 'application/pdf'), $maker, $request);
+        $evidence = $service->uploadEvidence($item->uuid, UploadedFile::fake()->createWithContent('agreement.pdf', "%PDF-1.4\n"), $maker, $request);
         $service->submit($item->uuid, $maker, $request);
         $approved = $service->review($item->uuid, 'approve', 'Independent PostgreSQL review.', $reviewer, $request);
 
