@@ -20,4 +20,3 @@ class AppServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands(app()->isProduction());
     }
 }
-
