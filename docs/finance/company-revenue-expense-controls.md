@@ -115,7 +115,7 @@ The first implementation slice currently provides:
 - The source item is marked posted only after the linked journal is actually posted. Approved financial fields and posted records are protected at the model layer; PostgreSQL adds database-level immutability guards.
 - Company-item create, submit, approve and journal-link permissions are separate. The standard Finance role receives read/create/submit/review permissions but not company-item ledger-posting authority.
 
-Not yet implemented: revisions after rejection, configurable approval thresholds, fee calculations, invoice/payment settlement, revenue/expense reports and cash/accrual reporting. Private evidence upload/download and maker cancellation were added in a follow-on implementation slice; see the section below. The source reference is metadata only; it is not proof of evidence attachment. These remain follow-on work and must not be represented as available in the UI or production. The account pair is selected explicitly per item and is not a substitute for accountant-approved posting policy. No fee, tax, FX or account mapping policy is assumed.
+Not yet implemented: configurable approval thresholds, fee calculations, invoice/payment settlement and cash/accrual financial statements. Private evidence upload/download and maker cancellation were added in a follow-on implementation slice; see the section below. The source reference is metadata only; it is not proof of evidence attachment. These remain follow-on work and must not be represented as available in the UI or production. The account pair is selected explicitly per item and is not a substitute for accountant-approved posting policy. No fee, tax, FX or account mapping policy is assumed.
 
 ### Evidence and cancellation controls added in the follow-on slice
 
@@ -127,7 +127,7 @@ Not yet implemented: revisions after rejection, configurable approval thresholds
 - A maker may cancel their own draft or rejected item with a mandatory reason. Cancellation is audited, retained and immutable. In-review, approved and posted items cannot use this cancellation path.
 - New company items must start as drafts; submission, independent review, cancellation, journal linkage and posting confirmation are guarded workflow transitions.
 
-Revisions after rejection are not implemented. A rejected item is retained unchanged; the maker must create a separate new draft with its own idempotency key and source reference. Malware scanning, antivirus/quarantine, object-storage support, retention automation and backup/restore verification are still required before production evidence handling.
+Rejected-item revisions are supported as new linked drafts. Only the original maker may create one, and only from their own rejected record. The rejected source remains unchanged; each source may have one direct revision, and a rejected revision can itself be revised to form an auditable chain. The new draft has its own idempotency key and may correct the category, description, date, amount, currency or account selections through the ordinary validated creation path. Application checks and a PostgreSQL insert trigger enforce the rejected-parent and same-maker rules; a unique self-reference prevents competing revisions of the same record. No rejected source record is reopened or overwritten. Malware scanning, antivirus/quarantine, object-storage support, retention automation and backup/restore verification are still required before production evidence handling.
 
 ## Acceptance criteria
 
