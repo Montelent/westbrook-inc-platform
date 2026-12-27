@@ -38,6 +38,7 @@ class FinanceControlController extends Controller
                 'submitCompanyItems' => $request->user()->can('finance.company_items.submit'),
                 'reviewCompanyItems' => $request->user()->can('finance.company_items.approve'),
                 'postCompanyItems' => $request->user()->can('finance.company_items.post'),
+                'cancelCompanyItems' => $request->user()->can('finance.company_items.cancel'),
                 'uploadCompanyEvidence' => $request->user()->can('finance.company_items.evidence.upload'),
                 'readCompanyEvidence' => $request->user()->can('finance.company_items.evidence.read'),
             ],
@@ -122,6 +123,8 @@ class FinanceControlController extends Controller
         $companyItem = CompanyFinancialItem::query()->where('uuid', $item)->firstOrFail();
         $record = CompanyFinancialItemEvidence::query()->where('company_financial_item_id', $companyItem->id)->where('uuid', $evidence)->firstOrFail();
         abort_unless($record->disk === 'local' && Storage::disk('local')->exists($record->storage_path), 404);
+        $actualHash = hash_file('sha256', Storage::disk('local')->path($record->storage_path));
+        abort_unless(is_string($actualHash) && hash_equals($record->sha256, $actualHash), 409, 'The evidence file failed its integrity check.');
 
         app(\\App\\Services\\GovernanceAudit::class)->record($request, $request->user()->id, null, 'finance.company_item.evidence_downloaded', 'Private company financial evidence downloaded.', null, [
             'item_uuid' => $companyItem->uuid,
@@ -149,6 +152,14 @@ class FinanceControlController extends Controller
         $service->review($item, $data['decision'], $data['note'], $request->user(), $request);
 
         return back()->with('success', 'Company financial review recorded.');
+    }
+
+    public function cancelCompanyItem(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:8', 'max:500']]);
+        $service->cancel($item, $data['reason'], $request->user(), $request);
+
+        return back()->with('success', 'Company financial item cancelled and retained for audit.');
     }
 
     public function createCompanyJournal(Request $request, string $item, CompanyFinancialItemService $service, JournalPostingService $journals): RedirectResponse
