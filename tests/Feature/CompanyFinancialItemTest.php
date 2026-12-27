@@ -214,6 +214,36 @@ class CompanyFinancialItemTest extends TestCase
     }
 
 
+    public function test_maker_can_cancel_an_unposted_draft_with_a_reason_and_audit(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $item = $service->create($this->payload($f), $f['maker'], $this->request());
+
+        $cancelled = $service->cancel($item->uuid, 'Duplicate source document entered.', $f['maker'], $this->request());
+
+        $this->assertSame('cancelled', $cancelled->status);
+        $this->assertSame($f['maker']->id, $cancelled->cancelled_by);
+        $this->assertSame('Duplicate source document entered.', $cancelled->cancellation_reason);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'finance.company_item.cancelled']);
+        $this->expectException(\\LogicException::class);
+        $cancelled->description = 'Changed after cancellation';
+        $cancelled->save();
+    }
+
+    public function test_finance_role_has_evidence_permissions_but_not_company_ledger_posting_permission(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $financeRole = Role::where('slug', 'finance')->firstOrFail();
+        $permissions = $financeRole->permissions()->pluck('slug')->all();
+
+        $this->assertContains('finance.company_items.evidence.upload', $permissions);
+        $this->assertContains('finance.company_items.evidence.read', $permissions);
+        $this->assertContains('finance.company_items.cancel', $permissions);
+        $this->assertNotContains('finance.company_items.post', $permissions);
+    }
+
+
     public function test_posted_company_item_is_immutable_at_model_level(): void
     {
         $item = new CompanyFinancialItem(['status' => 'posted']);
