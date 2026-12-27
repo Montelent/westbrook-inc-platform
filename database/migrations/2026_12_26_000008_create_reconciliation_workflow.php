@@ -24,7 +24,6 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['bank_account_id', 'start_date', 'end_date']);
             $table->index(['bank_account_id', 'status']);
-            $table->check('end_date >= start_date');
         });
 
         Schema::table('statement_lines', function (Blueprint $table): void {
@@ -37,6 +36,7 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE reconciliations ADD CONSTRAINT westbrook_reconciliation_date_check CHECK (end_date >= start_date)');
             DB::statement("ALTER TABLE statement_lines ADD CONSTRAINT westbrook_statement_line_status_check CHECK (status IN ('unmatched', 'matched', 'excluded'))");
             DB::statement("ALTER TABLE statement_lines ADD CONSTRAINT westbrook_statement_line_match_state_check CHECK ((status = 'matched' AND matched_journal_line_id IS NOT NULL AND matched_by IS NOT NULL AND matched_at IS NOT NULL AND exclusion_reason IS NULL) OR (status = 'excluded' AND matched_journal_line_id IS NULL AND matched_by IS NOT NULL AND matched_at IS NOT NULL AND exclusion_reason IS NOT NULL AND length(trim(exclusion_reason)) >= 8) OR (status = 'unmatched' AND matched_journal_line_id IS NULL AND matched_by IS NULL AND matched_at IS NULL AND exclusion_reason IS NULL))");
             DB::unprepared(<<<'SQL'
@@ -134,6 +134,7 @@ SQL);
         if (DB::getDriverName() === 'pgsql') {
             DB::unprepared(<<<'SQL'
 DROP TRIGGER IF EXISTS westbrook_reconciliation_guard ON reconciliations;
+ALTER TABLE reconciliations DROP CONSTRAINT IF EXISTS westbrook_reconciliation_date_check;
 ALTER TABLE statement_lines DROP CONSTRAINT IF EXISTS westbrook_statement_line_match_state_check;
 ALTER TABLE statement_lines DROP CONSTRAINT IF EXISTS westbrook_statement_line_status_check;
 DROP FUNCTION IF EXISTS westbrook_guard_reconciliation();
