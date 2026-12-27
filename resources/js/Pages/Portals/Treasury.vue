@@ -23,7 +23,7 @@ const matchInputs=reactive<Record<number,string>>({});
 const excludeInputs=reactive<Record<number,string>>({});
 const reviewInputs=reactive<Record<number,{decision:string;note:string}>>({});
 function createReconciliation(){reconciliationForm.post('/finance/treasury/reconciliations',{preserveScroll:true,onSuccess:()=>reconciliationForm.reset()});}
-function candidatesFor(reconciliation:Reconciliation,line:StatementLine){return journalCandidates.filter(candidate=>candidate.ledger_account_id===reconciliation.bank_account.ledger_account_id&&candidate.currency_code===line.currency_code&&candidate.entry.effective_date>=reconciliation.start_date&&candidate.entry.effective_date<=reconciliation.end_date&&candidateMatches(candidate,line));}
+function candidatesFor(reconciliation:Reconciliation,line:StatementLine){return journalCandidates.filter(candidate=>candidate.ledger_account_id===reconciliation.bank_account.ledger_account_id&&candidate.currency_code===line.currency_code&&candidate.entry.effective_date.slice(0,10)>=reconciliation.start_date&&candidate.entry.effective_date.slice(0,10)<=reconciliation.end_date&&candidateMatches(candidate,line));}
 function normalizeDecimal(value:string){const negative=value.startsWith('-');const raw=negative?value.slice(1):value;const [whole,fraction='']=raw.split('.');const normalizedWhole=whole.replace(/^0+(?=\\d)/,'');const normalizedFraction=fraction.replace(/0+$/,'');return (negative?'-':'')+normalizedWhole+(normalizedFraction?'.'+normalizedFraction:'');}
 function candidateMatches(candidate:JournalCandidate,line:StatementLine){const amount=normalizeDecimal(line.amount);const debit=normalizeDecimal(candidate.debit);const credit=normalizeDecimal(candidate.credit);return amount.startsWith('-')?debit==='0'&&credit===normalizeDecimal(amount.slice(1)):credit==='0'&&debit===amount;}
 function matchLine(reconciliation:Reconciliation,line:StatementLine){const journalLineId=Number(matchInputs[line.id]);if(!journalLineId)return;router.post('/finance/treasury/reconciliations/'+reconciliation.uuid+'/lines/'+line.id+'/match',{journal_line_id:journalLineId},{preserveScroll:true});}
@@ -95,7 +95,7 @@ function reviewReconciliation(reconciliation:Reconciliation){const state=reviewS
 <div v-if="reconciliation.statement_lines.length" class="mt-4 space-y-3">
 <div v-for="line in reconciliation.statement_lines" :key="line.id" class="rounded-lg border border-slate-800 bg-slate-950 p-3">
 <div class="flex flex-wrap items-start justify-between gap-2">
-<div><p class="font-medium">{{line.transaction_date}} · {{line.description}}</p><p class="text-xs text-slate-500">Statement line #{{line.id}} · Ref {{line.external_reference??'—'}}</p></div>
+<div><p class="font-medium">{{line.transaction_date.slice(0,10)}} · {{line.description}}</p><p class="text-xs text-slate-500">Statement line #{{line.id}} · Ref {{line.external_reference??'—'}}</p></div>
 <div class="text-right"><p class="font-mono" :class="line.amount.startsWith('-')?'text-rose-300':'text-emerald-300'">{{line.amount}} {{line.currency_code}}</p><p class="text-xs uppercase text-slate-500">{{line.status}}</p></div>
 </div>
 <div v-if="line.status==='matched'" class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300"><span>Matched to ledger line #{{line.matched_journal_line_id}} · {{line.matched_journal_line?.entry?.entry_number??''}}</span><button v-if="reconciliation.status==='draft' && abilities.manageReconciliations" @click="unmatchLine(reconciliation,line)" class="text-amber-300 underline">Unmatch</button></div>
@@ -108,7 +108,7 @@ function reviewReconciliation(reconciliation:Reconciliation){const state=reviewS
 </div>
 </div>
 <p v-else class="mt-3 text-sm text-slate-500">No statement lines were attached to this reconciliation.</p>
-<div v-if="reconciliation.statement_lines_count>reconciliation.statement_lines.length" class="mt-2 text-xs text-slate-500">Showing the first {{reconciliation.statement_lines.length}} of {{reconciliation.statement_lines_count}} lines.</div>
+
 <div class="mt-4 flex flex-wrap items-center gap-3">
 <button v-if="reconciliation.status==='draft' && reconciliation.prepared_by===currentUserId && abilities.manageReconciliations" @click="submitReconciliation(reconciliation)" class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950">Submit for independent review</button>
 <div v-if="reconciliation.status==='in_review' && reconciliation.prepared_by!==currentUserId && abilities.reviewReconciliations" class="flex flex-wrap items-center gap-2">
