@@ -34,6 +34,7 @@ class CompanyFinancialItemService
             'counter_account_id' => ['required', 'integer', 'different:primary_account_id', 'exists:ledger_accounts,id'],
             'source_reference' => ['nullable', 'string', 'max:120'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+            'revision_of_uuid' => ['nullable', 'uuid', 'exists:company_financial_items,uuid'],
         ])->validate();
         abort_unless(preg_match('/[1-9]/', $data['amount']) === 1, 422, 'The amount must be greater than zero.');
         $payloadHash = hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
@@ -46,6 +47,13 @@ class CompanyFinancialItemService
 
                 return $existing;
             }
+            $revisionParent = null;
+            if (! empty($data['revision_of_uuid'])) {
+                $revisionParent = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $data['revision_of_uuid'])->firstOrFail();
+                abort_unless($revisionParent->status === 'rejected' && $revisionParent->created_by === $actor->id, 403, 'Only the original maker may revise their own rejected item.');
+                abort_unless($revisionParent->revision()->exists() === false, 409, 'A revision already exists for this rejected item. Revise the latest rejected revision instead.');
+            }
+
             $period = LedgerPeriod::query()->lockForUpdate()->findOrFail($data['period_id']);
             abort_unless($period->status === 'open' && $data['effective_date'] >= $period->starts_on->toDateString() && $data['effective_date'] <= $period->ends_on->toDateString(), 422, 'Choose an open accounting period containing the effective date.');
             $currency = Currency::where('code', strtoupper($data['currency_code']))->first();
@@ -70,10 +78,11 @@ class CompanyFinancialItemService
             $item = CompanyFinancialItem::create([
                 ...$data, 'uuid' => (string) Str::uuid(), 'currency_code' => strtoupper($data['currency_code']),
                 'status' => 'draft', 'payload_hash' => $payloadHash, 'created_by' => $actor->id,
+                'revision_of_id' => $revisionParent?->id,
             ]);
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.company_item.created', 'Company revenue or expense item created.', null, [
                 'item_uuid' => $item->uuid, 'item_type' => $item->item_type, 'amount' => $item->amount,
-                'currency_code' => $item->currency_code, 'period_id' => $item->period_id,
+                'currency_code' => $item->currency_code, 'period_id' => $item->period_id, 'revision_of_item_uuid' => $revisionParent?->uuid,
             ]);
 
             return $item;
