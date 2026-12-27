@@ -3,15 +3,23 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 
 type Account = { id:number; code:string; name:string; account_type:string; normal_balance:string; currency_policy:string; currency_code:string|null; status:string; is_control:boolean; is_system:boolean; lines_count:number; parent?:{code:string;name:string}|null };
 type Period = { id:number; label:string; starts_on:string; ends_on:string; status:string; draft_entries_count:number };
+type CompanyItem = { id:number; uuid:string; item_type:string; category:string; description:string; effective_date:string; currency_code:string; amount:string; status:string; created_by:number; creator?:{name:string}|null; reviewed_by:number|null; reviewer?:{name:string}|null; review_note:string|null; journal?:{uuid:string;status:string;entry_number:string}|null; primary_account:{code:string;name:string}; counter_account:{code:string;name:string} };
 type Journal = { id:number; uuid:string; entry_number:string; description:string; effective_date:string; status:string; approval_status:string; created_by:number|null; creator?:{name:string}|null; approved_by:number|null; approval_note:string|null; lines:Array<{id:number;debit:string;credit:string;currency_code:string;account:{code:string;name:string}}> };
-const { accounts, periods, journals, currencies, summary, abilities, currentUserId } = defineProps<{
- accounts:Account[]; periods:Period[]; journals:Journal[]; currencies:Array<{code:string;name:string}>;
+const { accounts, periods, journals, currencies, companyItems, summary, abilities, currentUserId } = defineProps<{
+ accounts:Account[]; periods:Period[]; journals:Journal[]; companyItems:CompanyItem[]; currencies:Array<{code:string;name:string}>;
  summary:{accounts:number;open_periods:number;pending_approvals:number;posted_journals:number};
- abilities:{manageAccounts:boolean;managePeriods:boolean;draftJournals:boolean;reviewJournals:boolean;postJournals:boolean}; currentUserId:number;
+ abilities:{manageAccounts:boolean;managePeriods:boolean;draftJournals:boolean;reviewJournals:boolean;postJournals:boolean;readCompanyItems:boolean;createCompanyItems:boolean;submitCompanyItems:boolean;reviewCompanyItems:boolean;postCompanyItems:boolean}; currentUserId:number;
 }>();
 const accountForm=useForm({code:'',name:'',account_type:'asset',normal_balance:'debit',currency_policy:'multi',currency_code:'',parent_id:'',is_control:false});
 const periodForm=useForm({label:'',starts_on:'',ends_on:''});
 const reviewNotes=useForm({decision:'approve',note:''});
+const companyItemForm=useForm({item_type:'revenue',category:'',description:'',effective_date:new Date().toISOString().slice(0,10),period_id:'',currency_code:'',amount:'',primary_account_id:'',counter_account_id:'',source_reference:'',idempotency_key:''});
+const companyReviewForm=useForm({decision:'approve',note:''});
+function createCompanyItem(){companyItemForm.post('/finance/company-items',{preserveScroll:true,onSuccess:()=>companyItemForm.reset()});}
+function submitCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/submit',{}, {preserveScroll:true});}
+function reviewCompanyItem(uuid:string){companyReviewForm.post('/finance/company-items/'+uuid+'/review',{preserveScroll:true,data:{...companyReviewForm.data(),item:uuid},onSuccess:()=>companyReviewForm.reset()});}
+function createCompanyJournal(uuid:string){router.post('/finance/company-items/'+uuid+'/journal',{}, {preserveScroll:true});}
+function markCompanyItemPosted(uuid:string){router.post('/finance/company-items/'+uuid+'/posted',{}, {preserveScroll:true});}
 function createAccount(){accountForm.post('/finance/accounts',{preserveScroll:true,onSuccess:()=>accountForm.reset()});}
 function createPeriod(){periodForm.post('/finance/periods',{preserveScroll:true,onSuccess:()=>periodForm.reset()});}
 function closePeriod(id:number){if(confirm('Close this accounting period? It cannot be reopened from this screen.'))router.post('/finance/periods/'+id+'/close',{}, {preserveScroll:true});}
@@ -74,6 +82,44 @@ function changeAccountStatus(account:Account){router.patch('/finance/accounts/'+
 <h2 class="text-lg font-semibold">Journal register</h2>
 <div class="mt-4 space-y-3"><article v-for="journal in journals" :key="journal.id" class="rounded-lg border border-slate-800 p-4"><div class="flex flex-wrap justify-between gap-2"><div><strong>{{journal.entry_number}} · {{journal.description}}</strong><p class="text-xs text-slate-500">{{journal.effective_date}} · Maker: {{journal.creator?.name??'Unavailable'}}</p></div><div class="flex gap-2 text-xs uppercase"><span class="text-slate-300">{{journal.status}}</span><span class="text-amber-300">{{journal.approval_status.replaceAll('_',' ')}}</span></div></div><div class="mt-3 grid gap-1 text-xs text-slate-400"><p v-for="line in journal.lines" :key="line.id">{{line.account.code}} {{line.account.name}} · {{line.currency_code}} · Dr {{line.debit}} / Cr {{line.credit}}</p></div><p v-if="journal.approval_note" class="mt-2 text-xs text-slate-500">Review: {{journal.approval_note}}</p><div class="mt-3 flex flex-wrap gap-3"><button v-if="abilities.draftJournals && journal.status==='draft' && journal.approval_status==='not_required'" @click="submitJournal(journal.uuid)" class="text-sm text-amber-300">Submit for review</button><form v-if="abilities.reviewJournals && journal.status==='draft' && journal.approval_status==='pending' && journal.created_by!==null && journal.created_by!==currentUserId" @submit.prevent="reviewJournal(journal.uuid)" class="flex flex-wrap gap-2"><select v-model="reviewNotes.decision" class="rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="approve">Approve</option><option value="reject">Reject</option></select><input v-model="reviewNotes.note" required minlength="8" maxlength="500" placeholder="Independent review rationale" class="min-w-52 rounded border border-slate-700 bg-slate-950 p-2 text-sm"><button class="rounded bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-950">Record review</button></form><button v-if="abilities.postJournals && journal.status==='draft' && journal.approval_status==='approved'" @click="postJournal(journal.uuid)" class="text-sm text-emerald-300">Post approved journal</button></div></article><p v-if="!journals.length" class="text-sm text-slate-500">No journal entries yet.</p></div>
 </section>
+<section v-if="abilities.readCompanyItems" class="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-5">
+<h2 class="text-lg font-semibold">Company revenue and expenses</h2>
+<p class="mt-1 text-sm text-slate-400">Company entitlements and operating costs only. Investor principal, client assets and portfolio gains must never be entered here.</p>
+<form v-if="abilities.createCompanyItems" @submit.prevent="createCompanyItem" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+<select v-model="companyItemForm.item_type" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="revenue">Company revenue</option><option value="expense">Company expense</option></select>
+<input v-model="companyItemForm.category" required maxlength="80" placeholder="Category (policy-defined)" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<input v-model="companyItemForm.description" required maxlength="500" placeholder="Description / contractual basis" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<input v-model="companyItemForm.effective_date" type="date" required class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<select v-model="companyItemForm.period_id" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">Choose open period</option><option v-for="period in periods.filter(p=>p.status==='open')" :key="period.id" :value="String(period.id)">{{period.label}}</option></select>
+<select v-model="companyItemForm.currency_code" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">Choose currency</option><option v-for="currency in currencies" :key="currency.code" :value="currency.code">{{currency.code}} · {{currency.name}}</option></select>
+<input v-model="companyItemForm.amount" required inputmode="decimal" placeholder="Exact amount (up to 8 decimals)" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<select v-model="companyItemForm.primary_account_id" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">Income / expense account</option><option v-for="account in accounts.filter(a=>a.status==='active' && !a.is_control)" :key="account.id" :value="String(account.id)">{{account.code}} · {{account.name}} ({{account.account_type}})</option></select>
+<select v-model="companyItemForm.counter_account_id" required class="rounded-lg border border-slate-700 bg-slate-950 p-3"><option value="">Receivable / payable account</option><option v-for="account in accounts.filter(a=>a.status==='active' && !a.is_control)" :key="account.id" :value="String(account.id)">{{account.code}} · {{account.name}} ({{account.account_type}})</option></select>
+<input v-model="companyItemForm.source_reference" maxlength="120" placeholder="Agreement / invoice reference" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<input v-model="companyItemForm.idempotency_key" required minlength="16" maxlength="100" placeholder="Unique submission key (16+ chars)" class="rounded-lg border border-slate-700 bg-slate-950 p-3">
+<button :disabled="companyItemForm.processing" class="rounded-lg bg-amber-400 px-4 py-3 font-semibold text-slate-950">Save company item draft</button>
+<p v-for="(error,key) in companyItemForm.errors" :key="key" class="text-sm text-rose-300 lg:col-span-3">{{error}}</p>
+</form>
+<div class="mt-5 space-y-3">
+<article v-for="item in companyItems" :key="item.uuid" class="rounded-lg border border-slate-800 p-4">
+<div class="flex flex-wrap justify-between gap-2"><div><strong class="capitalize">{{item.item_type}} · {{item.category}}</strong><p class="mt-1 text-sm">{{item.description}}</p><p class="mt-1 text-xs text-slate-500">{{item.effective_date}} · {{item.currency_code}} {{item.amount}} · Maker: {{item.creator?.name??'Unavailable'}}</p><p class="text-xs text-slate-500">{{item.primary_account.code}} / {{item.counter_account.code}}</p></div><span class="text-xs uppercase text-amber-300">{{item.status.replaceAll('_',' ')}}</span></div>
+<p v-if="item.review_note" class="mt-2 text-xs text-slate-400">Review: {{item.review_note}}</p>
+<p v-if="item.journal" class="mt-2 text-xs text-slate-400">Ledger: {{item.journal.entry_number}} · {{item.journal.status}}</p>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+<button v-if="abilities.submitCompanyItems && item.status==='draft' && item.created_by===currentUserId" @click="submitCompanyItem(item.uuid)" class="text-sm text-amber-300">Submit for review</button>
+<form v-if="abilities.reviewCompanyItems && item.status==='in_review' && item.created_by!==currentUserId" @submit.prevent="reviewCompanyItem(item.uuid)" class="flex flex-wrap gap-2">
+<select v-model="companyReviewForm.decision" class="rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="approve">Approve</option><option value="reject">Reject</option></select>
+<input v-model="companyReviewForm.note" required minlength="8" maxlength="500" placeholder="Independent review rationale" class="min-w-52 rounded border border-slate-700 bg-slate-950 p-2 text-sm">
+<button class="rounded bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-950">Record review</button>
+</form>
+<button v-if="abilities.postCompanyItems && item.status==='approved' && !item.journal" @click="createCompanyJournal(item.uuid)" class="text-sm text-amber-300">Create ledger draft</button>
+<button v-if="abilities.postCompanyItems && item.status==='approved' && item.journal?.status==='posted'" @click="markCompanyItemPosted(item.uuid)" class="text-sm text-emerald-300">Confirm linked posting</button>
+</div>
+</article>
+<p v-if="!companyItems.length" class="text-sm text-slate-500">No company revenue or expense items recorded.</p>
+</div>
+</section>
+
 <p class="mt-8 text-xs text-slate-500">Posted journals are immutable. Reversals are temporarily disabled pending a separately reviewed reversal workflow. This control centre does not execute payments, investments or trades.</p>
 </section>
 </main>
