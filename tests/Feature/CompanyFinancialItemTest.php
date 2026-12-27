@@ -226,7 +226,7 @@ class CompanyFinancialItemTest extends TestCase
         $this->assertSame($f['maker']->id, $cancelled->cancelled_by);
         $this->assertSame('Duplicate source document entered.', $cancelled->cancellation_reason);
         $this->assertDatabaseHas('audit_logs', ['event' => 'finance.company_item.cancelled']);
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         $cancelled->description = 'Changed after cancellation';
         $cancelled->save();
     }
