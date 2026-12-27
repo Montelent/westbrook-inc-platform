@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Management;
 
+use App\Models\CompanyFinancialItem;
 use App\Models\Currency;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Models\LedgerPeriod;
+use App\Services\CompanyFinancialItemService;
 use App\Services\FinanceControlService;
 use App\Services\JournalPostingService;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +24,7 @@ class FinanceControlController extends Controller
             'accounts' => LedgerAccount::query()->with('parent:id,code,name')->withCount('lines')->orderBy('code')->get(),
             'periods' => LedgerPeriod::query()->withCount(['entries as draft_entries_count' => fn ($q) => $q->where('status', 'draft')])->orderByDesc('starts_on')->limit(36)->get(),
             'journals' => JournalEntry::query()->with(['creator:id,name', 'poster:id,name', 'lines.account:id,code,name'])->latest()->limit(50)->get(),
+            'companyItems' => CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number'])->latest()->limit(100)->get(),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
             'currentUserId' => $request->user()->id,
             'abilities' => [
@@ -30,6 +33,11 @@ class FinanceControlController extends Controller
                 'draftJournals' => $request->user()->can('finance.ledger.draft'),
                 'reviewJournals' => $request->user()->can('finance.ledger.review'),
                 'postJournals' => $request->user()->can('finance.ledger.post'),
+                'readCompanyItems' => $request->user()->can('finance.company_items.read'),
+                'createCompanyItems' => $request->user()->can('finance.company_items.create'),
+                'submitCompanyItems' => $request->user()->can('finance.company_items.submit'),
+                'reviewCompanyItems' => $request->user()->can('finance.company_items.approve'),
+                'postCompanyItems' => $request->user()->can('finance.company_items.post'),
             ],
             'summary' => [
                 'accounts' => LedgerAccount::where('status', 'active')->count(),
@@ -89,5 +97,36 @@ class FinanceControlController extends Controller
         $service->postDraft($journal, $request->user(), $request);
 
         return back()->with('success', 'Approved journal posted.');
+    }
+
+    public function createCompanyItem(Request $request, CompanyFinancialItemService $service): RedirectResponse
+    {
+        $service->create($request->all(), $request->user(), $request);
+        return back()->with('success', 'Company revenue or expense item created.');
+    }
+
+    public function submitCompanyItem(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
+    {
+        $service->submit($item, $request->user(), $request);
+        return back()->with('success', 'Company financial item submitted for independent review.');
+    }
+
+    public function reviewCompanyItem(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
+    {
+        $data = $request->validate(['decision' => ['required', 'in:approve,reject'], 'note' => ['required', 'string', 'min:8', 'max:500']]);
+        $service->review($item, $data['decision'], $data['note'], $request->user(), $request);
+        return back()->with('success', 'Company financial review recorded.');
+    }
+
+    public function createCompanyJournal(Request $request, string $item, CompanyFinancialItemService $service, JournalPostingService $journals): RedirectResponse
+    {
+        $service->createJournal($item, $request->user(), $request, $journals);
+        return back()->with('success', 'Ledger draft created. It must pass the separate journal review and posting workflow.');
+    }
+
+    public function markCompanyItemPosted(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
+    {
+        $service->markPosted($item, $request->user(), $request);
+        return back()->with('success', 'Company financial item marked posted against its posted ledger journal.');
     }
 }
