@@ -24,7 +24,7 @@ class FinanceControlController extends Controller
             'accounts' => LedgerAccount::query()->with('parent:id,code,name')->withCount('lines')->orderBy('code')->get(),
             'periods' => LedgerPeriod::query()->withCount(['entries as draft_entries_count' => fn ($q) => $q->where('status', 'draft')])->orderByDesc('starts_on')->limit(36)->get(),
             'journals' => JournalEntry::query()->with(['creator:id,name', 'poster:id,name', 'lines.account:id,code,name'])->latest()->limit(50)->get(),
-            'companyItems' => $request->user()->can('finance.company_items.read') ? CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number'])->latest()->limit(100)->get() : collect(),
+            'companyItems' => $request->user()->can('finance.company_items.read') ? CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number', 'evidence:id,uuid,company_financial_item_id,original_filename,file_size,created_at'])->latest()->limit(100)->get() : collect(),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
             'currentUserId' => $request->user()->id,
             'abilities' => [
@@ -104,6 +104,34 @@ class FinanceControlController extends Controller
         $service->create($request->all(), $request->user(), $request);
 
         return back()->with('success', 'Company revenue or expense item created.');
+    }
+
+    public function uploadCompanyItemEvidence(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
+    {
+        $data = $request->validate(['evidence' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,webp']]);
+        $service->uploadEvidence($item, $data['evidence'], $request->user(), $request);
+
+        return back()->with('success', 'Private evidence uploaded and recorded.');
+    }
+
+    public function downloadCompanyItemEvidence(Request $request, string $item, string $evidence): mixed
+    {
+        abort_unless($request->user()->can('finance.company_items.evidence.read'), 403);
+        $companyItem = CompanyFinancialItem::query()->where('uuid', $item)->firstOrFail();
+        $record = CompanyFinancialItemEvidence::query()->where('company_financial_item_id', $companyItem->id)->where('uuid', $evidence)->firstOrFail();
+        abort_unless($record->disk === 'local' && Storage::disk('local')->exists($record->storage_path), 404);
+
+        app(\\App\\Services\\GovernanceAudit::class)->record($request, $request->user()->id, null, 'finance.company_item.evidence_downloaded', 'Private company financial evidence downloaded.', null, [
+            'item_uuid' => $companyItem->uuid,
+            'evidence_uuid' => $record->uuid,
+            'sha256' => $record->sha256,
+        ]);
+
+        return Storage::disk('local')->download($record->storage_path, $record->original_filename, [
+            'Content-Type' => $record->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function submitCompanyItem(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
