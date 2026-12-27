@@ -37,7 +37,7 @@ class CompanyFinancialItem extends Model
                     && $item->getOriginal('journal_entry_id') !== null
                     && $item->journal_entry_id === $item->getOriginal('journal_entry_id')
                     && count(array_diff($dirty, ['status', 'updated_at'])) === 0;
-                if (!$attachingJournal && !$confirmingPost) {
+                if (! $attachingJournal && ! $confirmingPost) {
                     throw new LogicException('Approved company financial items only allow one journal link and confirmation of that journal posting.');
                 }
             }
