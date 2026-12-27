@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\RequireTwoFactorForPrivilegedUsers;
 use App\Models\CompanyFinancialItem;
 use App\Models\Currency;
 use App\Models\LedgerAccount;
@@ -251,5 +252,26 @@ class CompanyFinancialItemTest extends TestCase
 
         $this->expectException(\LogicException::class);
         $item->save();
+    }
+
+    public function test_finance_register_report_groups_source_amounts_by_type_currency_period_and_status(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $service->create($this->payload($f, 'revenue'), $f['maker'], $this->request());
+        $service->create($this->payload($f, 'expense'), $f['maker'], $this->request());
+
+        $this->withoutMiddleware(RequireTwoFactorForPrivilegedUsers::class);
+        $this->actingAs($f['maker'])
+            ->get('/finance')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('companyItemReport', 2)
+                ->where('companyItemReport.0.currency_code', 'USD')
+                ->where('companyItemReport.0.period_label', $f['period']->label)
+                ->where('companyItemReport.0.status', 'draft')
+                ->where('companyItemReport.0.item_count', 1)
+                ->where('companyItemReport.0.total_amount', '125.50000000')
+            );
     }
 }
