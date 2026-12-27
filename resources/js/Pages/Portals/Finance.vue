@@ -9,7 +9,7 @@ type Journal = { id:number; uuid:string; entry_number:string; description:string
 const { accounts, periods, journals, currencies, companyItems, summary, abilities, currentUserId } = defineProps<{
  accounts:Account[]; periods:Period[]; journals:Journal[]; companyItems:CompanyItem[]; currencies:Array<{code:string;name:string}>;
  summary:{accounts:number;open_periods:number;pending_approvals:number;posted_journals:number};
- abilities:{manageAccounts:boolean;managePeriods:boolean;draftJournals:boolean;reviewJournals:boolean;postJournals:boolean;readCompanyItems:boolean;createCompanyItems:boolean;submitCompanyItems:boolean;reviewCompanyItems:boolean;postCompanyItems:boolean;uploadCompanyEvidence:boolean;readCompanyEvidence:boolean}; currentUserId:number;
+ abilities:{manageAccounts:boolean;managePeriods:boolean;draftJournals:boolean;reviewJournals:boolean;postJournals:boolean;readCompanyItems:boolean;createCompanyItems:boolean;submitCompanyItems:boolean;reviewCompanyItems:boolean;postCompanyItems:boolean;uploadCompanyEvidence:boolean;readCompanyEvidence:boolean;cancelCompanyItems:boolean}; currentUserId:number;
 }>();
 const accountForm=useForm({code:'',name:'',account_type:'asset',normal_balance:'debit',currency_policy:'multi',currency_code:'',parent_id:'',is_control:false});
 const periodForm=useForm({label:'',starts_on:'',ends_on:''});
@@ -22,6 +22,7 @@ function submitCompanyItem(uuid:string){router.post('/finance/company-items/'+uu
 function reviewCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/review',companyReviewForm.data(),{preserveScroll:true,onSuccess:()=>companyReviewForm.reset()});}
 function createCompanyJournal(uuid:string){router.post('/finance/company-items/'+uuid+'/journal',{}, {preserveScroll:true});}
 function markCompanyItemPosted(uuid:string){router.post('/finance/company-items/'+uuid+'/posted',{}, {preserveScroll:true});}
+function cancelCompanyItem(uuid:string){const reason=window.prompt('Why is this unposted item being cancelled? (At least 8 characters)');if(reason!==null && reason.trim().length>=8)router.post('/finance/company-items/'+uuid+'/cancel',{reason:reason.trim()},{preserveScroll:true});}
 function selectEvidenceFile(event:Event){const input=event.target as HTMLInputElement;evidenceForm.evidence=input.files?.[0]??null;}
 function uploadCompanyEvidence(uuid:string){evidenceForm.post('/finance/company-items/'+uuid+'/evidence',{forceFormData:true,preserveScroll:true,onSuccess:()=>evidenceForm.reset()});}
 function createAccount(){accountForm.post('/finance/accounts',{preserveScroll:true,onSuccess:()=>accountForm.reset()});}
@@ -113,6 +114,7 @@ function changeAccountStatus(account:Account){router.patch('/finance/accounts/'+
 <form v-if="abilities.uploadCompanyEvidence && item.status==='draft' && item.created_by===currentUserId" @submit.prevent="uploadCompanyEvidence(item.uuid)" class="mt-3 flex flex-wrap items-center gap-2"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required @change="selectEvidenceFile" class="max-w-full text-xs text-slate-300 file:mr-3 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-2 file:text-slate-100"><button :disabled="evidenceForm.processing || !evidenceForm.evidence" class="rounded border border-slate-700 px-3 py-2 text-xs text-amber-300">Upload private evidence</button><span class="text-xs text-slate-500">PDF/JPEG/PNG/WebP · max 5 MB</span><p v-for="(error,key) in evidenceForm.errors" :key="key" class="w-full text-xs text-rose-300">{{error}}</p></form>
 <div class="mt-3 flex flex-wrap items-center gap-3">
 <button v-if="abilities.submitCompanyItems && item.status==='draft' && item.created_by===currentUserId" @click="submitCompanyItem(item.uuid)" class="text-sm text-amber-300">Submit for review</button>
+<button v-if="abilities.cancelCompanyItems && ['draft','rejected'].includes(item.status) && item.created_by===currentUserId" @click="cancelCompanyItem(item.uuid)" class="text-sm text-rose-300">Cancel item</button>
 <form v-if="abilities.reviewCompanyItems && item.status==='in_review' && item.created_by!==currentUserId" @submit.prevent="reviewCompanyItem(item.uuid)" class="flex flex-wrap gap-2">
 <select v-model="companyReviewForm.decision" class="rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="approve">Approve</option><option value="reject">Reject</option></select>
 <input v-model="companyReviewForm.note" required minlength="8" maxlength="500" placeholder="Independent review rationale" class="min-w-52 rounded border border-slate-700 bg-slate-950 p-2 text-sm">
