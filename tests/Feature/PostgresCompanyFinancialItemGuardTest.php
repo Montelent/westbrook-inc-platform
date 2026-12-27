@@ -73,6 +73,20 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             $this->assertDatabaseHas('company_financial_item_evidence', ['id' => $evidence->id, 'original_filename' => 'agreement.pdf']);
         }
 
+        $cancelCandidate = $service->create([
+            'item_type' => 'revenue', 'category' => 'service_fee', 'description' => 'Unposted item for cancellation',
+            'effective_date' => now()->toDateString(), 'period_id' => $period->id, 'currency_code' => 'USD',
+            'amount' => '10.00000000', 'primary_account_id' => $income->id, 'counter_account_id' => $receivable->id,
+            'idempotency_key' => 'pg-company-item-key-0003',
+        ], $maker, $request);
+        $cancelled = $service->cancel($cancelCandidate->uuid, 'Duplicate record from source.', $maker, $request);
+        try {
+            DB::table('company_financial_items')->where('id', $cancelled->id)->update(['description' => 'Tampered cancellation']);
+            $this->fail('PostgreSQL must reject mutation of cancelled company financial items.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('company_financial_items', ['id' => $cancelled->id, 'description' => 'Unposted item for cancellation']);
+        }
+
         $posted = CompanyFinancialItem::create([
             'uuid' => (string) Str::uuid(), 'item_type' => 'expense', 'category' => 'test',
             'description' => 'Posted company expense', 'effective_date' => now()->toDateString(),
