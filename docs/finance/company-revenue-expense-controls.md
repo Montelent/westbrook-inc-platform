@@ -141,3 +141,8 @@ Revisions after rejection are not implemented. A rejected item is retained uncha
 8. Tests cover authorization, state transitions, amount precision, currency/period validation, duplicate requests, ledger linkage and audit events.
 9. No default account mapping, approval threshold, tax rule or fee policy is invented.
 10. PostgreSQL integration tests and shared-hosting-compatible migration/runtime checks are included.
+
+
+## Read-only source register reporting
+
+The Finance control centre provides a read-only aggregate of company revenue and expense source records grouped by item type, currency, accounting period and workflow status. It displays item counts and exact database decimal totals, with no cross-currency aggregation. These figures are source-register summaries only: they are not ledger balances, a trial balance, cash-flow report, profit-and-loss statement or audited financial statements. Posted ledger reporting remains separate and requires approved accounting/reporting policies.
