@@ -22,6 +22,7 @@ return new class extends Migration
             $table->foreignId('uploaded_by')->constrained('users')->restrictOnDelete();
             $table->timestampTz('created_at');
             $table->index(['company_financial_item_id', 'created_at']);
+            $table->unique(['company_financial_item_id', 'sha256']);
         });
 
         if (DB::getDriverName() === 'pgsql') {
