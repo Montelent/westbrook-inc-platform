@@ -313,5 +313,4 @@ class TreasuryReconciliationTest extends TestCase
         $this->expectException(LogicException::class);
         $line->save();
     }
-
 }
