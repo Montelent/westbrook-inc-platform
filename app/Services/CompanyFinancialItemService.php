@@ -161,6 +161,31 @@ class CompanyFinancialItemService
         });
     }
 
+    public function cancel(string $uuid, string $reason, User $actor, Request $request): CompanyFinancialItem
+    {
+        $this->authorize($actor, 'finance.company_items.cancel');
+
+        return DB::transaction(function () use ($uuid, $reason, $actor, $request): CompanyFinancialItem {
+            $item = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless(in_array($item->status, ['draft', 'rejected'], true) && $item->created_by === $actor->id, 409, 'Only the maker can cancel their own draft or rejected item.');
+            $item->forceFill([
+                'status' => 'cancelled',
+                'cancelled_by' => $actor->id,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+            ])->save();
+
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'finance.company_item.cancelled', $reason, ['status' => $item->getOriginal('status')], [
+                'item_uuid' => $item->uuid,
+                'item_type' => $item->item_type,
+                'amount' => $item->amount,
+                'currency_code' => $item->currency_code,
+            ]);
+
+            return $item;
+        });
+    }
+
     public function createJournal(string $uuid, User $actor, Request $request, JournalPostingService $journals): JournalEntry
     {
         $this->authorize($actor, 'finance.company_items.post');
