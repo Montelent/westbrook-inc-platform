@@ -213,7 +213,6 @@ class CompanyFinancialItemTest extends TestCase
         $service->uploadEvidence($item->uuid, UploadedFile::fake()->createWithContent('signed-agreement.pdf', "%PDF-1.4\n"), $f['maker'], $this->request());
     }
 
-
     public function test_maker_can_cancel_an_unposted_draft_with_a_reason_and_audit(): void
     {
         $f = $this->fixtures();
