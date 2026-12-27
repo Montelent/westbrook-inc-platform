@@ -37,7 +37,7 @@ class CompanyFinancialItem extends Model
                     && $item->getOriginal('journal_entry_id') !== null
                     && $item->journal_entry_id === $item->getOriginal('journal_entry_id')
                     && count(array_diff($dirty, ['status', 'updated_at'])) === 0;
-                if (! $attachingJournal && ! $confirmingPost) {
+                if (!$attachingJournal && !$confirmingPost) {
                     throw new LogicException('Approved company financial items only allow one journal link and confirmation of that journal posting.');
                 }
             }
@@ -49,17 +49,38 @@ class CompanyFinancialItem extends Model
         });
     }
 
-    public function period(): BelongsTo { return $this->belongsTo(LedgerPeriod::class, 'period_id'); }
+    public function period(): BelongsTo
+    {
+        return $this->belongsTo(LedgerPeriod::class, 'period_id');
+    }
 
-    public function currency(): BelongsTo { return $this->belongsTo(Currency::class, 'currency_code', 'code'); }
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'currency_code', 'code');
+    }
 
-    public function primaryAccount(): BelongsTo { return $this->belongsTo(LedgerAccount::class, 'primary_account_id'); }
+    public function primaryAccount(): BelongsTo
+    {
+        return $this->belongsTo(LedgerAccount::class, 'primary_account_id');
+    }
 
-    public function counterAccount(): BelongsTo { return $this->belongsTo(LedgerAccount::class, 'counter_account_id'); }
+    public function counterAccount(): BelongsTo
+    {
+        return $this->belongsTo(LedgerAccount::class, 'counter_account_id');
+    }
 
-    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 
-    public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
 
-    public function journal(): BelongsTo { return $this->belongsTo(JournalEntry::class, 'journal_entry_id'); }
+    public function journal(): BelongsTo
+    {
+        return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
+    }
 }
