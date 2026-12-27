@@ -37,9 +37,11 @@ class CompanyFinancialItemService
             'revision_of_uuid' => ['nullable', 'uuid', 'exists:company_financial_items,uuid'],
         ])->validate();
         abort_unless(preg_match('/[1-9]/', $data['amount']) === 1, 422, 'The amount must be greater than zero.');
-        $payloadHash = hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
+        $revisionOfUuid = $data['revision_of_uuid'] ?? null;
+        unset($data['revision_of_uuid']);
+        $payloadHash = hash('sha256', json_encode([...$data, 'revision_of_uuid' => $revisionOfUuid], JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($data, $payloadHash, $actor, $request): CompanyFinancialItem {
+        return DB::transaction(function () use ($data, $revisionOfUuid, $payloadHash, $actor, $request): CompanyFinancialItem {
             $existing = CompanyFinancialItem::where('idempotency_key', $data['idempotency_key'])->first();
 
             if ($existing) {
@@ -48,8 +50,8 @@ class CompanyFinancialItemService
                 return $existing;
             }
             $revisionParent = null;
-            if (! empty($data['revision_of_uuid'])) {
-                $revisionParent = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $data['revision_of_uuid'])->firstOrFail();
+            if (! empty($revisionOfUuid)) {
+                $revisionParent = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $revisionOfUuid)->firstOrFail();
                 abort_unless($revisionParent->status === 'rejected' && $revisionParent->created_by === $actor->id, 403, 'Only the original maker may revise their own rejected item.');
                 abort_unless($revisionParent->revision()->exists() === false, 409, 'A revision already exists for this rejected item. Revise the latest rejected revision instead.');
             }
