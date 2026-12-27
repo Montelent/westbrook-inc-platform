@@ -17,7 +17,7 @@ const companyItemForm=useForm({item_type:'revenue',category:'',description:'',ef
 const companyReviewForm=useForm({decision:'approve',note:''});
 function createCompanyItem(){companyItemForm.post('/finance/company-items',{preserveScroll:true,onSuccess:()=>companyItemForm.reset()});}
 function submitCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/submit',{}, {preserveScroll:true});}
-function reviewCompanyItem(uuid:string){companyReviewForm.post('/finance/company-items/'+uuid+'/review',{preserveScroll:true,data:{...companyReviewForm.data(),item:uuid},onSuccess:()=>companyReviewForm.reset()});}
+function reviewCompanyItem(uuid:string){router.post('/finance/company-items/'+uuid+'/review',companyReviewForm.data(),{preserveScroll:true,onSuccess:()=>companyReviewForm.reset()});}
 function createCompanyJournal(uuid:string){router.post('/finance/company-items/'+uuid+'/journal',{}, {preserveScroll:true});}
 function markCompanyItemPosted(uuid:string){router.post('/finance/company-items/'+uuid+'/posted',{}, {preserveScroll:true});}
 function createAccount(){accountForm.post('/finance/accounts',{preserveScroll:true,onSuccess:()=>accountForm.reset()});}
