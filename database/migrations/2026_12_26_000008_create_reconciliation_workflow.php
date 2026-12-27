@@ -34,6 +34,8 @@ return new class extends Migration
             $table->timestampTz('matched_at')->nullable();
             $table->text('exclusion_reason')->nullable();
             $table->index(['reconciliation_id', 'status']);
+            $table->check("status IN ('unmatched', 'matched', 'excluded')");
+            $table->check("(status = 'matched' AND matched_journal_line_id IS NOT NULL AND matched_by IS NOT NULL AND matched_at IS NOT NULL AND exclusion_reason IS NULL) OR (status = 'excluded' AND matched_journal_line_id IS NULL AND matched_by IS NOT NULL AND matched_at IS NOT NULL AND exclusion_reason IS NOT NULL AND length(trim(exclusion_reason)) >= 8) OR (status = 'unmatched' AND matched_journal_line_id IS NULL AND matched_by IS NULL AND matched_at IS NULL AND exclusion_reason IS NULL)");
         });
 
         if (DB::getDriverName() === 'pgsql') {
@@ -98,7 +100,7 @@ BEGIN
         RAISE EXCEPTION 'Invalid reconciliation status';
     END IF;
     IF NEW.status = 'in_review' AND OLD.status = 'draft' THEN
-        IF NEW.submitted_at IS NULL OR NEW.reviewed_by IS NOT NULL OR NEW.reviewed_at IS NOT NULL OR NEW.review_note IS NOT NULL OR EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id AND status = 'unmatched') THEN
+        IF NEW.submitted_at IS NULL OR NEW.reviewed_by IS NOT NULL OR NEW.reviewed_at IS NOT NULL OR NEW.review_note IS NOT NULL OR NOT EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id) OR EXISTS (SELECT 1 FROM statement_lines WHERE reconciliation_id = NEW.id AND status = 'unmatched') THEN
             RAISE EXCEPTION 'Reconciliation submission requires all statement lines to be resolved';
         END IF;
     END IF;
@@ -111,9 +113,12 @@ BEGIN
         END IF;
     END IF;
     IF OLD.status = 'in_review' AND NEW.status = 'draft' THEN
-        IF NEW.reviewed_by IS NULL OR NEW.reviewed_by = NEW.prepared_by OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 8 THEN
+        IF NEW.reviewed_by IS NULL OR NEW.reviewed_by = NEW.prepared_by OR NEW.reviewed_at IS NULL OR NEW.review_note IS NULL OR length(trim(NEW.review_note)) < 8 THEN
             RAISE EXCEPTION 'Returning a reconciliation requires independent review and a reason';
         END IF;
+    END IF;
+    IF NOT ((OLD.status = 'draft' AND NEW.status = 'in_review') OR (OLD.status = 'in_review' AND NEW.status IN ('approved', 'draft'))) THEN
+        RAISE EXCEPTION 'Invalid reconciliation state transition';
     END IF;
     RETURN NEW;
 END;
