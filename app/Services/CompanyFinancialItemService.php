@@ -105,10 +105,10 @@ class CompanyFinancialItemService
             return DB::transaction(function () use ($uuid, $file, $actor, $request, $mime, $extension, $sha256, $filename, $evidenceUuid, $directory, $storagePath): CompanyFinancialItemEvidence {
                 $lockedItem = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
                 abort_unless($lockedItem->status === 'draft' && $lockedItem->created_by === $actor->id, 409, 'Evidence can only be added by the maker while the item is a draft.');
-                abort_unless(!$lockedItem->evidence()->where('sha256', $sha256)->exists(), 409, 'This evidence file is already attached to the item.');
+                abort_unless($lockedItem->evidence()->where('sha256', $sha256)->exists() === false, 409, 'This evidence file is already attached to the item.');
 
                 $stored = Storage::disk('local')->putFileAs($directory, $file, $evidenceUuid.'.'.$extension);
-                if (!$stored) {
+                if ($stored === false) {
                     throw new RuntimeException('The private evidence file could not be stored.');
                 }
 
