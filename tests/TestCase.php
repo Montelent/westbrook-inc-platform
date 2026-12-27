@@ -13,4 +13,3 @@ abstract class TestCase extends BaseTestCase
         $this->withoutVite();
     }
 }
-
