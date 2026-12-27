@@ -47,8 +47,11 @@ class CompanyFinancialItemService
             $primary = $accounts->get($data['primary_account_id']);
             $counter = $accounts->get($data['counter_account_id']);
             abort_unless($primary && $counter && $primary->status === 'active' && $counter->status === 'active' && ! $primary->is_control && ! $counter->is_control, 422, 'Both accounts must be active, non-control ledger accounts.');
-            abort_unless($primary->account_type === ($data['item_type'] === 'revenue' ? 'income' : 'expense'), 422, 'The primary account must be an income account for revenue or an expense account for expenses.');
-            abort_unless(in_array($counter->account_type, $data['item_type'] === 'revenue' ? ['asset'] : ['liability'], true), 422, 'The counter-account must be an asset for revenue or a liability for expenses.');
+            $revenue = $data['item_type'] === 'revenue';
+            abort_unless($primary->account_type === ($revenue ? 'income' : 'expense'), 422, 'The primary account must be an income account for revenue or an expense account for expenses.');
+            abort_unless(in_array($counter->account_type, $revenue ? ['asset'] : ['liability'], true), 422, 'The counter-account must be an asset for revenue or a liability for expenses.');
+            abort_unless($primary->normal_balance === ($revenue ? 'credit' : 'debit'), 422, 'The primary account has an incompatible normal balance.');
+            abort_unless($counter->normal_balance === ($revenue ? 'debit' : 'credit'), 422, 'The counter-account has an incompatible normal balance.');
             foreach ([$primary, $counter] as $account) {
                 abort_unless(in_array($account->currency_policy, ['single', 'multi'], true), 422, 'An account has an invalid currency policy.');
                 if ($account->currency_policy === 'single') {
