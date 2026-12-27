@@ -112,7 +112,7 @@ class CompanyFinancialItemService
                 ['ledger_account_id' => $item->counter_account_id, 'currency_code' => $item->currency_code, 'debit' => '0', 'credit' => $amount, 'description' => 'Company expense payable'],
             ];
             $journal = $journals->createDraft([
-                'description' => 'Company '. $item->item_type .': '.$item->description,
+                'description' => 'Company '.$item->item_type.': '.$item->description,
                 'effective_date' => $item->effective_date->toDateString(),
                 'idempotency_key' => 'company-item-'.$item->uuid,
                 'source_type' => 'company_financial_item',
