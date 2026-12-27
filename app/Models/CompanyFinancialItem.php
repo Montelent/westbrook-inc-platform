@@ -1,0 +1,44 @@
+<?php
+
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
+use LogicException;
+
+class CompanyFinancialItem extends Model
+{
+    protected $fillable = [
+        'uuid', 'item_type', 'category', 'description', 'effective_date', 'period_id',
+        'currency_code', 'amount', 'primary_account_id', 'counter_account_id',
+        'source_reference', 'status', 'idempotency_key', 'payload_hash', 'created_by',
+        'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'journal_entry_id',
+    ];
+
+    protected function casts(): array
+    {
+        return ['effective_date' => 'date', 'amount' => 'decimal:8', 'submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (CompanyFinancialItem $item): void {
+            if ($item->getOriginal('status') === 'posted') {
+                throw new LogicException('Posted company financial items are immutable.');
+            }
+        });
+        static::deleting(function (CompanyFinancialItem $item): void {
+            if (in_array($item->status, ['approved', 'posted'], true)) {
+                throw new LogicException('Approved or posted company financial items cannot be deleted.');
+            }
+        });
+    }
+
+    public function period(): BelongsTo { return $this->belongsTo(LedgerPeriod::class, 'period_id'); }
+    public function currency(): BelongsTo { return $this->belongsTo(Currency::class, 'currency_code', 'code'); }
+    public function primaryAccount(): BelongsTo { return $this->belongsTo(LedgerAccount::class, 'primary_account_id'); }
+    public function counterAccount(): BelongsTo { return $this->belongsTo(LedgerAccount::class, 'counter_account_id'); }
+    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+    public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
+    public function journal(): BelongsTo { return $this->belongsTo(JournalEntry::class, 'journal_entry_id'); }
+}
