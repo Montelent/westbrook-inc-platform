@@ -83,4 +83,9 @@ class CompanyFinancialItem extends Model
     {
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
     }
+
+    public function evidence(): HasMany
+    {
+        return $this->hasMany(CompanyFinancialItemEvidence::class, 'company_financial_item_id')->orderBy('created_at');
+    }
 }
