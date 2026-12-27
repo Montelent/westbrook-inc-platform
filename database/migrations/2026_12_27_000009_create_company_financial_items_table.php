@@ -53,10 +53,12 @@ BEGIN
     END IF;
     IF OLD.status = 'posted' THEN RAISE EXCEPTION 'Posted company financial items are immutable'; END IF;
     IF OLD.status = 'approved' AND NOT (
-        (NEW.status = 'approved' AND NEW.journal_entry_id IS NOT NULL AND OLD.journal_entry_id IS NULL)
-        OR (NEW.status = 'posted' AND NEW.journal_entry_id IS NOT NULL AND NEW.journal_entry_id IS NOT DISTINCT FROM OLD.journal_entry_id)
+        (NEW.status = 'approved' AND OLD.journal_entry_id IS NULL AND NEW.journal_entry_id IS NOT NULL
+            AND (to_jsonb(NEW) - ARRAY['journal_entry_id', 'updated_at']) = (to_jsonb(OLD) - ARRAY['journal_entry_id', 'updated_at']))
+        OR (NEW.status = 'posted' AND OLD.journal_entry_id IS NOT NULL AND NEW.journal_entry_id IS NOT DISTINCT FROM OLD.journal_entry_id
+            AND (to_jsonb(NEW) - ARRAY['status', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'updated_at']))
     ) THEN
-        RAISE EXCEPTION 'Approved company financial items may only attach one journal or transition to posted';
+        RAISE EXCEPTION 'Approved company financial items may only attach one journal or confirm posting without changing financial data';
     END IF;
     RETURN NEW;
 END;
