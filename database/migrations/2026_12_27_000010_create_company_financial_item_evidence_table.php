@@ -47,7 +47,7 @@ BEGIN
     END IF;
     RAISE EXCEPTION 'Company financial evidence metadata is append-only';
 END;
-$ LANGUAGE plpgsql;
+$fn$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_company_financial_item_evidence_guard
 BEFORE INSERT OR UPDATE OR DELETE ON company_financial_item_evidence
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_company_financial_item_evidence();
