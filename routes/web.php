@@ -39,6 +39,8 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/finance/journals/{journal}/submit', [FinanceControlController::class, 'submitJournal'])->middleware('can:finance.ledger.draft')->name('finance.journals.submit');
         Route::post('/finance/journals/{journal}/review', [FinanceControlController::class, 'reviewJournal'])->middleware('can:finance.ledger.review')->name('finance.journals.review');
         Route::post('/finance/journals/{journal}/post', [FinanceControlController::class, 'postJournal'])->middleware('can:finance.ledger.post')->name('finance.journals.post');
+        Route::post('/finance/company-items/{item}/evidence', [FinanceControlController::class, 'uploadCompanyItemEvidence'])->middleware(['can:finance.company_items.evidence.upload', 'throttle:10,1'])->name('finance.company-items.evidence.upload');
+        Route::get('/finance/company-items/{item}/evidence/{evidence}', [FinanceControlController::class, 'downloadCompanyItemEvidence'])->middleware(['can:finance.company_items.evidence.read', 'throttle:30,1'])->name('finance.company-items.evidence.download');
         Route::post('/finance/company-items', [FinanceControlController::class, 'createCompanyItem'])->middleware('can:finance.company_items.create')->name('finance.company-items.create');
         Route::post('/finance/company-items/{item}/submit', [FinanceControlController::class, 'submitCompanyItem'])->middleware('can:finance.company_items.submit')->name('finance.company-items.submit');
         Route::post('/finance/company-items/{item}/review', [FinanceControlController::class, 'reviewCompanyItem'])->middleware('can:finance.company_items.approve')->name('finance.company-items.review');
