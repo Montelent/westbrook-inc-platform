@@ -242,7 +242,6 @@ class CompanyFinancialItemTest extends TestCase
         $this->assertNotContains('finance.company_items.post', $permissions);
     }
 
-
     public function test_posted_company_item_is_immutable_at_model_level(): void
     {
         $item = new CompanyFinancialItem(['status' => 'posted']);
