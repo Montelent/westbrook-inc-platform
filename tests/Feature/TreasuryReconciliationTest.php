@@ -268,4 +268,50 @@ class TreasuryReconciliationTest extends TestCase
         $this->expectException(HttpException::class);
         $fixtures['reconciliationService']->matchLine($reconciliation->uuid, $reconciliation->statementLines->first()->id, $journalLines['outflow']->id, $fixtures['maker'], $fixtures['request']);
     }
+
+    public function test_rejected_reconciliation_can_be_corrected_and_resubmitted_with_fresh_review(): void
+    {
+        $fixtures = $this->fixtures();
+        $reconciliation = $fixtures['reconciliationService']->create([
+            'bank_account_id' => $fixtures['bankAccount']->id,
+            'start_date' => '2027-01-01',
+            'end_date' => '2027-01-31',
+        ], $fixtures['maker'], $fixtures['request']);
+        foreach ($reconciliation->statementLines as $line) {
+            $fixtures['reconciliationService']->excludeLine($reconciliation->uuid, $line->id, 'Documented pending bank-side item.', $fixtures['maker'], $fixtures['request']);
+        }
+
+        $fixtures['reconciliationService']->submit($reconciliation->uuid, $fixtures['maker'], $fixtures['request']);
+        $returned = $fixtures['reconciliationService']->review($reconciliation->uuid, 'reject', 'Please attach supporting evidence for the exceptions.', $fixtures['reviewer'], $fixtures['request']);
+        $this->assertSame('draft', $returned->status);
+
+        $resubmitted = $fixtures['reconciliationService']->submit($reconciliation->uuid, $fixtures['maker'], $fixtures['request']);
+        $this->assertSame('in_review', $resubmitted->status);
+        $this->assertNull($resubmitted->reviewed_by);
+        $this->assertNull($resubmitted->reviewed_at);
+        $this->assertNull($resubmitted->review_note);
+
+        $approved = $fixtures['reconciliationService']->review($reconciliation->uuid, 'approve', 'Corrected evidence independently reviewed and accepted.', $fixtures['reviewer'], $fixtures['request']);
+        $this->assertSame('approved', $approved->status);
+    }
+
+    public function test_statement_lines_are_locked_after_reconciliation_submission(): void
+    {
+        $fixtures = $this->fixtures();
+        $reconciliation = $fixtures['reconciliationService']->create([
+            'bank_account_id' => $fixtures['bankAccount']->id,
+            'start_date' => '2027-01-01',
+            'end_date' => '2027-01-31',
+        ], $fixtures['maker'], $fixtures['request']);
+        foreach ($reconciliation->statementLines as $line) {
+            $fixtures['reconciliationService']->excludeLine($reconciliation->uuid, $line->id, 'Documented pending bank-side item.', $fixtures['maker'], $fixtures['request']);
+        }
+        $fixtures['reconciliationService']->submit($reconciliation->uuid, $fixtures['maker'], $fixtures['request']);
+
+        $line = $reconciliation->statementLines()->firstOrFail();
+        $line->status = 'unmatched';
+        $this->expectException(LogicException::class);
+        $line->save();
+    }
+
 }
