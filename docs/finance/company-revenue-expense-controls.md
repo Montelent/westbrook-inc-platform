@@ -104,6 +104,19 @@ Reports must label currency, period, accounting basis, source and posting status
 
 This module does not implement payment initiation, bank connectivity, investor deposits/withdrawals, fee calculation, tax calculation, payroll, vendor onboarding, automatic journal posting, FX conversion, budgets, or real-money settlement.
 
+## Current implementation status
+
+The first implementation slice currently provides:
+
+- One company-financial-item table with a strict `revenue` / `expense` discriminator, fixed-precision amount, currency, effective date, accounting period, two explicitly selected ledger accounts, source reference, idempotency key, maker/reviewer metadata and optional linked journal.
+- Revenue requires an income account and asset counter-account; expense requires an expense account and liability counter-account. Both must be active, non-control accounts and currency-compatible.
+- Maker-owned draft submission, independent approval/rejection and audit events.
+- A journal draft is created only after item approval, through the existing journal service. The source record is linked to that draft, which must then pass the existing independent journal review and posting workflow.
+- The source item is marked posted only after the linked journal is actually posted. Approved financial fields and posted records are protected at the model layer; PostgreSQL adds database-level immutability guards.
+- Company-item create, submit, approve and journal-link permissions are separate. The standard Finance role receives read/create/submit/review permissions but not company-item ledger-posting authority.
+
+Not yet implemented in this slice: private evidence upload/storage, cancellation workflow, revisions after rejection, configurable approval thresholds, fee calculations, invoice/payment settlement, revenue/expense reports and cash/accrual reporting. The source reference is metadata only; it is not proof of evidence attachment. These remain follow-on work and must not be represented as available in the UI or production. The account pair is selected explicitly per item and is not a substitute for accountant-approved posting policy. No fee, tax, FX or account mapping policy is assumed.
+
 ## Acceptance criteria
 
 1. Company revenue and expenses are structurally separate from investor/portfolio money.
