@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class CompanyFinancialItem extends Model
@@ -12,7 +13,7 @@ class CompanyFinancialItem extends Model
     protected $fillable = [
         'uuid', 'item_type', 'category', 'description', 'effective_date', 'period_id',
         'currency_code', 'amount', 'primary_account_id', 'counter_account_id',
-        'source_reference', 'status', 'idempotency_key', 'payload_hash', 'created_by',
+        'source_reference', 'status', 'idempotency_key', 'payload_hash', 'created_by', 'revision_of_id',
         'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'cancelled_by', 'cancelled_at', 'cancellation_reason', 'journal_entry_id',
     ];
 
@@ -108,6 +109,16 @@ class CompanyFinancialItem extends Model
     public function journal(): BelongsTo
     {
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
+    }
+
+    public function revisionOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'revision_of_id');
+    }
+
+    public function revision(): HasOne
+    {
+        return $this->hasOne(self::class, 'revision_of_id');
     }
 
     public function evidence(): HasMany
