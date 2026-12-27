@@ -108,6 +108,7 @@ class CompanyFinancialItemService
                 abort_unless($lockedItem->evidence()->where('sha256', $sha256)->exists() === false, 409, 'This evidence file is already attached to the item.');
 
                 $stored = Storage::disk('local')->putFileAs($directory, $file, $evidenceUuid.'.'.$extension);
+
                 if ($stored === false) {
                     throw new RuntimeException('The private evidence file could not be stored.');
                 }
@@ -136,6 +137,7 @@ class CompanyFinancialItemService
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($storagePath);
+
             throw $exception;
         }
     }
