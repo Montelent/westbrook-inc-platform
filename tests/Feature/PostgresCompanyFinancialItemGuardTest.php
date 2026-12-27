@@ -89,14 +89,13 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             $this->assertDatabaseHas('company_financial_items', ['id' => $cancelled->id, 'description' => 'Unposted item for cancellation']);
         }
 
-        $posted = CompanyFinancialItem::create([
-            'uuid' => (string) Str::uuid(), 'item_type' => 'expense', 'category' => 'test',
-            'description' => 'Posted company expense', 'effective_date' => now()->toDateString(),
-            'period_id' => $period->id, 'currency_code' => 'USD', 'amount' => '12.00000000',
-            'primary_account_id' => $income->id, 'counter_account_id' => $receivable->id,
-            'status' => 'posted', 'idempotency_key' => 'pg-company-item-key-0002',
-            'payload_hash' => hash('sha256', 'posted'), 'created_by' => $maker->id,
-        ]);
+        $journal = $service->createJournal($item->uuid, $maker, $request, app(JournalPostingService::class));
+        $controls = app(FinanceControlService::class);
+        $controls->submitJournal($journal->uuid, $maker, $request);
+        $controls->reviewJournal($journal->uuid, 'approve', 'Independent posting review completed.', $reviewer, $request);
+        app(JournalPostingService::class)->postDraft($journal->uuid, $maker, $request);
+        $posted = $service->markPosted($item->uuid, $maker, $request);
+
         try {
             DB::transaction(fn () => DB::table('company_financial_items')->where('id', $posted->id)->update(['amount' => '99.00000000']));
             $this->fail('PostgreSQL must reject changes to posted company financial items.');
