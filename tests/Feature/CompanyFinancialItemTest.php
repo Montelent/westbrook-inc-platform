@@ -1,0 +1,173 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CompanyFinancialItem;
+use App\Models\Currency;
+use App\Models\LedgerAccount;
+use App\Models\LedgerPeriod;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\CompanyFinancialItemService;
+use App\Services\FinanceControlService;
+use App\Services\JournalPostingService;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
+
+class CompanyFinancialItemTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixtures(): array
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $maker = $this->user('company-maker@example.test');
+        $reviewer = $this->user('company-reviewer@example.test');
+        $poster = $this->user('company-poster@example.test');
+        $superAdmin = Role::where('slug', 'super-admin')->firstOrFail();
+        foreach ([$maker, $reviewer, $poster] as $user) {
+            $user->roles()->attach($superAdmin);
+        }
+        Currency::create(['code' => 'USD', 'name' => 'US Dollar', 'minor_units' => 2, 'is_active' => true]);
+        $period = LedgerPeriod::create([
+            'uuid' => (string) Str::uuid(), 'label' => 'Company test period',
+            'starts_on' => now()->startOfMonth()->toDateString(), 'ends_on' => now()->endOfMonth()->toDateString(),
+            'status' => 'open', 'opened_by' => $maker->id,
+        ]);
+        $income = $this->account('4000-COMPANY-REVENUE', 'Company revenue', 'income');
+        $receivable = $this->account('1200-COMPANY-RECEIVABLE', 'Company receivable', 'asset');
+        $expense = $this->account('6000-COMPANY-EXPENSE', 'Company expense', 'expense');
+        $payable = $this->account('2100-COMPANY-PAYABLE', 'Company payable', 'liability');
+
+        return compact('maker', 'reviewer', 'poster', 'period', 'income', 'receivable', 'expense', 'payable');
+    }
+
+    private function user(string $email): User
+    {
+        return User::create([
+            'name' => 'Test User', 'email' => $email, 'password' => Hash::make('StrongPassword!234'),
+            'status' => 'active', 'email_verified_at' => now(),
+        ]);
+    }
+
+    private function account(string $code, string $name, string $type): LedgerAccount
+    {
+        return LedgerAccount::create([
+            'uuid' => (string) Str::uuid(), 'code' => $code, 'name' => $name, 'account_type' => $type,
+            'normal_balance' => in_array($type, ['asset', 'expense'], true) ? 'debit' : 'credit',
+            'currency_policy' => 'multi', 'currency_code' => null, 'is_control' => false,
+            'is_system' => false, 'status' => 'active',
+        ]);
+    }
+
+    private function request(): Request
+    {
+        return Request::create('/finance/company-items', 'POST', [], [], [], ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'PHPUnit']);
+    }
+
+    private function payload(array $f, string $type = 'revenue'): array
+    {
+        return [
+            'item_type' => $type, 'category' => $type === 'revenue' ? 'management_fee' : 'professional_services',
+            'description' => 'Contractually approved company service',
+            'effective_date' => now()->toDateString(), 'period_id' => $f['period']->id,
+            'currency_code' => 'USD', 'amount' => '125.50000000',
+            'primary_account_id' => $type === 'revenue' ? $f['income']->id : $f['expense']->id,
+            'counter_account_id' => $type === 'revenue' ? $f['receivable']->id : $f['payable']->id,
+            'source_reference' => 'AGREEMENT-TEST-01', 'idempotency_key' => 'company-item-key-'.($type === 'revenue' ? 'revenue' : 'expense').'-001',
+        ];
+    }
+
+    public function test_company_revenue_requires_independent_approval_and_creates_only_a_draft_journal(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $item = $service->create($this->payload($f), $f['maker'], $this->request());
+        $this->assertSame('draft', $item->status);
+
+        $service->submit($item->uuid, $f['maker'], $this->request());
+        $approved = $service->review($item->uuid, 'approve', 'Contract and supporting evidence reviewed.', $f['reviewer'], $this->request());
+        $this->assertSame('approved', $approved->status);
+        $this->assertSame($f['reviewer']->id, $approved->reviewed_by);
+
+        $journal = $service->createJournal($item->uuid, $f['poster'], $this->request(), app(JournalPostingService::class));
+        $this->assertSame('draft', $journal->status);
+        $this->assertSame($journal->id, $item->fresh()->journal_entry_id);
+        $this->assertSame('approved', $item->fresh()->status);
+        $this->assertSame('125.50000000', $journal->lines()->where('debit', '>', 0)->value('debit'));
+        $this->assertDatabaseHas('audit_logs', ['event' => 'finance.company_item.approved']);
+    }
+
+    public function test_company_expense_uses_expense_and_payable_accounts(): void
+    {
+        $f = $this->fixtures();
+        $item = app(CompanyFinancialItemService::class)->create($this->payload($f, 'expense'), $f['maker'], $this->request());
+        $this->assertSame('expense', $item->item_type);
+        $this->assertSame($f['expense']->id, $item->primary_account_id);
+        $this->assertSame($f['payable']->id, $item->counter_account_id);
+    }
+
+    public function test_maker_cannot_approve_their_own_company_item(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $item = $service->create($this->payload($f), $f['maker'], $this->request());
+        $service->submit($item->uuid, $f['maker'], $this->request());
+
+        $this->expectException(HttpException::class);
+        $service->review($item->uuid, 'approve', 'Self-approval should be blocked.', $f['maker'], $this->request());
+    }
+
+    public function test_company_item_idempotency_rejects_a_different_payload(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $payload = $this->payload($f);
+        $first = $service->create($payload, $f['maker'], $this->request());
+        $again = $service->create($payload, $f['maker'], $this->request());
+        $this->assertSame($first->id, $again->id);
+        $payload['amount'] = '126.00';
+
+        $this->expectException(HttpException::class);
+        $service->create($payload, $f['maker'], $this->request());
+    }
+
+    public function test_revenue_cannot_be_recorded_against_an_expense_account(): void
+    {
+        $f = $this->fixtures();
+        $payload = $this->payload($f);
+        $payload['primary_account_id'] = $f['expense']->id;
+
+        $this->expectException(HttpException::class);
+        app(CompanyFinancialItemService::class)->create($payload, $f['maker'], $this->request());
+    }
+
+    public function test_approved_item_cannot_be_marked_posted_until_its_journal_is_posted(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $item = $service->create($this->payload($f), $f['maker'], $this->request());
+        $service->submit($item->uuid, $f['maker'], $this->request());
+        $service->review($item->uuid, 'approve', 'Independent approval recorded.', $f['reviewer'], $this->request());
+        $service->createJournal($item->uuid, $f['poster'], $this->request(), app(JournalPostingService::class));
+
+        $this->expectException(HttpException::class);
+        $service->markPosted($item->uuid, $f['poster'], $this->request());
+    }
+
+    public function test_posted_company_item_is_immutable_at_model_level(): void
+    {
+        $item = new CompanyFinancialItem(['status' => 'posted']);
+        $item->exists = true;
+        $item->syncOriginal();
+        $item->description = 'Changed after posting';
+
+        $this->expectException(\LogicException::class);
+        $item->save();
+    }
+}
