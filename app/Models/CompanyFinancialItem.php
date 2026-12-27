@@ -12,7 +12,7 @@ class CompanyFinancialItem extends Model
         'uuid', 'item_type', 'category', 'description', 'effective_date', 'period_id',
         'currency_code', 'amount', 'primary_account_id', 'counter_account_id',
         'source_reference', 'status', 'idempotency_key', 'payload_hash', 'created_by',
-        'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'journal_entry_id',
+        'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'cancelled_by', 'cancelled_at', 'cancellation_reason', 'journal_entry_id',
     ];
 
     protected function casts(): array
@@ -24,8 +24,8 @@ class CompanyFinancialItem extends Model
     {
         static::updating(function (CompanyFinancialItem $item): void {
             $originalStatus = $item->getOriginal('status');
-            if ($originalStatus === 'posted') {
-                throw new LogicException('Posted company financial items are immutable.');
+            if (in_array($originalStatus, ['posted', 'cancelled'], true)) {
+                throw new LogicException('Posted or cancelled company financial items are immutable.');
             }
             if ($originalStatus === 'approved') {
                 $dirty = array_keys($item->getDirty());
@@ -43,8 +43,8 @@ class CompanyFinancialItem extends Model
             }
         });
         static::deleting(function (CompanyFinancialItem $item): void {
-            if (in_array($item->status, ['approved', 'posted'], true)) {
-                throw new LogicException('Approved or posted company financial items cannot be deleted.');
+            if (in_array($item->status, ['approved', 'posted', 'cancelled'], true)) {
+                throw new LogicException('Approved, posted or cancelled company financial items cannot be deleted.
             }
         });
     }
