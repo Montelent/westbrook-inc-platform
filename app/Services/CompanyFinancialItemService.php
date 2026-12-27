@@ -169,6 +169,7 @@ class CompanyFinancialItemService
     public function cancel(string $uuid, string $reason, User $actor, Request $request): CompanyFinancialItem
     {
         $this->authorize($actor, 'finance.company_items.cancel');
+        abort_unless(strlen(trim($reason)) >= 8 && strlen($reason) <= 500, 422, 'A cancellation reason of at least 8 characters is required.');
 
         return DB::transaction(function () use ($uuid, $reason, $actor, $request): CompanyFinancialItem {
             $item = CompanyFinancialItem::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
