@@ -38,6 +38,8 @@ class FinanceControlController extends Controller
                 'submitCompanyItems' => $request->user()->can('finance.company_items.submit'),
                 'reviewCompanyItems' => $request->user()->can('finance.company_items.approve'),
                 'postCompanyItems' => $request->user()->can('finance.company_items.post'),
+                'uploadCompanyEvidence' => $request->user()->can('finance.company_items.evidence.upload'),
+                'readCompanyEvidence' => $request->user()->can('finance.company_items.evidence.read'),
             ],
             'summary' => [
                 'accounts' => LedgerAccount::where('status', 'active')->count(),
