@@ -30,13 +30,26 @@ return new class extends Migration
 ALTER TABLE company_financial_item_evidence
     ADD CONSTRAINT westbrook_company_evidence_size CHECK (file_size > 0 AND file_size <= 5242880),
     ADD CONSTRAINT westbrook_company_evidence_disk CHECK (disk = 'local');
-CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item_evidence() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION westbrook_guard_company_financial_item_evidence() RETURNS trigger AS $
+DECLARE
+    item_status varchar(16);
+    item_maker bigint;
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        SELECT status, created_by INTO item_status, item_maker
+        FROM company_financial_items
+        WHERE id = NEW.company_financial_item_id
+        FOR KEY SHARE;
+        IF item_status IS DISTINCT FROM 'draft' OR item_maker IS DISTINCT FROM NEW.uploaded_by THEN
+            RAISE EXCEPTION 'Evidence may only be attached by the maker while the company item is a draft';
+        END IF;
+        RETURN NEW;
+    END IF;
     RAISE EXCEPTION 'Company financial evidence metadata is append-only';
 END;
-$$ LANGUAGE plpgsql;
+$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_company_financial_item_evidence_guard
-BEFORE UPDATE OR DELETE ON company_financial_item_evidence
+BEFORE INSERT OR UPDATE OR DELETE ON company_financial_item_evidence
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_company_financial_item_evidence();
 SQL);
         }
