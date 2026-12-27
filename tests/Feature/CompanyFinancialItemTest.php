@@ -274,4 +274,44 @@ class CompanyFinancialItemTest extends TestCase
                 ->where('companyItemReport.0.total_amount', fn ($value) => preg_match('/^125\\.5(?:0*)?$/', (string) $value) === 1)
             );
     }
+
+    public function test_maker_can_create_a_linked_revision_of_their_rejected_company_item(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $original = $service->create($this->payload($f), $f['maker'], $this->request());
+        $service->submit($original->uuid, $f['maker'], $this->request());
+        $rejected = $service->review($original->uuid, 'reject', 'Please correct the contractual amount.', $f['reviewer'], $this->request());
+
+        $revisionPayload = $this->payload($f);
+        $revisionPayload['amount'] = '130.75000000';
+        $revisionPayload['description'] = 'Corrected contractual service entitlement';
+        $revisionPayload['idempotency_key'] = 'company-item-revision-000001';
+        $revisionPayload['revision_of_uuid'] = $rejected->uuid;
+
+        $revision = $service->create($revisionPayload, $f['maker'], $this->request());
+
+        $this->assertSame('draft', $revision->status);
+        $this->assertSame($rejected->id, $revision->revision_of_id);
+        $this->assertSame('130.75000000', (string) $revision->amount);
+        $this->assertSame('rejected', $rejected->fresh()->status);
+        $this->assertSame('125.50000000', (string) $rejected->fresh()->amount);
+        $this->assertSame($revision->id, $rejected->fresh()->revision->id);
+    }
+
+    public function test_only_the_original_maker_can_create_a_revision_of_a_rejected_item(): void
+    {
+        $f = $this->fixtures();
+        $service = app(CompanyFinancialItemService::class);
+        $original = $service->create($this->payload($f), $f['maker'], $this->request());
+        $service->submit($original->uuid, $f['maker'], $this->request());
+        $service->review($original->uuid, 'reject', 'Please correct the contractual amount.', $f['reviewer'], $this->request());
+
+        $payload = $this->payload($f);
+        $payload['idempotency_key'] = 'company-item-revision-000002';
+        $payload['revision_of_uuid'] = $original->uuid;
+
+        $this->expectException(HttpException::class);
+        $service->create($payload, $f['reviewer'], $this->request());
+    }
 }
