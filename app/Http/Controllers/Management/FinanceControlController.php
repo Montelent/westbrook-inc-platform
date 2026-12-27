@@ -15,6 +15,7 @@ use App\Services\JournalPostingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +30,7 @@ class FinanceControlController extends Controller
             'periods' => LedgerPeriod::query()->withCount(['entries as draft_entries_count' => fn ($q) => $q->where('status', 'draft')])->orderByDesc('starts_on')->limit(36)->get(),
             'journals' => JournalEntry::query()->with(['creator:id,name', 'poster:id,name', 'lines.account:id,code,name'])->latest()->limit(50)->get(),
             'companyItems' => $request->user()->can('finance.company_items.read') ? CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number'])->when($request->user()->can('finance.company_items.evidence.read'), fn ($query) => $query->with('evidence:id,uuid,company_financial_item_id,original_filename,file_size,created_at'))->latest()->limit(100)->get() : collect(),
+            'companyItemReport' => $request->user()->can('finance.company_items.read') ? DB::table('company_financial_items')->join('ledger_periods', 'ledger_periods.id', '=', 'company_financial_items.period_id')->selectRaw('company_financial_items.item_type, company_financial_items.currency_code, company_financial_items.period_id, ledger_periods.label as period_label, company_financial_items.status, COUNT(*) as item_count, SUM(company_financial_items.amount) as total_amount')->groupBy('company_financial_items.item_type', 'company_financial_items.currency_code', 'company_financial_items.period_id', 'ledger_periods.label', 'company_financial_items.status')->orderByDesc('company_financial_items.period_id')->orderBy('company_financial_items.currency_code')->orderBy('company_financial_items.item_type')->orderBy('company_financial_items.status')->limit(500)->get() : collect(),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
             'currentUserId' => $request->user()->id,
             'abilities' => [
