@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\CompanyFinancialItem;
-use App\\Models\\Currency;
-use App\\Models\\JournalEntry;
-use App\\Models\\LedgerAccount;
-use App\\Models\\LedgerPeriod;
-use App\\Models\\User;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
+use App\Models\CompanyFinancialItem;
+use App\Models\Currency;
+use App\Models\JournalEntry;
+use App\Models\LedgerAccount;
+use App\Models\LedgerPeriod;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CompanyFinancialItemService
 {
@@ -24,7 +24,7 @@ class CompanyFinancialItemService
             'effective_date' => ['required', 'date_format:Y-m-d'],
             'period_id' => ['required', 'integer', 'exists:ledger_periods,id'],
             'currency_code' => ['required', 'string', 'size:3', 'exists:currencies,code'],
-            'amount' => ['required', 'regex:/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,8})?$/D'],
+            'amount' => ['required', 'regex:/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,8})?$/D'],
             'primary_account_id' => ['required', 'integer', 'exists:ledger_accounts,id'],
             'counter_account_id' => ['required', 'integer', 'different:primary_account_id', 'exists:ledger_accounts,id'],
             'source_reference' => ['nullable', 'string', 'max:120'],
