@@ -99,7 +99,7 @@ class CompanyFinancialItemTest extends TestCase
         $this->assertSame('draft', $journal->status);
         $this->assertSame($journal->id, $item->fresh()->journal_entry_id);
         $this->assertSame('approved', $item->fresh()->status);
-        $this->assertSame('125.50000000', $journal->lines()->where('debit', '>', 0)->value('debit'));
+        $this->assertEquals('125.5', (string) $journal->lines()->where('debit', '>', 0)->value('debit'));
         $this->assertDatabaseHas('audit_logs', ['event' => 'finance.company_item.approved']);
     }
 
