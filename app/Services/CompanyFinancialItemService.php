@@ -77,6 +77,7 @@ class CompanyFinancialItemService
         $item = CompanyFinancialItem::query()->where('uuid', $uuid)->firstOrFail();
         abort_unless($item->status === 'draft' && $item->created_by === $actor->id, 409, 'Evidence can only be added by the maker while the item is a draft.');
 
+        abort_unless($file->isValid() && $file->getSize() > 0 && $file->getSize() <= 5 * 1024 * 1024, 422, 'Evidence files must be valid and no larger than 5 MB.');
         $mime = $file->getMimeType() ?: 'application/octet-stream';
         $extension = match ($mime) {
             'application/pdf' => 'pdf',
