@@ -102,12 +102,14 @@ class FinanceControlController extends Controller
     public function createCompanyItem(Request $request, CompanyFinancialItemService $service): RedirectResponse
     {
         $service->create($request->all(), $request->user(), $request);
+
         return back()->with('success', 'Company revenue or expense item created.');
     }
 
     public function submitCompanyItem(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
     {
         $service->submit($item, $request->user(), $request);
+
         return back()->with('success', 'Company financial item submitted for independent review.');
     }
 
@@ -115,18 +117,21 @@ class FinanceControlController extends Controller
     {
         $data = $request->validate(['decision' => ['required', 'in:approve,reject'], 'note' => ['required', 'string', 'min:8', 'max:500']]);
         $service->review($item, $data['decision'], $data['note'], $request->user(), $request);
+
         return back()->with('success', 'Company financial review recorded.');
     }
 
     public function createCompanyJournal(Request $request, string $item, CompanyFinancialItemService $service, JournalPostingService $journals): RedirectResponse
     {
         $service->createJournal($item, $request->user(), $request, $journals);
+
         return back()->with('success', 'Ledger draft created. It must pass the separate journal review and posting workflow.');
     }
 
     public function markCompanyItemPosted(Request $request, string $item, CompanyFinancialItemService $service): RedirectResponse
     {
         $service->markPosted($item, $request->user(), $request);
+
         return back()->with('success', 'Company financial item marked posted against its posted ledger journal.');
     }
 }
