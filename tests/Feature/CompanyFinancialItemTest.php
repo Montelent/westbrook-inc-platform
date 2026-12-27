@@ -191,7 +191,7 @@ class CompanyFinancialItemTest extends TestCase
         $f = $this->fixtures();
         $service = app(CompanyFinancialItemService::class);
         $item = $service->create($this->payload($f), $f['maker'], $this->request());
-        $file = UploadedFile::fake()->create('signed-agreement.pdf', 20, 'application/pdf');
+        $file = UploadedFile::fake()->createWithContent('signed-agreement.pdf', "%PDF-1.4\n");
 
         $evidence = $service->uploadEvidence($item->uuid, $file, $f['maker'], $this->request());
 
@@ -210,7 +210,7 @@ class CompanyFinancialItemTest extends TestCase
         $service->submit($item->uuid, $f['maker'], $this->request());
 
         $this->expectException(HttpException::class);
-        $service->uploadEvidence($item->uuid, UploadedFile::fake()->create('signed-agreement.pdf', 20, 'application/pdf'), $f['maker'], $this->request());
+        $service->uploadEvidence($item->uuid, UploadedFile::fake()->createWithContent('signed-agreement.pdf', "%PDF-1.4\n"), $f['maker'], $this->request());
     }
 
 
