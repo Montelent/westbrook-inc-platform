@@ -26,7 +26,7 @@ class FinanceControlController extends Controller
             'accounts' => LedgerAccount::query()->with('parent:id,code,name')->withCount('lines')->orderBy('code')->get(),
             'periods' => LedgerPeriod::query()->withCount(['entries as draft_entries_count' => fn ($q) => $q->where('status', 'draft')])->orderByDesc('starts_on')->limit(36)->get(),
             'journals' => JournalEntry::query()->with(['creator:id,name', 'poster:id,name', 'lines.account:id,code,name'])->latest()->limit(50)->get(),
-            'companyItems' => $request->user()->can('finance.company_items.read') ? CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number', 'evidence:id,uuid,company_financial_item_id,original_filename,file_size,created_at'])->latest()->limit(100)->get() : collect(),
+            'companyItems' => $request->user()->can('finance.company_items.read') ? CompanyFinancialItem::query()->with(['creator:id,name', 'reviewer:id,name', 'primaryAccount:id,code,name', 'counterAccount:id,code,name', 'journal:id,uuid,status,entry_number'])->when($request->user()->can('finance.company_items.evidence.read'), fn ($query) => $query->with('evidence:id,uuid,company_financial_item_id,original_filename,file_size,created_at'))->latest()->limit(100)->get() : collect(),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
             'currentUserId' => $request->user()->id,
             'abilities' => [
@@ -119,7 +119,7 @@ class FinanceControlController extends Controller
         return back()->with('success', 'Private evidence uploaded and recorded.');
     }
 
-    public function downloadCompanyItemEvidence(Request $request, string $item, string $evidence): mixed
+    public function downloadCompanyItemEvidence(Request $request, string $item, string $evidence): StreamedResponse
     {
         abort_unless($request->user()->can('finance.company_items.evidence.read'), 403);
         $companyItem = CompanyFinancialItem::query()->where('uuid', $item)->firstOrFail();
