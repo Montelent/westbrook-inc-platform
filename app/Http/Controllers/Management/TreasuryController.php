@@ -30,7 +30,7 @@ class TreasuryController extends Controller
                     'bankAccount:id,name,masked_reference,currency_code,ledger_account_id',
                     'preparer:id,name',
                     'reviewer:id,name',
-                    'statementLines' => fn ($query) => $query->with('matchedJournalLine.entry:id,entry_number,description,effective_date,source_reference')->orderBy('transaction_date')->limit(200),
+                    'statementLines' => fn ($query) => $query->with('matchedJournalLine.entry:id,entry_number,description,effective_date,source_reference')->orderBy('transaction_date'),
                 ])
                 ->withCount([
                     'statementLines',
