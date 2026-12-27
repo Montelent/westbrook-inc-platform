@@ -60,6 +60,17 @@ BEGIN
             OR (to_jsonb(NEW) - ARRAY['status', 'cancelled_by', 'cancelled_at', 'cancellation_reason', 'updated_at']) <> (to_jsonb(OLD) - ARRAY['status', 'cancelled_by', 'cancelled_at', 'cancellation_reason', 'updated_at']) THEN
             RAISE EXCEPTION 'Only unchanged draft or rejected company items may be cancelled with a reason';
         END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'draft' AND NEW.status = 'in_review' AND OLD.submitted_at IS NULL AND NEW.submitted_at IS NOT NULL
+        AND (to_jsonb(NEW) - ARRAY['status', 'submitted_at', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'submitted_at', 'updated_at']) THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'in_review' AND NEW.status IN ('approved', 'rejected')
+        AND NEW.reviewed_by IS NOT NULL AND NEW.reviewed_by <> NEW.created_by AND NEW.reviewed_at IS NOT NULL
+        AND length(trim(COALESCE(NEW.review_note, ''))) >= 8
+        AND (to_jsonb(NEW) - ARRAY['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at']) THEN
+        RETURN NEW;
     END IF;
     IF OLD.status = 'approved' AND NOT (
         (NEW.status = 'approved' AND OLD.journal_entry_id IS NULL AND NEW.journal_entry_id IS NOT NULL
@@ -69,9 +80,12 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Approved company financial items may only attach one journal or confirm posting without changing financial data';
     END IF;
+    IF OLD.status IN ('draft', 'in_review', 'rejected') THEN
+        RAISE EXCEPTION 'Company financial items may only change through validated workflow transitions';
+    END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_company_financial_item_guard
 BEFORE UPDATE OR DELETE ON company_financial_items
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_company_financial_item();
