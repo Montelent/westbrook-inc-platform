@@ -51,6 +51,7 @@ class TreasuryReconciliationService
                 ->whereBetween('transaction_date', [$data['start_date'], $data['end_date']])
                 ->whereHas('statementImport', fn ($query) => $query->where('bank_account_id', $bankAccount->id))
                 ->lockForUpdate()
+                ->limit(5001)
                 ->get();
             abort_unless($lines->isNotEmpty(), 422, 'No unassigned statement lines exist in the selected date range.');
             abort_if($lines->count() > 5000, 422, 'A single reconciliation is limited to 5,000 statement lines. Narrow the date range or reconcile in separate non-overlapping periods.');
