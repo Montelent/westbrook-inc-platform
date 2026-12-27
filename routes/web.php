@@ -39,6 +39,11 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/finance/journals/{journal}/submit', [FinanceControlController::class, 'submitJournal'])->middleware('can:finance.ledger.draft')->name('finance.journals.submit');
         Route::post('/finance/journals/{journal}/review', [FinanceControlController::class, 'reviewJournal'])->middleware('can:finance.ledger.review')->name('finance.journals.review');
         Route::post('/finance/journals/{journal}/post', [FinanceControlController::class, 'postJournal'])->middleware('can:finance.ledger.post')->name('finance.journals.post');
+        Route::post('/finance/company-items', [FinanceControlController::class, 'createCompanyItem'])->middleware('can:finance.company_items.create')->name('finance.company-items.create');
+        Route::post('/finance/company-items/{item}/submit', [FinanceControlController::class, 'submitCompanyItem'])->middleware('can:finance.company_items.submit')->name('finance.company-items.submit');
+        Route::post('/finance/company-items/{item}/review', [FinanceControlController::class, 'reviewCompanyItem'])->middleware('can:finance.company_items.approve')->name('finance.company-items.review');
+        Route::post('/finance/company-items/{item}/journal', [FinanceControlController::class, 'createCompanyJournal'])->middleware('can:finance.company_items.post')->name('finance.company-items.journal');
+        Route::post('/finance/company-items/{item}/posted', [FinanceControlController::class, 'markCompanyItemPosted'])->middleware('can:finance.company_items.post')->name('finance.company-items.posted');
         Route::get('/management/admin/audit', [AuditLogController::class, 'index'])->middleware('can:audit.read')->name('management.admin.audit.index');
         Route::middleware('can:users.manage')->prefix('management/admin')->name('management.admin.')->group(function (): void {
             Route::get('/users', [UserGovernanceController::class, 'index'])->name('users.index');
