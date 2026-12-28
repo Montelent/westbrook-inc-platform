@@ -1,0 +1,226 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\RiskControl;
+use App\Models\RiskObservation;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class RiskControlService
+{
+    public function createControl(array $input, User $actor, Request $request): RiskControl
+    {
+        $this->authorize($actor, 'risk.controls.create');
+        $data = validator($input, [
+            'control_key' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9][a-z0-9._-]*$/'],
+            'name' => ['required', 'string', 'min:3', 'max:160'],
+            'description' => ['required', 'string', 'min:8', 'max:1000'],
+            'metric_key' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9][a-z0-9._-]*$/'],
+            'measurement_unit' => ['required', 'string', 'max:32'],
+            'comparator' => ['required', 'in:>,>=,<,<='],
+            'threshold' => ['required', 'regex:/^-?(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,8})?$/D'],
+            'currency_code' => ['nullable', 'string', 'size:3', 'exists:currencies,code'],
+            'scope_type' => ['required', 'in:platform,trader,portfolio'],
+            'scope_reference' => ['nullable', 'string', 'max:120', 'required_unless:scope_type,platform'],
+            'effective_from' => ['required', 'date_format:Y-m-d'],
+            'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
+            'supersedes_uuid' => ['nullable', 'uuid', 'exists:risk_controls,uuid'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
+        ])->validate();
+
+        if (! empty($data['currency_code'])) {
+            $data['currency_code'] = strtoupper($data['currency_code']);
+        }
+
+        $supersedesUuid = $data['supersedes_uuid'] ?? null;
+        unset($data['supersedes_uuid']);
+        $payloadHash = hash('sha256', json_encode([...$data, 'supersedes_uuid' => $supersedesUuid], JSON_THROW_ON_ERROR));
+
+        return DB::transaction(function () use ($data, $supersedesUuid, $payloadHash, $actor, $request): RiskControl {
+            $existing = RiskControl::query()->where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing) {
+                abort_unless(hash_equals((string) $existing->payload_hash, $payloadHash), 409, 'This idempotency key was already used with different risk control data.');
+
+                return $existing;
+            }
+
+            $parent = null;
+            $version = 1;
+            if ($supersedesUuid !== null) {
+                $parent = RiskControl::query()->lockForUpdate()->where('uuid', $supersedesUuid)->firstOrFail();
+                abort_unless(in_array($parent->status, ['approved', 'retired', 'rejected'], true), 422, 'Only an approved, retired or rejected control can be superseded.');
+                abort_unless($parent->control_key === $data['control_key'], 422, 'A new version must retain the original control key.');
+                $latest = RiskControl::query()->where('control_key', $parent->control_key)->orderByDesc('version')->lockForUpdate()->firstOrFail();
+                abort_unless($latest->id === $parent->id, 409, 'Only the latest version can be superseded.');
+                $version = $parent->version + 1;
+            } else {
+                abort_unless(RiskControl::query()->where('control_key', $data['control_key'])->exists() === false, 409, 'This control key already exists. Create a new version instead.');
+            }
+
+            $control = RiskControl::create([
+                ...$data,
+                'uuid' => (string) Str::uuid(),
+                'version' => $version,
+                'status' => 'draft',
+                'supersedes_id' => $parent?->id,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->id,
+            ]);
+
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.control.created', 'Risk control definition created as a draft.', null, [
+                'control_uuid' => $control->uuid,
+                'control_key' => $control->control_key,
+                'version' => $control->version,
+                'metric_key' => $control->metric_key,
+                'scope_type' => $control->scope_type,
+                'supersedes_uuid' => $parent?->uuid,
+            ]);
+
+            return $control;
+        });
+    }
+
+    public function submitControl(string $uuid, User $actor, Request $request): RiskControl
+    {
+        $this->authorize($actor, 'risk.controls.create');
+
+        return DB::transaction(function () use ($uuid, $actor, $request): RiskControl {
+            $control = RiskControl::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless($control->status === 'draft' && $control->created_by === $actor->id, 409, 'Only the control maker can submit their own draft.');
+            $control->forceFill(['status' => 'in_review', 'submitted_at' => now()])->save();
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.control.submitted', 'Risk control submitted for independent approval.', null, ['control_uuid' => $control->uuid]);
+
+            return $control;
+        });
+    }
+
+    public function reviewControl(string $uuid, string $decision, string $note, User $actor, Request $request): RiskControl
+    {
+        $this->authorize($actor, 'risk.controls.review');
+        abort_unless(in_array($decision, ['approve', 'reject'], true), 422);
+
+        return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): RiskControl {
+            $control = RiskControl::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless($control->status === 'in_review', 409, 'Only controls awaiting review can be reviewed.');
+            abort_unless($control->created_by !== $actor->id, 403, 'The maker cannot approve or reject their own control.');
+            $control->forceFill([
+                'status' => $decision === 'approve' ? 'approved' : 'rejected',
+                'reviewed_by' => $actor->id,
+                'reviewed_at' => now(),
+                'review_note' => $note,
+            ])->save();
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.control.'.$control->status, 'Independent risk control review recorded.', null, [
+                'control_uuid' => $control->uuid,
+                'control_key' => $control->control_key,
+                'version' => $control->version,
+                'review_note' => $note,
+            ]);
+
+            return $control;
+        });
+    }
+
+    public function retireControl(string $uuid, string $reason, User $actor, Request $request): RiskControl
+    {
+        $this->authorize($actor, 'risk.controls.retire');
+
+        return DB::transaction(function () use ($uuid, $reason, $actor, $request): RiskControl {
+            $control = RiskControl::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless($control->status === 'approved', 409, 'Only an approved control can be retired.');
+            $control->forceFill([
+                'status' => 'retired',
+                'retired_by' => $actor->id,
+                'retired_at' => now(),
+                'retirement_reason' => $reason,
+            ])->save();
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.control.retired', 'Approved risk control retired with reason.', null, [
+                'control_uuid' => $control->uuid,
+                'control_key' => $control->control_key,
+                'version' => $control->version,
+                'reason' => $reason,
+            ]);
+
+            return $control;
+        });
+    }
+
+    public function recordObservation(array $input, User $actor, Request $request): RiskObservation
+    {
+        $this->authorize($actor, 'risk.observations.record');
+        $data = validator($input, [
+            'control_uuid' => ['required', 'uuid', 'exists:risk_controls,uuid'],
+            'observed_value' => ['required', 'regex:/^-?(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,8})?$/D'],
+            'measurement_unit' => ['required', 'string', 'max:32'],
+            'currency_code' => ['nullable', 'string', 'size:3', 'exists:currencies,code'],
+            'scope_type' => ['required', 'in:platform,trader,portfolio'],
+            'scope_reference' => ['nullable', 'string', 'max:120', 'required_unless:scope_type,platform'],
+            'source_type' => ['required', 'in:system,external,manual,estimated'],
+            'verification_status' => ['required', 'in:verified,unverified,estimated'],
+            'source_reference' => ['nullable', 'string', 'max:160'],
+            'observed_at' => ['required', 'date'],
+            'notes' => ['required', 'string', 'min:8', 'max:1000'],
+        ])->validate();
+
+        abort_unless(
+            ! ($data['source_type'] === 'manual' && $data['verification_status'] === 'verified')
+            && ! ($data['source_type'] === 'estimated' && $data['verification_status'] !== 'estimated')
+            && ! ($data['source_type'] !== 'estimated' && $data['verification_status'] === 'estimated'),
+            422,
+            'Manual observations cannot be marked independently verified, and estimated observations must retain estimated status.'
+        );
+
+        $data['currency_code'] = isset($data['currency_code']) ? strtoupper($data['currency_code']) : null;
+
+        return DB::transaction(function () use ($data, $actor, $request): RiskObservation {
+            $control = RiskControl::query()->lockForUpdate()->where('uuid', $data['control_uuid'])->firstOrFail();
+            abort_unless($control->status === 'approved', 422, 'Observations can only be recorded against an approved risk control.');
+            $observedAt = now()->parse($data['observed_at']);
+            abort_unless($observedAt->toDateString() >= $control->effective_from->toDateString()
+                && ($control->effective_to === null || $observedAt->toDateString() <= $control->effective_to->toDateString()), 422, 'The observation date is outside the control effective period.');
+            abort_unless($control->measurement_unit === $data['measurement_unit'], 422, 'The observation measurement unit does not match the control.');
+            abort_unless($control->currency_code === $data['currency_code'], 422, 'The observation currency does not match the control.');
+            abort_unless($control->scope_type === $data['scope_type'] && $control->scope_reference === ($data['scope_reference'] ?? null), 422, 'The observation scope does not match the control.');
+
+            $breached = DB::table('risk_controls')
+                ->where('id', $control->id)
+                ->whereRaw('CAST(? AS DECIMAL(24,8)) '.$control->comparator.' threshold', [$data['observed_value']])
+                ->exists();
+
+            $observation = RiskObservation::create([
+                'uuid' => (string) Str::uuid(),
+                'risk_control_id' => $control->id,
+                'observed_value' => $data['observed_value'],
+                'measurement_unit' => $data['measurement_unit'],
+                'currency_code' => $data['currency_code'],
+                'scope_type' => $data['scope_type'],
+                'scope_reference' => $data['scope_reference'] ?? null,
+                'source_type' => $data['source_type'],
+                'verification_status' => $data['verification_status'],
+                'source_reference' => $data['source_reference'] ?? null,
+                'observed_at' => $observedAt,
+                'notes' => $data['notes'],
+                'is_exception' => $breached,
+                'recorded_by' => $actor->id,
+                'created_at' => now(),
+            ]);
+
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.observation.recorded', 'Source-labelled risk observation recorded.', null, [
+                'observation_uuid' => $observation->uuid,
+                'control_uuid' => $control->uuid,
+                'is_exception' => $observation->is_exception,
+                'source_type' => $observation->source_type,
+                'verification_status' => $observation->verification_status,
+            ]);
+
+            return $observation;
+        });
+    }
+
+    private function authorize(User $actor, string $permission): void
+    {
+        abort_unless($actor->hasPermissionTo($permission) || $actor->hasRole('super-admin'), 403);
+    }
+}
