@@ -18,7 +18,7 @@ class RiskObservation extends Model
         return ['observed_value' => 'decimal:8', 'observed_at' => 'datetime', 'resolved_at' => 'datetime'];
     }
 
-    protected static function booted(): void
+    public function creator()\n    {\n        return $this->belongsTo(User::class, 'created_by');\n    }\n\n    public function resolver()\n    {\n        return $this->belongsTo(User::class, 'resolved_by');\n    }\n\n    protected static function booted(): void
     {
         static::updating(function (RiskObservation $observation): void {
             $immutable = [
