@@ -309,6 +309,19 @@ class RiskControlWorkflowTest extends TestCase
         } catch (QueryException) {
             $this->assertDatabaseHas('risk_observations', ['id' => $observation->id, 'notes' => 'External verified observation from a controlled source.']);
         }
+        try {
+            DB::transaction(fn () => DB::table('risk_observation_reviews')->insert([
+                'risk_observation_id' => $observation->id,
+                'status' => 'resolved',
+                'note' => 'Direct SQL cannot skip the review stage.',
+                'reviewed_by' => $actors['reviewer']->id,
+                'reviewed_at' => now(),
+                'created_at' => now(),
+            ]));
+            $this->fail('PostgreSQL must reject skipping the under-review stage.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('risk_observation_reviews', ['risk_observation_id' => $observation->id]);
+        }
         $review = app(RiskControlService::class)->reviewObservation($observation->uuid, 'under_review', 'Independent review event recorded.', $actors['reviewer'], $this->request());
         try {
             DB::transaction(fn () => DB::table('risk_observation_reviews')->where('id', $review->id)->update(['note' => 'Tampered review']));
