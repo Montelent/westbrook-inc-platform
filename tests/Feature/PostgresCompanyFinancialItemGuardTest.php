@@ -69,7 +69,6 @@ class PostgresCompanyFinancialItemGuardTest extends TestCase
             $this->assertDatabaseHas('company_financial_items', ['id' => $approved->id, 'description' => 'Approved service entitlement']);
         }
 
-
         try {
             DB::transaction(fn () => DB::table('company_financial_items')->insert([
                 'uuid' => (string) Str::uuid(),
