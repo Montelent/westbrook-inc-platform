@@ -159,5 +159,5 @@ function selectControl() {
 </template>
 
 <style scoped>
-.field { @apply mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm text-slate-100; }
+.field { margin-top: 0.25rem; width: 100%; border: 1px solid rgb(51 65 85); border-radius: 0.25rem; background-color: rgb(2 6 23); padding: 0.5rem; font-size: 0.875rem; line-height: 1.25rem; color: rgb(241 245 249); }
 </style>
