@@ -8,6 +8,7 @@ use App\Models\LedgerAccount;
 use App\Models\LedgerPeriod;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CompanyFinancialAnalytics;
 use App\Services\FinanceControlService;
 use App\Services\JournalPostingService;
 use Database\Seeders\RolePermissionSeeder;
@@ -219,5 +220,69 @@ class LedgerPostingTest extends TestCase
 
         $closed = $controls->closePeriod($ledger['period']->id, $ledger['admin'], $this->request());
         $this->assertSame('closed', $closed->status);
+    }
+
+    public function test_trial_balance_uses_posted_entries_only_and_separates_opening_from_period_activity(): void
+    {
+        $ledger = $this->setUpLedger();
+        $posting = app(JournalPostingService::class);
+        $openingDate = now()->startOfMonth()->addDays(1)->toDateString();
+        $periodDate = now()->toDateString();
+
+        $openingPayload = $this->payload($ledger['debitAccount'], $ledger['creditAccount'], 'analytics-opening-entry-001');
+        $openingPayload['effective_date'] = $openingDate;
+        $opening = $posting->createDraft($openingPayload, $ledger['admin'], $this->request());
+        $this->approve($opening, $ledger['admin'], $ledger['reviewer']);
+        $posting->postDraft($opening->uuid, $ledger['admin'], $this->request());
+
+        $offsetPayload = $this->payload($ledger['creditAccount'], $ledger['debitAccount'], 'analytics-opening-offset-001');
+        $offsetPayload['effective_date'] = $openingDate;
+        $offsetPayload['lines'][0]['debit'] = '25.00000000';
+        $offsetPayload['lines'][1]['credit'] = '25.00000000';
+        $offset = $posting->createDraft($offsetPayload, $ledger['admin'], $this->request());
+        $this->approve($offset, $ledger['admin'], $ledger['reviewer']);
+        $posting->postDraft($offset->uuid, $ledger['admin'], $this->request());
+
+        $periodPayload = $this->payload($ledger['debitAccount'], $ledger['creditAccount'], 'analytics-period-entry-001');
+        $periodPayload['effective_date'] = $periodDate;
+        $periodPayload['lines'][0]['debit'] = '25.00000000';
+        $periodPayload['lines'][1]['credit'] = '25.00000000';
+        $period = $posting->createDraft($periodPayload, $ledger['admin'], $this->request());
+        $this->approve($period, $ledger['admin'], $ledger['reviewer']);
+        $posting->postDraft($period->uuid, $ledger['admin'], $this->request());
+
+        $unpostedPayload = $this->payload($ledger['debitAccount'], $ledger['creditAccount'], 'analytics-unposted-entry-001');
+        $unpostedPayload['effective_date'] = $periodDate;
+        $unposted = $posting->createDraft($unpostedPayload, $ledger['admin'], $this->request());
+
+        $rows = app(CompanyFinancialAnalytics::class)->trialBalance(now()->startOfMonth()->addDays(5)->toDateString(), $periodDate, 'USD');
+        $cash = collect($rows)->firstWhere('account_id', $ledger['debitAccount']->id);
+
+        $this->assertNotNull($cash);
+        $normalize = fn ($value): string => rtrim(rtrim((string) $value, '0'), '.');
+        $this->assertSame('100.5', $normalize($cash['opening_debit']));
+        $this->assertSame('25', $normalize($cash['period_debit']));
+        $this->assertSame('125.5', $normalize($cash['closing_debit']));
+        $this->assertSame('draft', $unposted->fresh()->status);
+    }
+
+    public function test_balance_sheet_summary_uses_only_posted_asset_liability_and_equity_accounts(): void
+    {
+        $ledger = $this->setUpLedger();
+        $ledger['creditAccount']->update(['account_type' => 'equity']);
+        $posting = app(JournalPostingService::class);
+        $draft = $posting->createDraft($this->payload($ledger['debitAccount'], $ledger['creditAccount']), $ledger['admin'], $this->request());
+        $this->approve($draft, $ledger['admin'], $ledger['reviewer']);
+        $posting->postDraft($draft->uuid, $ledger['admin'], $this->request());
+
+        $summary = app(CompanyFinancialAnalytics::class)->balanceSheetSummary(now()->toDateString(), 'USD');
+
+        $asset = $summary->firstWhere('account_type', 'asset');
+        $equity = $summary->firstWhere('account_type', 'equity');
+        $this->assertNotNull($asset);
+        $this->assertNotNull($equity);
+        $normalize = fn ($value): string => rtrim(rtrim((string) $value, '0'), '.');
+        $this->assertSame('125.5', $normalize($asset->closing_debit));
+        $this->assertSame('125.5', $normalize($equity->closing_credit));
     }
 }

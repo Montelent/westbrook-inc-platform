@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Management\AuditLogController;
 use App\Http\Controllers\Management\FinanceControlController;
+use App\Http\Controllers\Management\FinanceReportController;
 use App\Http\Controllers\Management\StaffInvitationController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
@@ -19,6 +20,8 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/trading', fn () => Inertia::render('Portals/Trading'))->middleware('can:trading.access')->name('trading.home');
         Route::get('/compliance', fn () => Inertia::render('Portals/Compliance'))->middleware('can:compliance.access')->name('compliance.home');
         Route::get('/finance', [FinanceControlController::class, 'index'])->middleware('can:finance.access')->name('finance.home');
+        Route::get('/finance/reports', [FinanceReportController::class, 'index'])->middleware('can:finance.reports.read')->name('finance.reports');
+        Route::get('/finance/reports/trial-balance.csv', [FinanceReportController::class, 'export'])->middleware(['can:finance.reports.read', 'throttle:10,1'])->name('finance.reports.trial-balance.export');
         Route::get('/finance/treasury', [TreasuryController::class, 'index'])->middleware('can:treasury.access')->name('finance.treasury.index');
         Route::post('/finance/treasury/accounts', [TreasuryController::class, 'createBankAccount'])->middleware('can:treasury.accounts.manage')->name('finance.treasury.accounts.create');
         Route::post('/finance/treasury/accounts/{bankAccount}/statements', [TreasuryController::class, 'importStatement'])->middleware(['can:treasury.statements.import', 'throttle:10,1'])->name('finance.treasury.statements.import');
