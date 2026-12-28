@@ -149,7 +149,7 @@ CREATE TRIGGER westbrook_risk_limit_guard
 BEFORE INSERT OR UPDATE OR DELETE ON risk_limits
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_limit();
 
-CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation() RETURNS trigger AS $
+CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation() RETURNS trigger AS $risk_obs$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.source_type <> 'manual' OR NEW.status <> 'open' THEN
@@ -195,7 +195,7 @@ BEGIN
 
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$risk_obs$ LANGUAGE plpgsql;
 
 CREATE TRIGGER westbrook_risk_observation_guard
 BEFORE INSERT OR UPDATE OR DELETE ON risk_observations
