@@ -30,6 +30,7 @@ class RiskController extends Controller
                 ->limit(100)
                 ->get(),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
+            'currentUserId' => $user->id,
             'abilities' => [
                 'manageLimits' => $user->can('risk.limits.manage'),
                 'reviewLimits' => $user->can('risk.limits.review'),
