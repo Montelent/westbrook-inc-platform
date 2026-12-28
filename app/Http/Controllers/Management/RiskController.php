@@ -68,7 +68,6 @@ class RiskController extends Controller
         return back()->with('success', 'Risk control retired and retained for audit.');
     }
 
-
     public function reviewObservation(Request $request, string $observation, RiskControlService $service): RedirectResponse
     {
         $data = $request->validate([
