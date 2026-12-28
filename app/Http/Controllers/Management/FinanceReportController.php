@@ -33,7 +33,8 @@ class FinanceReportController extends Controller
             'accounts' => LedgerAccount::query()->orderBy('code')->get(['id', 'code', 'name', 'account_type']),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
             'trialBalance' => $analytics->trialBalance($from, $to, $currency),
-            'incomeExpense' => $analytics->incomeExpenseSummary($from, $to, $currency),\n            'balanceSheetSummary' => $analytics->balanceSheetSummary($to, $currency),
+            'incomeExpense' => $analytics->incomeExpenseSummary($from, $to, $currency),
+            'balanceSheetSummary' => $analytics->balanceSheetSummary($to, $currency),
             'accountActivity' => $accountId ? $analytics->accountActivity($accountId, $from, $to, $currency) : null,
             'reportBasis' => [
                 'source' => 'Posted journal lines only',
