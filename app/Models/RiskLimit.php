@@ -31,8 +31,8 @@ class RiskLimit extends Model
     protected static function booted(): void
     {
         static::updating(function (RiskLimit $limit): void {
-            if ($limit->getOriginal('status') === 'retired') {
-                throw new LogicException('Retired risk limits are immutable.');
+            if (in_array($limit->getOriginal('status'), ['rejected', 'retired'], true)) {
+                throw new LogicException('Rejected and retired risk limits are immutable.');
             }
 
             if ($limit->getOriginal('status') === 'approved' && $limit->status !== 'retired') {
@@ -41,8 +41,8 @@ class RiskLimit extends Model
         });
 
         static::deleting(function (RiskLimit $limit): void {
-            if (in_array($limit->status, ['approved', 'retired'], true)) {
-                throw new LogicException('Approved and retired risk limits cannot be deleted.');
+            if (in_array($limit->status, ['approved', 'rejected', 'retired'], true)) {
+                throw new LogicException('Approved, rejected and retired risk limits cannot be deleted.');
             }
         });
     }
