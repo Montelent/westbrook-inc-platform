@@ -8,7 +8,7 @@ Replace the placeholder Risk workspace with a controlled, auditable register for
 - Maker-checker workflow: a control's creator cannot approve it; only an independently authorised risk reviewer may approve or reject it.
 - Approved controls are immutable. Changes require a new control version; retiring a control is a separately audited action.
 - Risk observations/exceptions record the control, observed decimal value, unit/currency, observation timestamp, source type/reference, verification status and explanatory notes.
-- Explicit source/verification labels distinguish system-derived, externally verified, manually reported and estimated observations. Manual or estimated data must never be presented as independently verified.
+- New observations always start unverified, except estimates which retain an estimated label. Only system-derived or external observations with a source reference may receive a separate, append-only independent verification record from a different authorised reviewer. Manual and estimated data can never be presented as independently verified.
 - Risk dashboard summaries show approved controls, open observations, review status and provenance. No invented risk scores or aggregated values across incompatible units/currencies.
 - Fine-grained permissions, server-side authorization, audit events, validation, rate limits and database constraints.
 - Responsive Risk workspace, empty states and clear data-source / methodology labels.
@@ -30,6 +30,7 @@ Replace the placeholder Risk workspace with a controlled, auditable register for
 - Draft controls are not active and cannot generate a risk breach.
 - Only approved, currently effective controls can be used to classify an observation as an exception.
 - Rejected observations remain auditable; corrections are new records, not silent edits.
+- PostgreSQL guards enforce approved-control matching, exact threshold comparison, provenance consistency and append-only observation/verification records even for direct SQL writes.
 - Risk control approval is independent from creation. All review, approval, rejection and retirement actions are audited.
 - Access is restricted to the Risk role and explicitly authorised management reviewers.
 
