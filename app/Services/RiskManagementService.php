@@ -119,6 +119,7 @@ class RiskManagementService
         return DB::transaction(function () use ($uuid, $reason, $actor, $request): RiskLimit {
             $limit = RiskLimit::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($limit->status === 'approved', 409, 'Only approved risk limits can be retired.');
+            abort_if($limit->created_by === $actor->id, 403, 'The risk limit maker cannot retire their own approved limit.');
             $before = ['status' => $limit->status];
             $limit->forceFill(['status' => 'retired', 'retired_by' => $actor->id, 'retired_at' => now()])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.limit.retired', $reason, $before, [
