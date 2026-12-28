@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Management;
 
 use App\Models\Currency;
 use App\Models\LedgerAccount;
+use App\Models\LedgerPeriod;
 use App\Services\CompanyFinancialAnalytics;
 use App\Services\GovernanceAudit;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -33,6 +34,7 @@ class FinanceReportController extends Controller
         return Inertia::render('Portals/FinanceReports', [
             'filters' => [...$filters, 'from' => $from, 'to' => $to, 'currency' => $currency, 'account_id' => $accountId],
             'accounts' => LedgerAccount::query()->orderBy('code')->get(['id', 'code', 'name', 'account_type']),
+            'periods' => LedgerPeriod::query()->orderByDesc('starts_on')->limit(60)->get(['id', 'label', 'starts_on', 'ends_on', 'status']),
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
             'trialBalance' => $analytics->trialBalance($from, $to, $currency),
             'incomeExpense' => $analytics->incomeExpenseSummary($from, $to, $currency),
