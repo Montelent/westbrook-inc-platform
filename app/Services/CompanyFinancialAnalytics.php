@@ -29,7 +29,13 @@ class CompanyFinancialAnalytics
             ->when($to, fn ($q) => $q->whereDate('journal_entries.effective_date', '<=', $to))
             ->when($currency, fn ($q) => $q->where('journal_lines.currency_code', $currency))
             ->selectRaw(
-                "ledger_accounts.id as account_id, ledger_accounts.code, ledger_accounts.name, ledger_accounts.account_type, ledger_accounts.normal_balance, journal_lines.currency_code, {$openingDebit} as opening_debit, {$openingCredit} as opening_credit, {$periodDebit} as period_debit, {$periodCredit} as period_credit, CASE WHEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) > 0 THEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) ELSE 0 END as closing_debit, CASE WHEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) > 0 THEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) ELSE 0 END as closing_credit",
+                'ledger_accounts.id as account_id, ledger_accounts.code, ledger_accounts.name, ledger_accounts.account_type, ledger_accounts.normal_balance, journal_lines.currency_code, ' .
+                $openingDebit . ' as opening_debit, ' .
+                $openingCredit . ' as opening_credit, ' .
+                $periodDebit . ' as period_debit, ' .
+                $periodCredit . ' as period_credit, ' .
+                'CASE WHEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) > 0 THEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) ELSE 0 END as closing_debit, ' .
+                'CASE WHEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) > 0 THEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) ELSE 0 END as closing_credit',
                 $bindings
             )
             ->groupBy('ledger_accounts.id', 'ledger_accounts.code', 'ledger_accounts.name', 'ledger_accounts.account_type', 'ledger_accounts.normal_balance', 'journal_lines.currency_code')
@@ -108,7 +114,7 @@ class CompanyFinancialAnalytics
             ->whereIn('ledger_accounts.account_type', ['asset', 'liability', 'equity'])
             ->when($asOf, fn ($q) => $q->whereDate('journal_entries.effective_date', '<=', $asOf))
             ->when($currency, fn ($q) => $q->where('journal_lines.currency_code', $currency))
-            ->selectRaw("ledger_accounts.account_type, journal_lines.currency_code, CASE WHEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) > 0 THEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) ELSE 0 END as closing_debit, CASE WHEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) > 0 THEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) ELSE 0 END as closing_credit")
+            ->selectRaw('ledger_accounts.account_type, journal_lines.currency_code, CASE WHEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) > 0 THEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) ELSE 0 END as closing_debit, CASE WHEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) > 0 THEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) ELSE 0 END as closing_credit')
             ->groupBy('ledger_accounts.account_type', 'journal_lines.currency_code')
             ->orderBy('ledger_accounts.account_type')
             ->orderBy('journal_lines.currency_code')
