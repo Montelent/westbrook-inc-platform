@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 type UserSummary = { id: number; name: string; email?: string };
 type TraderProfile = {
@@ -34,6 +35,9 @@ const props = defineProps<{
 }>();
 
 const profileForm = useForm({ specialization: '', experience_summary: '', strategy_description: '' });
+const draftProfileForm = useForm({ specialization: props.profile?.specialization ?? '', experience_summary: props.profile?.experience_summary ?? '', strategy_description: props.profile?.strategy_description ?? '', note: '' });
+const editingMandateUuid = ref<string | null>(null);
+const editingAssignmentUuid = ref<string | null>(null);
 const revisionForm = useForm({ specialization: '', experience_summary: '', strategy_description: '', note: '' });
 const mandateForm = useForm({
     mandate_code: '', name: '', description: '', strategy_reference: '',
@@ -46,6 +50,7 @@ function reviseProfile() {
     if (!props.profile) return;
     revisionForm.post('/trading/profile/' + props.profile.uuid + '/revise');
 }
+function updateDraftProfile() { if (props.profile) draftProfileForm.put('/trading/profile/' + props.profile.uuid + '/draft'); }
 function submitProfile() {
     if (props.profile) router.post('/trading/profile/' + props.profile.uuid + '/submit', {});
 }
@@ -59,8 +64,28 @@ function suspendProfile(uuid: string) {
     if (!reason || reason.trim().length < 8) return;
     router.post('/trading/management/profiles/' + uuid + '/suspend', { reason });
 }
+function editMandate(item: Mandate) {
+    editingMandateUuid.value = item.uuid;
+    mandateForm.mandate_code = item.mandate_code;
+    mandateForm.name = item.name;
+    mandateForm.description = item.description;
+    mandateForm.strategy_reference = item.strategy_reference || '';
+    mandateForm.permitted_instruments = item.permitted_instruments.join(', ');
+    mandateForm.effective_from = item.effective_from.slice(0, 10);
+    mandateForm.effective_to = item.effective_to?.slice(0, 10) || '';
+}
 function createMandate() {
     const instruments = mandateForm.permitted_instruments.split(',').map((item) => item.trim()).filter(Boolean);
+    if (editingMandateUuid.value) {
+        const note = window.prompt('Enter the draft update note (minimum 8 characters):');
+        if (!note || note.trim().length < 8) return;
+        router.put('/trading/management/mandates/' + editingMandateUuid.value + '/draft', {
+            name: mandateForm.name, description: mandateForm.description,
+            strategy_reference: mandateForm.strategy_reference, permitted_instruments: instruments,
+            effective_from: mandateForm.effective_from, effective_to: mandateForm.effective_to, note,
+        }, { onSuccess: () => { mandateForm.reset(); editingMandateUuid.value = null; } });
+        return;
+    }
     router.post('/trading/management/mandates', {
         ...mandateForm.data(),
         mandate_code: mandateForm.mandate_code.toUpperCase(),
@@ -78,7 +103,22 @@ function retireMandate(uuid: string) {
     if (!reason || reason.trim().length < 8) return;
     router.post('/trading/management/mandates/' + uuid + '/retire', { reason });
 }
+function editAssignment(item: Assignment) {
+    editingAssignmentUuid.value = item.uuid;
+    assignmentForm.profile_uuid = item.profile?.uuid || '';
+    assignmentForm.mandate_uuid = item.mandate?.uuid || '';
+    assignmentForm.effective_from = item.effective_from.slice(0, 10);
+    assignmentForm.effective_to = item.effective_to?.slice(0, 10) || '';
+}
 function createAssignment() {
+    if (editingAssignmentUuid.value) {
+        const note = window.prompt('Enter the draft update note (minimum 8 characters):');
+        if (!note || note.trim().length < 8) return;
+        router.put('/trading/management/assignments/' + editingAssignmentUuid.value + '/draft', {
+            ...assignmentForm.data(), note,
+        }, { onSuccess: () => { assignmentForm.reset(); editingAssignmentUuid.value = null; } });
+        return;
+    }
     assignmentForm.post('/trading/management/assignments', { onSuccess: () => assignmentForm.reset() });
 }
 function submitAssignment(uuid: string) { router.post('/trading/management/assignments/' + uuid + '/submit', {}); }
@@ -138,7 +178,19 @@ function revokeAssignment(uuid: string) {
                         <div class="md:col-span-2 flex justify-end"><button class="rounded bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950">Save revised draft</button></div>
                     </form>
                 </div>
-                <div v-if="profile.status === 'draft' && permissions.submitProfile" class="mt-4 flex justify-end"><button @click="submitProfile" class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">Submit for management review</button></div>
+                <div v-if="profile.status === 'draft'" class="mt-5 border-t border-slate-800 pt-4">
+                    <h3 class="font-medium">Update draft profile</h3>
+                    <form class="mt-3 grid gap-3 md:grid-cols-2" @submit.prevent="updateDraftProfile">
+                        <label class="text-xs text-slate-400">Specialisation<input v-model="draftProfileForm.specialization" required maxlength="120" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                        <label class="text-xs text-slate-400">Experience summary<textarea v-model="draftProfileForm.experience_summary" required minlength="8" maxlength="1000" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                        <label class="text-xs text-slate-400 md:col-span-2">Strategy description<textarea v-model="draftProfileForm.strategy_description" required minlength="8" maxlength="1000" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                        <label class="text-xs text-slate-400 md:col-span-2">Update note<textarea v-model="draftProfileForm.note" required minlength="8" maxlength="500" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                        <div class="md:col-span-2 flex flex-wrap justify-end gap-2">
+                            <button v-if="permissions.submitProfile" type="button" @click="submitProfile" class="rounded border border-emerald-700 px-4 py-2 text-sm text-emerald-300">Submit for management review</button>
+                            <button class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">Save draft changes</button>
+                        </div>
+                    </form>
+                </div>
             </section>
 
             <section v-if="profile?.status === 'approved'" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -174,17 +226,17 @@ function revokeAssignment(uuid: string) {
                 </section>
 
                 <section v-if="permissions.mandateManage" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
-                    <h2 class="text-lg font-semibold">Create a trading mandate</h2>
+                    <h2 class="text-lg font-semibold">{{ editingMandateUuid ? 'Edit trading mandate draft' : 'Create a trading mandate' }}</h2>
                     <p class="mt-1 text-xs text-slate-400">Mandates define permitted instruments and effective dates. They do not allocate investor capital or authorise trade execution.</p>
                     <form class="mt-4 grid gap-3 md:grid-cols-2" @submit.prevent="createMandate">
-                        <label class="text-xs text-slate-400">Mandate code<input v-model="mandateForm.mandate_code" required maxlength="80" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                        <label v-if="!editingMandateUuid" class="text-xs text-slate-400">Mandate code<input v-model="mandateForm.mandate_code" required maxlength="80" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <label class="text-xs text-slate-400">Mandate name<input v-model="mandateForm.name" required maxlength="160" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <label class="text-xs text-slate-400 md:col-span-2">Description<textarea v-model="mandateForm.description" required minlength="8" maxlength="1000" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <label class="text-xs text-slate-400">Strategy reference<input v-model="mandateForm.strategy_reference" maxlength="160" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <label class="text-xs text-slate-400">Permitted instruments (comma-separated)<input v-model="mandateForm.permitted_instruments" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" placeholder="Equities, Bonds, FX" /></label>
                         <label class="text-xs text-slate-400">Effective from<input v-model="mandateForm.effective_from" type="date" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <label class="text-xs text-slate-400">Effective to<input v-model="mandateForm.effective_to" type="date" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
-                        <div class="md:col-span-2 flex justify-end"><button class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">Save mandate draft</button></div>
+                        <div class="md:col-span-2 flex justify-end gap-2"><button v-if="editingMandateUuid" type="button" @click="editingMandateUuid = null; mandateForm.reset()" class="rounded border border-slate-700 px-4 py-2 text-sm">Cancel edit</button><button class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">{{ editingMandateUuid ? 'Update mandate draft' : 'Save mandate draft' }}</button></div>
                     </form>
                 </section>
 
@@ -196,6 +248,7 @@ function revokeAssignment(uuid: string) {
                             <p class="mt-2 text-sm text-slate-300">{{ item.description }}</p>
                             <p class="mt-1 text-xs text-slate-500">Effective {{ item.effective_from }} to {{ item.effective_to || 'Open-ended' }} · Assignments: {{ item.assignments_count || 0 }}</p>
                             <div class="mt-3 flex flex-wrap gap-2">
+                                <button v-if="permissions.mandateManage && item.status === 'draft'" @click="editMandate(item)" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Edit draft</button>
                                 <button v-if="permissions.mandateManage && item.status === 'draft'" @click="submitMandate(item.uuid)" class="rounded border border-amber-700 px-3 py-1.5 text-xs text-amber-300">Submit for review</button>
                                 <button v-if="permissions.mandateReview && item.status === 'in_review'" @click="reviewMandate(item.uuid, 'approve')" class="rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Approve</button>
                                 <button v-if="permissions.mandateReview && item.status === 'in_review'" @click="reviewMandate(item.uuid, 'reject')" class="rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300">Reject</button>
@@ -207,13 +260,13 @@ function revokeAssignment(uuid: string) {
                 </section>
 
                 <section v-if="permissions.assignmentManage" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
-                    <h2 class="text-lg font-semibold">Assign a mandate to a trader</h2>
+                    <h2 class="text-lg font-semibold">{{ editingAssignmentUuid ? 'Edit assignment draft' : 'Assign a mandate to a trader' }}</h2>
                     <form class="mt-4 grid gap-3 md:grid-cols-2" @submit.prevent="createAssignment">
                         <label class="text-xs text-slate-400">Approved trader profile<select v-model="assignmentForm.profile_uuid" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="">Select trader</option><option v-for="item in managementProfiles.filter((p) => p.status === 'approved')" :key="item.uuid" :value="item.uuid">{{ item.trader_code }} · {{ item.user?.name }}</option></select></label>
                         <label class="text-xs text-slate-400">Approved mandate<select v-model="assignmentForm.mandate_uuid" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="">Select mandate</option><option v-for="item in mandates.filter((m) => m.status === 'approved')" :key="item.uuid" :value="item.uuid">{{ item.mandate_code }} · {{ item.name }}</option></select></label>
                         <label class="text-xs text-slate-400">Assignment starts<input v-model="assignmentForm.effective_from" type="date" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <label class="text-xs text-slate-400">Assignment ends (optional)<input v-model="assignmentForm.effective_to" type="date" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
-                        <div class="md:col-span-2 flex justify-end"><button class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">Save assignment draft</button></div>
+                        <div class="md:col-span-2 flex justify-end gap-2"><button v-if="editingAssignmentUuid" type="button" @click="editingAssignmentUuid = null; assignmentForm.reset()" class="rounded border border-slate-700 px-4 py-2 text-sm">Cancel edit</button><button class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">{{ editingAssignmentUuid ? 'Update assignment draft' : 'Save assignment draft' }}</button></div>
                     </form>
                 </section>
 
@@ -225,6 +278,7 @@ function revokeAssignment(uuid: string) {
                             <p class="mt-1 text-xs text-slate-500">Effective {{ item.effective_from }} to {{ item.effective_to || 'Open-ended' }} · Maker {{ item.creator?.name || '—' }} · Reviewer {{ item.reviewer?.name || '—' }}</p>
                             <p v-if="item.review_note" class="mt-1 text-xs text-slate-400">{{ item.review_note }}</p>
                             <div class="mt-3 flex flex-wrap gap-2">
+                                <button v-if="permissions.assignmentManage && item.status === 'draft'" @click="editAssignment(item)" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Edit draft</button>
                                 <button v-if="permissions.assignmentManage && item.status === 'draft'" @click="submitAssignment(item.uuid)" class="rounded border border-amber-700 px-3 py-1.5 text-xs text-amber-300">Submit for review</button>
                                 <button v-if="permissions.assignmentReview && item.status === 'in_review'" @click="reviewAssignment(item.uuid, 'approve')" class="rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Approve</button>
                                 <button v-if="permissions.assignmentReview && item.status === 'in_review'" @click="reviewAssignment(item.uuid, 'reject')" class="rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300">Reject</button>
