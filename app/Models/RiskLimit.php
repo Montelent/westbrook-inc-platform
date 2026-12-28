@@ -45,7 +45,7 @@ class RiskLimit extends Model
         });
     }
 
-    public function revisionOf()
+    public function creator()\n    {\n        return $this->belongsTo(User::class, 'created_by');\n    }\n\n    public function reviewer()\n    {\n        return $this->belongsTo(User::class, 'reviewed_by');\n    }\n\n    public function retirer()\n    {\n        return $this->belongsTo(User::class, 'retired_by');\n    }\n\n    public function revisionOf()
     {
         return $this->belongsTo(self::class, 'revision_of_id');
     }
