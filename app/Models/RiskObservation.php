@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 class RiskObservation extends Model
@@ -18,12 +19,12 @@ class RiskObservation extends Model
         return ['observed_value' => 'decimal:8', 'observed_at' => 'datetime', 'resolved_at' => 'datetime'];
     }
 
-    public function creator()
+    public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function resolver()
+    public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
     }
