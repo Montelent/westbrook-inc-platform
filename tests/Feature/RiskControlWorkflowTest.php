@@ -213,7 +213,6 @@ class RiskControlWorkflowTest extends TestCase
         $observation->save();
     }
 
-
     public function test_risk_observation_review_is_independent_and_append_only(): void
     {
         $actors = $this->actors();
