@@ -33,7 +33,8 @@ class TraderProfile extends Model
                 && strlen(trim((string) $profile->update_note)) >= 8
                 && $profile->uuid === $profile->getOriginal('uuid')
                 && $profile->trader_code === $profile->getOriginal('trader_code')
-                && $profile->user_id === $profile->getOriginal('user_id');
+                && $profile->user_id === $profile->getOriginal('user_id')
+                && count(array_diff($dirty, ['status', 'specialization', 'experience_summary', 'strategy_description', 'updated_by', 'update_note', 'updated_at'])) === 0;
             $review = $original === 'in_review' && in_array($profile->status, ['approved', 'rejected'], true)
                 && $profile->reviewed_by !== null && $profile->reviewed_by !== $profile->user_id
                 && $profile->reviewed_at !== null && strlen(trim((string) $profile->review_note)) >= 8
