@@ -47,4 +47,46 @@ class FinanceReportController extends Controller
             ],
         ]);
     }
+
+    public function export(Request $request, CompanyFinancialAnalytics $analytics, GovernanceAudit $audit): StreamedResponse
+    {
+        abort_unless($request->user()->can('finance.reports.read'), 403);
+
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'currency' => ['nullable', 'string', 'size:3', 'exists:currencies,code'],
+        ]);
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
+        $currency = $filters['currency'] ?? null;
+        $audit->record($request, $request->user()->id, null, 'finance.report.trial_balance.exported', 'Trial balance CSV exported.', null, [
+            'from' => $from, 'to' => $to, 'currency' => $currency, 'source' => 'posted_journal_lines',
+        ]);
+        $rows = $analytics->trialBalance($from, $to, $currency);
+
+        return response()->streamDownload(function () use ($rows, $from, $to): void {
+            $stream = fopen('php://output', 'w');
+            fputcsv($stream, ['WESTBROOK INC. - Management Information / Trial Balance']);
+            fputcsv($stream, ['Source', 'Posted journal lines only']);
+            fputcsv($stream, ['Effective date from', $from ?? 'All available']);
+            fputcsv($stream, ['Effective date to', $to ?? 'Current']);
+            fputcsv($stream, ['Account code', 'Account name', 'Account type', 'Currency', 'Opening debit', 'Opening credit', 'Period debit', 'Period credit', 'Closing debit', 'Closing credit']);
+            $safeText = fn ($value): string => preg_match('/^[=+@-]/', (string) $value) ? "'".$value : (string) $value;
+            foreach ($rows as $row) {
+                fputcsv($stream, [
+                    $safeText($row['code']), $safeText($row['name']), $safeText($row['account_type']), $safeText($row['currency_code']),
+                    $row['opening_debit'], $row['opening_credit'], $row['period_debit'], $row['period_credit'],
+                    $row['closing_debit'], $row['closing_credit'],
+                ]);
+            }
+            fputcsv($stream, ['Not audited financial statements; no currency conversion applied.']);
+            fclose($stream);
+        }, 'westbrook-trial-balance.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }
