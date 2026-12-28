@@ -257,5 +257,4 @@ class LedgerPostingTest extends TestCase
         $this->assertSame('150.5', $normalize($cash['closing_debit']));
         $this->assertSame('draft', $unposted->fresh()->status);
     }
-
 }
