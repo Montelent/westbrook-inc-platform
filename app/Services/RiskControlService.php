@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Currency;
 use App\Models\RiskControl;
 use App\Models\RiskObservation;
+use App\Models\RiskObservationVerification;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -171,19 +172,17 @@ class RiskControlService
             'scope_type' => ['required', 'in:platform,trader,portfolio'],
             'scope_reference' => ['nullable', 'string', 'max:120', 'required_unless:scope_type,platform'],
             'source_type' => ['required', 'in:system,external,manual,estimated'],
-            'verification_status' => ['required', 'in:verified,unverified,estimated'],
-            'source_reference' => ['nullable', 'string', 'max:160', 'required_if:verification_status,verified'],
+            'verification_status' => ['required', 'in:unverified,estimated'],
+            'source_reference' => ['nullable', 'string', 'max:160'],
             'observed_at' => ['required', 'date'],
             'notes' => ['required', 'string', 'min:8', 'max:1000'],
         ])->validate();
 
-        abort_unless(
-            ! ($data['source_type'] === 'manual' && $data['verification_status'] === 'verified')
-            && ! ($data['source_type'] === 'estimated' && $data['verification_status'] !== 'estimated')
-            && ! ($data['source_type'] !== 'estimated' && $data['verification_status'] === 'estimated'),
-            422,
-            'Manual observations cannot be marked independently verified, and estimated observations must retain estimated status.'
-        );
+        $validProvenance = match ($data['source_type']) {
+            'manual', 'system', 'external' => $data['verification_status'] === 'unverified',
+            'estimated' => $data['verification_status'] === 'estimated',
+        };
+        abort_unless($validProvenance, 422, 'New observations must start unverified, except estimates which must retain estimated status. Independent verification is a separate review action.');
 
         abort_unless($data['scope_type'] !== 'platform' || empty($data['scope_reference']), 422, 'Platform-wide observations cannot have a scope reference.');
         $data['currency_code'] = isset($data['currency_code']) ? strtoupper($data['currency_code']) : null;
@@ -234,6 +233,35 @@ class RiskControlService
             ]);
 
             return $observation;
+        });
+    }
+
+
+    public function verifyObservation(string $uuid, string $note, User $actor, Request $request): RiskObservationVerification
+    {
+        $this->authorize($actor, 'risk.observations.verify');
+
+        return DB::transaction(function () use ($uuid, $note, $actor, $request): RiskObservationVerification {
+            $observation = RiskObservation::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless(in_array($observation->source_type, ['system', 'external'], true), 422, 'Only system-derived or external observations may be independently verified.');
+            abort_unless($observation->verification_status === 'unverified', 409, 'Only unverified observations may be verified.');
+            abort_unless($observation->recorded_by !== $actor->id, 403, 'The observation recorder cannot independently verify their own observation.');
+            abort_unless($observation->verification()->exists() === false, 409, 'This observation already has a verification record.');
+
+            $verification = RiskObservationVerification::create([
+                'risk_observation_id' => $observation->id,
+                'verified_by' => $actor->id,
+                'verification_note' => $note,
+                'verified_at' => now(),
+                'created_at' => now(),
+            ]);
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.observation.verified', 'Independent risk observation verification recorded.', null, [
+                'observation_uuid' => $observation->uuid,
+                'source_type' => $observation->source_type,
+                'verification_note' => $note,
+            ]);
+
+            return $verification;
         });
     }
 
