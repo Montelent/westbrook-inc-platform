@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Management;
+namespace App\Http\Controllers\Management;
 
-use App\\Models\\Currency;
-use App\\Models\\LedgerAccount;
-use App\\Services\\CompanyFinancialAnalytics;
-use App\\Services\\GovernanceAudit;
-use Symfony\\Component\\HttpFoundation\\StreamedResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Routing\\Controller;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Models\Currency;
+use App\Models\LedgerAccount;
+use App\Services\CompanyFinancialAnalytics;
+use App\Services\GovernanceAudit;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class FinanceReportController extends Controller
 {
