@@ -134,18 +134,19 @@ class RiskControlWorkflowTest extends TestCase
         $actors = $this->actors();
         $control = $this->approvedControl($actors);
 
-        $this->expectException(HttpException::class);
-        app(RiskControlService::class)->recordObservation([
+        $observation = app(RiskControlService::class)->recordObservation([
             'control_uuid' => $control->uuid,
             'observed_value' => '11.00000000',
             'measurement_unit' => 'percent',
             'scope_type' => 'platform',
             'source_type' => 'manual',
-            'verification_status' => 'verified',
-            'source_reference' => 'MANUAL-UNVERIFIED-001',
+            'verification_status' => 'unverified',
             'observed_at' => now()->toIso8601String(),
             'notes' => 'Manually reported observation cannot be verified.',
         ], $actors['maker'], $this->request());
+
+        $this->expectException(HttpException::class);
+        app(RiskControlService::class)->verifyObservation($observation->uuid, 'Manual source cannot be independently verified.', $actors['reviewer'], $this->request());
     }
 
     public function test_approved_control_is_immutable_and_new_version_must_supersede_it(): void
@@ -171,6 +172,31 @@ class RiskControlWorkflowTest extends TestCase
         $this->assertSame('draft', $version->status);
     }
 
+
+    public function test_external_observation_is_verified_only_by_a_different_authorised_reviewer(): void
+    {
+        $actors = $this->actors();
+        $control = $this->approvedControl($actors);
+        $service = app(RiskControlService::class);
+        $observation = $service->recordObservation([
+            'control_uuid' => $control->uuid,
+            'observed_value' => '9.00000000',
+            'measurement_unit' => 'percent',
+            'scope_type' => 'platform',
+            'source_type' => 'external',
+            'verification_status' => 'unverified',
+            'source_reference' => 'BROKER-STATEMENT-2026-001',
+            'observed_at' => now()->toIso8601String(),
+            'notes' => 'External observation awaiting independent verification.',
+        ], $actors['maker'], $this->request());
+
+        $verification = $service->verifyObservation($observation->uuid, 'Compared with the original external source statement.', $actors['reviewer'], $this->request());
+
+        $this->assertSame($observation->id, $verification->risk_observation_id);
+        $this->assertSame($actors['reviewer']->id, $verification->verified_by);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.observation.verified']);
+    }
+
     public function test_risk_observations_are_append_only_at_model_level(): void
     {
         $actors = $this->actors();
@@ -178,8 +204,8 @@ class RiskControlWorkflowTest extends TestCase
         $observation = app(RiskControlService::class)->recordObservation([
             'control_uuid' => $control->uuid, 'observed_value' => '9.00000000',
             'measurement_unit' => 'percent', 'scope_type' => 'platform',
-            'source_type' => 'external', 'verification_status' => 'verified',
-            'source_reference' => 'EXTERNAL-VERIFIED-001',
+            'source_type' => 'external', 'verification_status' => 'unverified',
+            'source_reference' => 'EXTERNAL-UNVERIFIED-001',
             'observed_at' => now()->toIso8601String(),
             'notes' => 'External verified observation from a controlled source.',
         ], $actors['maker'], $this->request());
@@ -207,7 +233,8 @@ class RiskControlWorkflowTest extends TestCase
         $observation = app(RiskControlService::class)->recordObservation([
             'control_uuid' => $control->uuid, 'observed_value' => '9.00000000',
             'measurement_unit' => 'percent', 'scope_type' => 'platform',
-            'source_type' => 'external', 'verification_status' => 'verified',
+            'source_type' => 'external', 'verification_status' => 'unverified',
+            'source_reference' => 'EXTERNAL-UNVERIFIED-002',
             'observed_at' => now()->toIso8601String(),
             'notes' => 'External verified observation from a controlled source.',
         ], $actors['maker'], $this->request());
