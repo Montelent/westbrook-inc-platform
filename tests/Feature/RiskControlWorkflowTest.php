@@ -1,0 +1,218 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\RiskControl;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\RiskControlService;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use LogicException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
+
+class RiskControlWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function actors(): array
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $maker = $this->user('risk-maker@example.test');
+        $reviewer = $this->user('risk-reviewer@example.test');
+        $maker->roles()->attach(Role::where('slug', 'risk-officer')->firstOrFail());
+        $reviewer->roles()->attach(Role::where('slug', 'management')->firstOrFail());
+
+        return compact('maker', 'reviewer');
+    }
+
+    private function user(string $email): User
+    {
+        return User::create([
+            'name' => 'Risk Test User',
+            'email' => $email,
+            'password' => Hash::make('StrongPassword!234'),
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+    }
+
+    private function request(): Request
+    {
+        return Request::create('/risk', 'POST', [], [], [], ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'PHPUnit']);
+    }
+
+    private function payload(string $key = 'risk-control-key-000001'): array
+    {
+        return [
+            'control_key' => 'platform.loss.threshold',
+            'name' => 'Platform loss threshold',
+            'description' => 'Management-approved platform loss threshold.',
+            'metric_key' => 'platform.loss',
+            'measurement_unit' => 'percent',
+            'comparator' => '>',
+            'threshold' => '10.00000000',
+            'currency_code' => null,
+            'scope_type' => 'platform',
+            'scope_reference' => null,
+            'effective_from' => now()->subDay()->toDateString(),
+            'effective_to' => null,
+            'supersedes_uuid' => null,
+            'idempotency_key' => $key,
+        ];
+    }
+
+    private function approvedControl(array $actors): RiskControl
+    {
+        $service = app(RiskControlService::class);
+        $control = $service->createControl($this->payload(), $actors['maker'], $this->request());
+        $service->submitControl($control->uuid, $actors['maker'], $this->request());
+
+        return $service->reviewControl($control->uuid, 'approve', 'Independent risk policy approval.', $actors['reviewer'], $this->request());
+    }
+
+    public function test_control_requires_independent_approval_before_observations_are_accepted(): void
+    {
+        $actors = $this->actors();
+        $service = app(RiskControlService::class);
+        $control = $service->createControl($this->payload(), $actors['maker'], $this->request());
+
+        $this->assertSame('draft', $control->status);
+        $this->expectException(HttpException::class);
+        $service->recordObservation([
+            'control_uuid' => $control->uuid, 'observed_value' => '11.00000000',
+            'measurement_unit' => 'percent', 'scope_type' => 'platform', 'source_type' => 'manual',
+            'verification_status' => 'unverified', 'observed_at' => now()->toIso8601String(),
+            'notes' => 'Manual observation awaiting control approval.',
+        ], $actors['maker'], $this->request());
+    }
+
+    public function test_maker_cannot_approve_their_own_risk_control(): void
+    {
+        $actors = $this->actors();
+        $service = app(RiskControlService::class);
+        $control = $service->createControl($this->payload(), $actors['maker'], $this->request());
+        $service->submitControl($control->uuid, $actors['maker'], $this->request());
+
+        $this->expectException(HttpException::class);
+        $service->reviewControl($control->uuid, 'approve', 'Self approval is prohibited.', $actors['maker'], $this->request());
+    }
+
+    public function test_observation_uses_exact_decimal_comparison_and_preserves_provenance(): void
+    {
+        $actors = $this->actors();
+        $control = $this->approvedControl($actors);
+        $observation = app(RiskControlService::class)->recordObservation([
+            'control_uuid' => $control->uuid,
+            'observed_value' => '10.00000001',
+            'measurement_unit' => 'percent',
+            'currency_code' => null,
+            'scope_type' => 'platform',
+            'scope_reference' => null,
+            'source_type' => 'manual',
+            'verification_status' => 'unverified',
+            'source_reference' => 'MANUAL-RISK-LOG-001',
+            'observed_at' => now()->toIso8601String(),
+            'notes' => 'Manually reported loss observation from approved source record.',
+        ], $actors['maker'], $this->request());
+
+        $this->assertTrue($observation->is_exception);
+        $this->assertSame('manual', $observation->source_type);
+        $this->assertSame('unverified', $observation->verification_status);
+        $this->assertSame('10.00000001', $observation->observed_value);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.observation.recorded']);
+    }
+
+    public function test_manually_reported_observation_cannot_be_marked_independently_verified(): void
+    {
+        $actors = $this->actors();
+        $control = $this->approvedControl($actors);
+
+        $this->expectException(HttpException::class);
+        app(RiskControlService::class)->recordObservation([
+            'control_uuid' => $control->uuid,
+            'observed_value' => '11.00000000',
+            'measurement_unit' => 'percent',
+            'scope_type' => 'platform',
+            'source_type' => 'manual',
+            'verification_status' => 'verified',
+            'observed_at' => now()->toIso8601String(),
+            'notes' => 'Manually reported observation cannot be verified.',
+        ], $actors['maker'], $this->request());
+    }
+
+    public function test_approved_control_is_immutable_and_new_version_must_supersede_it(): void
+    {
+        $actors = $this->actors();
+        $control = $this->approvedControl($actors);
+        $control->name = 'Tampered control name';
+
+        try {
+            $control->save();
+            $this->fail('Approved controls must be immutable.');
+        } catch (LogicException) {
+            $this->assertSame('Platform loss threshold', $control->fresh()->name);
+        }
+
+        $payload = $this->payload('risk-control-key-000002');
+        $payload['supersedes_uuid'] = $control->uuid;
+        $payload['threshold'] = '12.00000000';
+        $version = app(RiskControlService::class)->createControl($payload, $actors['maker'], $this->request());
+        $this->assertSame(2, $version->version);
+        $this->assertSame($control->id, $version->supersedes_id);
+        $this->assertSame('draft', $version->status);
+    }
+
+    public function test_risk_observations_are_append_only_at_model_level(): void
+    {
+        $actors = $this->actors();
+        $control = $this->approvedControl($actors);
+        $observation = app(RiskControlService::class)->recordObservation([
+            'control_uuid' => $control->uuid, 'observed_value' => '9.00000000',
+            'measurement_unit' => 'percent', 'scope_type' => 'platform',
+            'source_type' => 'external', 'verification_status' => 'verified',
+            'observed_at' => now()->toIso8601String(),
+            'notes' => 'External verified observation from a controlled source.',
+        ], $actors['maker'], $this->request());
+        $observation->notes = 'Tampered observation';
+
+        $this->expectException(LogicException::class);
+        $observation->save();
+    }
+
+    public function test_postgres_rejects_direct_risk_control_and_observation_mutations(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL-only risk database guards.');
+        }
+
+        $actors = $this->actors();
+        $control = $this->approvedControl($actors);
+        try {
+            DB::table('risk_controls')->where('id', $control->id)->update(['name' => 'Direct SQL tampering']);
+            $this->fail('PostgreSQL must reject direct approved control mutation.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('risk_controls', ['id' => $control->id, 'name' => 'Platform loss threshold']);
+        }
+
+        $observation = app(RiskControlService::class)->recordObservation([
+            'control_uuid' => $control->uuid, 'observed_value' => '9.00000000',
+            'measurement_unit' => 'percent', 'scope_type' => 'platform',
+            'source_type' => 'external', 'verification_status' => 'verified',
+            'observed_at' => now()->toIso8601String(),
+            'notes' => 'External verified observation from a controlled source.',
+        ], $actors['maker'], $this->request());
+        try {
+            DB::table('risk_observations')->where('id', $observation->id)->update(['notes' => 'Direct SQL tampering']);
+            $this->fail('PostgreSQL must reject direct observation mutation.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('risk_observations', ['id' => $observation->id, 'notes' => 'External verified observation from a controlled source.']);
+        }
+    }
+}
