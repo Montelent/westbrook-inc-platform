@@ -87,6 +87,17 @@ ALTER TABLE risk_controls
     ADD CONSTRAINT westbrook_risk_control_dates CHECK (effective_to IS NULL OR effective_to >= effective_from),
     ADD CONSTRAINT westbrook_risk_control_status CHECK (status IN ('draft', 'in_review', 'approved', 'rejected', 'retired'));
 
+ALTER TABLE risk_observations
+    ADD CONSTRAINT westbrook_risk_observation_source CHECK (source_type IN ('system', 'external', 'manual', 'estimated')),
+    ADD CONSTRAINT westbrook_risk_observation_verification CHECK (
+        (source_type IN ('system', 'external', 'manual') AND verification_status = 'unverified')
+        OR (source_type = 'estimated' AND verification_status = 'estimated')
+    ),
+    ADD CONSTRAINT westbrook_risk_observation_scope CHECK (
+        (scope_type = 'platform' AND scope_reference IS NULL)
+        OR (scope_type IN ('trader', 'portfolio') AND scope_reference IS NOT NULL)
+    );
+
 CREATE OR REPLACE FUNCTION westbrook_guard_risk_control() RETURNS trigger AS $fn$
 DECLARE parent_control risk_controls%ROWTYPE;
 BEGIN
@@ -139,13 +150,38 @@ BEFORE INSERT OR UPDATE OR DELETE ON risk_controls
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_control();
 
 CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation() RETURNS trigger AS $fn$
+DECLARE control_row risk_controls%ROWTYPE;
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        SELECT * INTO control_row FROM risk_controls WHERE id = NEW.risk_control_id;
+        IF control_row.id IS NULL OR control_row.status <> 'approved'
+            OR NEW.observed_at > now()
+            OR NEW.observed_at::date < control_row.effective_from
+            OR (control_row.effective_to IS NOT NULL AND NEW.observed_at::date > control_row.effective_to)
+            OR NEW.measurement_unit <> control_row.measurement_unit
+            OR NEW.currency_code IS DISTINCT FROM control_row.currency_code
+            OR NEW.scope_type <> control_row.scope_type
+            OR NEW.scope_reference IS DISTINCT FROM control_row.scope_reference
+            OR length(trim(COALESCE(NEW.notes, ''))) < 8 THEN
+            RAISE EXCEPTION 'Risk observation does not match an approved, effective control or has invalid provenance';
+        END IF;
+
+        NEW.is_exception := CASE control_row.comparator
+            WHEN '>' THEN NEW.observed_value > control_row.threshold
+            WHEN '>=' THEN NEW.observed_value >= control_row.threshold
+            WHEN '<' THEN NEW.observed_value < control_row.threshold
+            WHEN '<=' THEN NEW.observed_value <= control_row.threshold
+            ELSE FALSE
+        END;
+        RETURN NEW;
+    END IF;
+
     RAISE EXCEPTION 'Risk observations are append-only and cannot be changed or deleted';
 END;
 $fn$ LANGUAGE plpgsql;
 
 CREATE TRIGGER westbrook_risk_observation_guard
-BEFORE UPDATE OR DELETE ON risk_observations
+BEFORE INSERT OR UPDATE OR DELETE ON risk_observations
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_observation();
 
 CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation_verification() RETURNS trigger AS $fn$
@@ -157,6 +193,7 @@ BEGIN
     END IF;
     SELECT source_type, recorded_by INTO source_kind, recorder FROM risk_observations WHERE id = NEW.risk_observation_id;
     IF source_kind NOT IN ('system', 'external') OR recorder = NEW.verified_by
+        OR NOT EXISTS (SELECT 1 FROM risk_observations WHERE id = NEW.risk_observation_id AND source_reference IS NOT NULL AND length(trim(source_reference)) > 0)
         OR length(trim(COALESCE(NEW.verification_note, ''))) < 8 THEN
         RAISE EXCEPTION 'Only an independent reviewer may verify a system or external observation with a reason';
     END IF;
