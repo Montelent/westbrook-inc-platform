@@ -213,6 +213,43 @@ class RiskControlWorkflowTest extends TestCase
         $observation->save();
     }
 
+
+    public function test_risk_observation_review_is_independent_and_append_only(): void
+    {
+        $actors = $this->actors();
+        $control = $this->approvedControl($actors);
+        $service = app(RiskControlService::class);
+        $observation = $service->recordObservation([
+            'control_uuid' => $control->uuid,
+            'observed_value' => '11.00000000',
+            'measurement_unit' => 'percent',
+            'scope_type' => 'platform',
+            'source_type' => 'manual',
+            'verification_status' => 'unverified',
+            'observed_at' => now()->toIso8601String(),
+            'notes' => 'Manual observation awaiting independent risk review.',
+        ], $actors['maker'], $this->request());
+
+        try {
+            $service->reviewObservation($observation->uuid, 'under_review', 'Self review is prohibited.', $actors['maker'], $this->request());
+            $this->fail('The observation maker cannot review their own observation.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $review = $service->reviewObservation($observation->uuid, 'under_review', 'Independent review has started.', $actors['reviewer'], $this->request());
+        $this->assertSame('under_review', $review->status);
+
+        $resolved = $service->reviewObservation($observation->uuid, 'resolve', 'Review completed with no further action.', $actors['reviewer'], $this->request());
+        $this->assertSame('resolved', $resolved->status);
+        $this->assertCount(2, $observation->fresh()->reviews);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.observation.resolved']);
+
+        $this->expectException(LogicException::class);
+        $resolved->note = 'Tampered review note';
+        $resolved->save();
+    }
+
     public function test_postgres_rejects_direct_risk_control_and_observation_mutations(): void
     {
         if (DB::getDriverName() !== 'pgsql') {
