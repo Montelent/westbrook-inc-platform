@@ -29,6 +29,7 @@ return new class extends Migration
             $table->string('status', 16)->default('draft');
             $table->foreignId('supersedes_id')->nullable()->constrained('risk_controls')->restrictOnDelete();
             $table->string('idempotency_key', 100)->unique();
+            $table->char('payload_hash', 64);
             $table->foreignId('created_by')->constrained('users')->restrictOnDelete();
             $table->timestampTz('submitted_at')->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->restrictOnDelete();
