@@ -43,6 +43,8 @@ return new class extends Migration
             $table->date('effective_to')->nullable();
             $table->string('status', 16)->default('draft');
             $table->foreignId('created_by')->constrained('users')->restrictOnDelete();
+            $table->foreignId('updated_by')->nullable()->constrained('users')->restrictOnDelete();
+            $table->string('update_note', 500)->nullable();
             $table->timestampTz('submitted_at')->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestampTz('reviewed_at')->nullable();
@@ -63,6 +65,8 @@ return new class extends Migration
             $table->date('effective_to')->nullable();
             $table->string('status', 16)->default('draft');
             $table->foreignId('created_by')->constrained('users')->restrictOnDelete();
+            $table->foreignId('updated_by')->nullable()->constrained('users')->restrictOnDelete();
+            $table->string('update_note', 500)->nullable();
             $table->timestampTz('submitted_at')->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestampTz('reviewed_at')->nullable();
@@ -95,6 +99,18 @@ BEGIN
     END IF;
     IF TG_OP = 'INSERT' THEN
         IF NEW.status <> 'draft' THEN RAISE EXCEPTION 'Trader profiles must begin as drafts'; END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'draft' AND NEW.status = 'draft'
+        AND NEW.updated_by = OLD.user_id AND length(trim(COALESCE(NEW.update_note, ''))) >= 8
+        AND NEW.uuid = OLD.uuid AND NEW.trader_code = OLD.trader_code AND NEW.user_id = OLD.user_id
+        AND (to_jsonb(NEW) - ARRAY['specialization', 'experience_summary', 'strategy_description', 'updated_by', 'update_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['specialization', 'experience_summary', 'strategy_description', 'updated_by', 'update_note', 'updated_at']) THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'draft' AND NEW.status = 'draft'
+        AND NEW.updated_by = OLD.created_by AND length(trim(COALESCE(NEW.update_note, ''))) >= 8
+        AND NEW.uuid = OLD.uuid AND NEW.mandate_code = OLD.mandate_code AND NEW.created_by = OLD.created_by
+        AND (to_jsonb(NEW) - ARRAY['name', 'description', 'strategy_reference', 'permitted_instruments', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['name', 'description', 'strategy_reference', 'permitted_instruments', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) THEN
         RETURN NEW;
     END IF;
     IF OLD.status = 'draft' AND NEW.status = 'in_review'
@@ -167,6 +183,12 @@ BEGIN
     IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'Trader mandate assignments cannot be deleted'; END IF;
     IF TG_OP = 'INSERT' THEN
         IF NEW.status <> 'draft' THEN RAISE EXCEPTION 'Trader assignments must begin as drafts'; END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'draft' AND NEW.status = 'draft'
+        AND NEW.updated_by = OLD.created_by AND length(trim(COALESCE(NEW.update_note, ''))) >= 8
+        AND NEW.uuid = OLD.uuid AND NEW.created_by = OLD.created_by
+        AND (to_jsonb(NEW) - ARRAY['trader_profile_id', 'trading_mandate_id', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['trader_profile_id', 'trading_mandate_id', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) THEN
         RETURN NEW;
     END IF;
     IF OLD.status = 'draft' AND NEW.status = 'in_review' AND NEW.submitted_at IS NOT NULL
