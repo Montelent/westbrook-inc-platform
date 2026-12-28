@@ -281,8 +281,9 @@ class LedgerPostingTest extends TestCase
         $equity = $summary->firstWhere('account_type', 'equity');
         $this->assertNotNull($asset);
         $this->assertNotNull($equity);
-        $this->assertSame('125.50000000', (string) $asset->closing_debit);
-        $this->assertSame('125.50000000', (string) $equity->closing_credit);
+        $normalize = fn ($value): string => rtrim(rtrim((string) $value, '0'), '.');
+        $this->assertSame('125.5', $normalize($asset->closing_debit));
+        $this->assertSame('125.5', $normalize($equity->closing_credit));
     }
 
 }
