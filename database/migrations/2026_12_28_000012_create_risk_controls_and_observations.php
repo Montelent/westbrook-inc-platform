@@ -93,7 +93,7 @@ BEGIN
             IF parent_control.id IS NULL OR parent_control.control_key <> NEW.control_key
                 OR NEW.version <> parent_control.version + 1
                 OR parent_control.status NOT IN ('retired', 'rejected') THEN
-                RAISE EXCEPTION 'A new risk control version must supersede the latest approved, retired or rejected version';
+                RAISE EXCEPTION 'A new risk control version must supersede the latest retired or rejected version';
             END IF;
         ELSIF NEW.version <> 1 THEN
             RAISE EXCEPTION 'The first risk control version must be version 1';
@@ -115,7 +115,7 @@ BEGIN
     END IF;
 
     IF OLD.status = 'approved' AND NEW.status = 'retired'
-        AND NEW.retired_by IS NOT NULL AND NEW.retired_at IS NOT NULL
+        AND NEW.retired_by IS NOT NULL AND NEW.retired_by <> OLD.created_by AND NEW.retired_at IS NOT NULL
         AND length(trim(COALESCE(NEW.retirement_reason, ''))) >= 8
         AND (to_jsonb(NEW) - ARRAY['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at']) THEN
         RETURN NEW;
