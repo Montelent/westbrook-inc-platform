@@ -309,5 +309,12 @@ class RiskControlWorkflowTest extends TestCase
         } catch (QueryException) {
             $this->assertDatabaseHas('risk_observations', ['id' => $observation->id, 'notes' => 'External verified observation from a controlled source.']);
         }
+        $review = app(RiskControlService::class)->reviewObservation($observation->uuid, 'under_review', 'Independent review event recorded.', $actors['reviewer'], $this->request());
+        try {
+            DB::transaction(fn () => DB::table('risk_observation_reviews')->where('id', $review->id)->update(['note' => 'Tampered review']));
+            $this->fail('PostgreSQL must reject direct risk review event mutation.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('risk_observation_reviews', ['id' => $review->id, 'note' => 'Independent review event recorded.']);
+        }
     }
 }
