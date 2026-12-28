@@ -104,7 +104,8 @@ BEGIN
     END IF;
     IF OLD.status = 'rejected' AND NEW.status = 'draft'
         AND NEW.updated_by = OLD.user_id AND length(trim(COALESCE(NEW.update_note, ''))) >= 8
-        AND NEW.uuid = OLD.uuid AND NEW.trader_code = OLD.trader_code AND NEW.user_id = OLD.user_id THEN
+        AND NEW.uuid = OLD.uuid AND NEW.trader_code = OLD.trader_code AND NEW.user_id = OLD.user_id
+        AND (to_jsonb(NEW) - ARRAY['status', 'specialization', 'experience_summary', 'strategy_description', 'updated_by', 'update_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'specialization', 'experience_summary', 'strategy_description', 'updated_by', 'update_note', 'updated_at']) THEN
         RETURN NEW;
     END IF;
     IF OLD.status = 'in_review' AND NEW.status IN ('approved', 'rejected')
@@ -147,6 +148,7 @@ BEGIN
     IF OLD.status = 'approved' AND NEW.status = 'retired'
         AND NEW.retired_by IS NOT NULL AND NEW.retired_by <> OLD.created_by
         AND NEW.retired_at IS NOT NULL AND length(trim(COALESCE(NEW.retirement_reason, ''))) >= 8
+        AND NOT EXISTS (SELECT 1 FROM trader_mandate_assignments WHERE trading_mandate_id = OLD.id AND status = 'active')
         AND (to_jsonb(NEW) - ARRAY['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at']) THEN
         RETURN NEW;
     END IF;
