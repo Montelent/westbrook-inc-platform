@@ -151,7 +151,7 @@ function selectControl() {
                         <p class="mt-2 text-sm text-slate-400">{{ item.notes }}</p>
                         <p class="mt-1 text-xs text-slate-500">Recorded by {{ item.recorder?.name || '—' }} · Ref: {{ item.source_reference || 'Not supplied' }}</p>
                         <p v-if="item.verification" class="mt-1 text-xs text-emerald-300">Verified by {{ item.verification.verifier?.name || 'authorised reviewer' }} · {{ item.verification.verified_at }} · {{ item.verification.verification_note }}</p>
-                        <button v-if="permissions.verifyObservation && !item.verification && ['system', 'external'].includes(item.source_type)" @click="verifyObservation(item.uuid)" class="mt-3 rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Verify independently</button>
+                        <button v-if="permissions.verifyObservation && !item.verification && item.source_reference && ['system', 'external'].includes(item.source_type)" @click="verifyObservation(item.uuid)" class="mt-3 rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Verify independently</button>
                     </article>
                     <p v-if="!observations.data.length" class="py-8 text-center text-sm text-slate-500">No observations recorded.</p>
                 </div>
