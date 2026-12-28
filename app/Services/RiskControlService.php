@@ -6,6 +6,7 @@ use App\Models\Currency;
 use App\Models\RiskControl;
 use App\Models\RiskObservation;
 use App\Models\RiskObservationVerification;
+use App\Models\RiskObservationReview;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -269,6 +270,47 @@ class RiskControlService
             ]);
 
             return $verification;
+        });
+    }
+
+
+    public function reviewObservation(string $uuid, string $decision, string $note, User $actor, Request $request): RiskObservationReview
+    {
+        $this->authorize($actor, 'risk.observations.review');
+        abort_unless(in_array($decision, ['under_review', 'resolve', 'dismiss'], true), 422);
+        abort_unless(strlen(trim($note)) >= 8, 422, 'A review note of at least 8 characters is required.');
+
+        return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): RiskObservationReview {
+            $observation = RiskObservation::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless($observation->recorded_by !== $actor->id, 403, 'The observation recorder cannot review their own observation.');
+
+            $latest = $observation->reviews()->first();
+            if ($latest === null) {
+                abort_unless($decision === 'under_review', 409, 'An observation must enter review before it can be resolved or dismissed.');
+            } else {
+                abort_unless($latest->status === 'under_review' && in_array($decision, ['resolve', 'dismiss'], true), 409, 'This observation cannot receive that review transition.');
+            }
+
+            $status = match ($decision) {
+                'under_review' => 'under_review',
+                'resolve' => 'resolved',
+                'dismiss' => 'dismissed',
+            };
+            $review = RiskObservationReview::create([
+                'risk_observation_id' => $observation->id,
+                'status' => $status,
+                'note' => $note,
+                'reviewed_by' => $actor->id,
+                'reviewed_at' => now(),
+                'created_at' => now(),
+            ]);
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.observation.'.$status, 'Risk observation review transition recorded.', null, [
+                'observation_uuid' => $observation->uuid,
+                'maker_id' => $observation->recorded_by,
+                'review_note' => $note,
+            ]);
+
+            return $review;
         });
     }
 
