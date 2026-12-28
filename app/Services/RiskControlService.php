@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\RiskControl;
 use App\Models\RiskObservation;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -30,6 +31,8 @@ class RiskControlService
             'supersedes_uuid' => ['nullable', 'uuid', 'exists:risk_controls,uuid'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
         ])->validate();
+
+        abort_unless($data['scope_type'] !== 'platform' || empty($data['scope_reference']), 422, 'Platform-wide controls cannot have a scope reference.');
 
         if (! empty($data['currency_code'])) {
             $data['currency_code'] = strtoupper($data['currency_code']);
@@ -172,12 +175,13 @@ class RiskControlService
             'Manual observations cannot be marked independently verified, and estimated observations must retain estimated status.'
         );
 
+        abort_unless($data['scope_type'] !== 'platform' || empty($data['scope_reference']), 422, 'Platform-wide observations cannot have a scope reference.');
         $data['currency_code'] = isset($data['currency_code']) ? strtoupper($data['currency_code']) : null;
 
         return DB::transaction(function () use ($data, $actor, $request): RiskObservation {
             $control = RiskControl::query()->lockForUpdate()->where('uuid', $data['control_uuid'])->firstOrFail();
             abort_unless($control->status === 'approved', 422, 'Observations can only be recorded against an approved risk control.');
-            $observedAt = now()->parse($data['observed_at']);
+            $observedAt = Carbon::parse($data['observed_at']);
             abort_unless($observedAt->toDateString() >= $control->effective_from->toDateString()
                 && ($control->effective_to === null || $observedAt->toDateString() <= $control->effective_to->toDateString()), 422, 'The observation date is outside the control effective period.');
             abort_unless($control->measurement_unit === $data['measurement_unit'], 422, 'The observation measurement unit does not match the control.');
