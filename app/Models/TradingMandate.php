@@ -11,7 +11,7 @@ class TradingMandate extends Model
 {
     protected $fillable = [
         'uuid', 'mandate_code', 'name', 'description', 'strategy_reference', 'permitted_instruments',
-        'effective_from', 'effective_to', 'status', 'created_by', 'submitted_at', 'reviewed_by',
+        'effective_from', 'effective_to', 'status', 'created_by', 'updated_by', 'update_note', 'submitted_at', 'reviewed_by',
         'reviewed_at', 'review_note', 'retired_by', 'retired_at', 'retirement_reason',
     ];
 
@@ -32,6 +32,10 @@ class TradingMandate extends Model
         static::updating(function (TradingMandate $mandate): void {
             $original = $mandate->getOriginal('status');
             $dirty = array_keys($mandate->getDirty());
+            $draftEdit = $original === 'draft' && $mandate->status === 'draft'
+                && $mandate->updated_by === $mandate->created_by
+                && strlen(trim((string) $mandate->update_note)) >= 8
+                && count(array_diff($dirty, ['name', 'description', 'strategy_reference', 'permitted_instruments', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at'])) === 0;
             $submit = $original === 'draft' && $mandate->status === 'in_review'
                 && $mandate->submitted_at !== null
                 && count(array_diff($dirty, ['status', 'submitted_at', 'updated_at'])) === 0;
@@ -43,7 +47,7 @@ class TradingMandate extends Model
                 && $mandate->retired_by !== null && $mandate->retired_by !== $mandate->created_by
                 && $mandate->retired_at !== null && strlen(trim((string) $mandate->retirement_reason)) >= 8
                 && count(array_diff($dirty, ['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at'])) === 0;
-            if (! $submit && ! $review && ! $retire) {
+            if (! $draftEdit && ! $submit && ! $review && ! $retire) {
                 throw new LogicException('Trading mandates may only change through controlled workflow transitions.');
             }
         });
