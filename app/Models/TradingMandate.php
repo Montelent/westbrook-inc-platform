@@ -46,6 +46,7 @@ class TradingMandate extends Model
             $retire = $original === 'approved' && $mandate->status === 'retired'
                 && $mandate->retired_by !== null && $mandate->retired_by !== $mandate->created_by
                 && $mandate->retired_at !== null && strlen(trim((string) $mandate->retirement_reason)) >= 8
+                && ! $mandate->assignments()->where('status', 'active')->exists()
                 && count(array_diff($dirty, ['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at'])) === 0;
             if (! $draftEdit && ! $submit && ! $review && ! $retire) {
                 throw new LogicException('Trading mandates may only change through controlled workflow transitions.');
