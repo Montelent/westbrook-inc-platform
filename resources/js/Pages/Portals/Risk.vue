@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 
 type Control = {
     id: number; uuid: string; control_key: string; version: number; name: string; description: string;
@@ -34,16 +34,16 @@ const observationForm = useForm({
 function createControl() {
     controlForm.post('/risk/controls', { onSuccess: () => controlForm.reset('control_key', 'name', 'description', 'metric_key', 'measurement_unit', 'threshold', 'currency_code', 'scope_reference', 'effective_from', 'effective_to', 'supersedes_uuid') });
 }
-function submitControl(uuid: string) { controlForm.transform(() => ({})).post('/risk/controls/' + uuid + '/submit'); }
+function submitControl(uuid: string) { router.post('/risk/controls/' + uuid + '/submit', {}); }
 function reviewControl(uuid: string, decision: 'approve' | 'reject') {
     const note = window.prompt('Enter the independent review reason (minimum 8 characters):');
     if (!note || note.trim().length < 8) return;
-    useForm({ decision, note }).post('/risk/controls/' + uuid + '/review');
+    router.post('/risk/controls/' + uuid + '/review', { decision, note });
 }
 function retireControl(uuid: string) {
     const reason = window.prompt('Enter the retirement reason (minimum 8 characters):');
     if (!reason || reason.trim().length < 8) return;
-    useForm({ reason }).post('/risk/controls/' + uuid + '/retire');
+    router.post('/risk/controls/' + uuid + '/retire', { reason });
 }
 function recordObservation() {
     observationForm.post('/risk/observations', { onSuccess: () => observationForm.reset('observed_value', 'source_reference', 'notes') });
