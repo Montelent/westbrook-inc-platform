@@ -285,5 +285,4 @@ class LedgerPostingTest extends TestCase
         $this->assertSame('125.5', $normalize($asset->closing_debit));
         $this->assertSame('125.5', $normalize($equity->closing_credit));
     }
-
 }
