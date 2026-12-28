@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 type UserSummary = { id: number; name: string; email?: string };
 type TraderProfile = {
@@ -44,6 +44,16 @@ const mandateForm = useForm({
     permitted_instruments: '', effective_from: '', effective_to: '',
 });
 const assignmentForm = useForm({ profile_uuid: '', mandate_uuid: '', effective_from: '', effective_to: '' });
+
+watch(() => props.profile, (profile) => {
+    if (!profile) return;
+    draftProfileForm.specialization = profile.specialization;
+    draftProfileForm.experience_summary = profile.experience_summary;
+    draftProfileForm.strategy_description = profile.strategy_description;
+    revisionForm.specialization = profile.specialization;
+    revisionForm.experience_summary = profile.experience_summary;
+    revisionForm.strategy_description = profile.strategy_description;
+}, { immediate: true });
 
 function createProfile() { profileForm.post('/trading/profile'); }
 function reviseProfile() {
