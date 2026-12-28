@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Management\AuditLogController;
 use App\Http\Controllers\Management\FinanceControlController;
+use App\Http\Controllers\Management\FinanceReportController;
 use App\Http\Controllers\Management\StaffInvitationController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
