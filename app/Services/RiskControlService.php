@@ -227,6 +227,12 @@ class RiskControlService
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'risk.observation.recorded', 'Source-labelled risk observation recorded.', null, [
                 'observation_uuid' => $observation->uuid,
                 'control_uuid' => $control->uuid,
+                'observed_value' => $observation->observed_value,
+                'measurement_unit' => $observation->measurement_unit,
+                'currency_code' => $observation->currency_code,
+                'scope_type' => $observation->scope_type,
+                'scope_reference' => $observation->scope_reference,
+                'observed_at' => $observation->observed_at->toIso8601String(),
                 'is_exception' => $observation->is_exception,
                 'source_type' => $observation->source_type,
                 'verification_status' => $observation->verification_status,
@@ -244,6 +250,8 @@ class RiskControlService
         return DB::transaction(function () use ($uuid, $note, $actor, $request): RiskObservationVerification {
             $observation = RiskObservation::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless(in_array($observation->source_type, ['system', 'external'], true), 422, 'Only system-derived or external observations may be independently verified.');
+            abort_unless(filled($observation->source_reference), 422, 'A source reference is required before independent verification.');
+            abort_unless(strlen(trim($note)) >= 8, 422, 'A verification note of at least 8 characters is required.');
             abort_unless($observation->verification_status === 'unverified', 409, 'Only unverified observations may be verified.');
             abort_unless($observation->recorded_by !== $actor->id, 403, 'The observation recorder cannot independently verify their own observation.');
             abort_unless($observation->verification()->exists() === false, 409, 'This observation already has a verification record.');
