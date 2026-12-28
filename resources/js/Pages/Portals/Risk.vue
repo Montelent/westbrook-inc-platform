@@ -12,12 +12,12 @@ type Observation = {
     scope_type: string; scope_reference: string | null; source_type: string; verification_status: string;
     source_reference: string | null; observed_at: string; notes: string; is_exception: boolean;
     control: { control_key: string; version: number; name: string; metric_key: string; comparator: string; threshold: string };
-    recorder?: { name: string }; verification?: { verification_note: string; verified_at: string; verifier?: { name: string } } | null;
+    recorder?: { name: string }; verification?: { verification_note: string; verified_at: string; verifier?: { name: string } } | null; reviews?: Array<{ status: string; note: string; reviewed_at: string; reviewer?: { name: string } }>; 
 };
 const props = defineProps<{
     controls: { data: Control[]; links: Array<{ url: string | null; label: string; active: boolean }> };
     observations: { data: Observation[]; links: Array<{ url: string | null; label: string; active: boolean }> };
-    permissions: { create: boolean; review: boolean; retire: boolean; recordObservation: boolean; verifyObservation: boolean };
+    permissions: { create: boolean; review: boolean; retire: boolean; recordObservation: boolean; verifyObservation: boolean; reviewObservation: boolean };
 }>();
 
 const controlForm = useForm({
@@ -46,6 +46,7 @@ function retireControl(uuid: string) {
     router.post('/risk/controls/' + uuid + '/retire', { reason });
 }
 function changeObservationSource() { observationForm.verification_status = observationForm.source_type === 'estimated' ? 'estimated' : 'unverified'; }
+function reviewObservation(uuid: string, decision: 'under_review' | 'resolve' | 'dismiss') { const note = window.prompt('Enter the review note (minimum 8 characters):'); if (!note || note.trim().length < 8) return; router.post('/risk/observations/' + uuid + '/review', { decision, note }); }
 function verifyObservation(uuid: string) { const note = window.prompt('Describe the independent verification performed (minimum 8 characters):'); if (!note || note.trim().length < 8) return; router.post('/risk/observations/' + uuid + '/verify', { note }); }
 function recordObservation() {
     observationForm.post('/risk/observations', { onSuccess: () => observationForm.reset('observed_value', 'source_reference', 'notes') });
@@ -150,6 +151,13 @@ function selectControl() {
                         <p class="mt-1 text-xs text-slate-400">Source: {{ item.source_type }} · Verification: {{ item.verification ? 'independently verified' : item.verification_status }} · {{ item.observed_at }}</p>
                         <p class="mt-2 text-sm text-slate-400">{{ item.notes }}</p>
                         <p class="mt-1 text-xs text-slate-500">Recorded by {{ item.recorder?.name || '—' }} · Ref: {{ item.source_reference || 'Not supplied' }}</p>
+                        <p class="mt-2 text-xs text-slate-400">Review status: <span class="capitalize text-slate-200">{{ item.reviews?.[0]?.status || 'open' }}</span></p>
+                        <p v-if="item.reviews?.[0]" class="mt-1 text-xs text-slate-500">Reviewed by {{ item.reviews[0].reviewer?.name || '—' }} · {{ item.reviews[0].reviewed_at }} · {{ item.reviews[0].note }}</p>
+                        <div v-if="permissions.reviewObservation && (!item.reviews?.length || item.reviews[0].status === 'under_review')" class="mt-3 flex flex-wrap gap-2">
+                            <button v-if="!item.reviews?.length" @click="reviewObservation(item.uuid, 'under_review')" class="rounded border border-amber-700 px-3 py-1.5 text-xs text-amber-300">Start review</button>
+                            <button v-if="item.reviews?.[0]?.status === 'under_review'" @click="reviewObservation(item.uuid, 'resolve')" class="rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Resolve</button>
+                            <button v-if="item.reviews?.[0]?.status === 'under_review'" @click="reviewObservation(item.uuid, 'dismiss')" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Dismiss</button>
+                        </div>
                         <p v-if="item.verification" class="mt-1 text-xs text-emerald-300">Verified by {{ item.verification.verifier?.name || 'authorised reviewer' }} · {{ item.verification.verified_at }} · {{ item.verification.verification_note }}</p>
                         <button v-if="permissions.verifyObservation && !item.verification && item.source_reference && ['system', 'external'].includes(item.source_type)" @click="verifyObservation(item.uuid)" class="mt-3 rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Verify independently</button>
                     </article>
