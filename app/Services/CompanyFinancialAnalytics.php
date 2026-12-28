@@ -22,7 +22,7 @@ class CompanyFinancialAnalytics
         $bindings = $from ? [$from, $from, $from, $from] : [];
 
         $rows = $query->selectRaw(
-            "ledger_accounts.id as account_id, ledger_accounts.code, ledger_accounts.name, ledger_accounts.account_type, ledger_accounts.normal_balance, journal_lines.currency_code, {$openingDebit} as opening_debit, {$openingCredit} as opening_credit, {$periodDebit} as period_debit, {$periodCredit} as period_credit",
+            "ledger_accounts.id as account_id, ledger_accounts.code, ledger_accounts.name, ledger_accounts.account_type, ledger_accounts.normal_balance, journal_lines.currency_code, {$openingDebit} as opening_debit, {$openingCredit} as opening_credit, {$periodDebit} as period_debit, {$periodCredit} as period_credit, CASE WHEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) > 0 THEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) ELSE 0 END as closing_debit, CASE WHEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) > 0 THEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) ELSE 0 END as closing_credit",
             $bindings
         )->groupBy('ledger_accounts.id', 'ledger_accounts.code', 'ledger_accounts.name', 'ledger_accounts.account_type', 'ledger_accounts.normal_balance', 'journal_lines.currency_code')
             ->orderBy('ledger_accounts.code')->orderBy('journal_lines.currency_code')->get();
@@ -33,7 +33,7 @@ class CompanyFinancialAnalytics
                 'account_type' => $row->account_type, 'normal_balance' => $row->normal_balance,
                 'currency_code' => $row->currency_code, 'opening_debit' => $row->opening_debit,
                 'opening_credit' => $row->opening_credit, 'period_debit' => $row->period_debit,
-                'period_credit' => $row->period_credit,
+                'period_credit' => $row->period_credit, 'closing_debit' => $row->closing_debit, 'closing_credit' => $row->closing_credit,
             ];
         })->all();
     }
