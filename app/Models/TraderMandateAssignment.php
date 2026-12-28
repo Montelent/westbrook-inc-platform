@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
+
+class TraderMandateAssignment extends Model
+{
+    protected $fillable = [
+        'uuid', 'trader_profile_id', 'trading_mandate_id', 'effective_from', 'effective_to', 'status',
+        'created_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
+        'revoked_by', 'revoked_at', 'revocation_reason',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'effective_from' => 'date',
+            'effective_to' => 'date',
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+            'revoked_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (TraderMandateAssignment $assignment): void {
+            $original = $assignment->getOriginal('status');
+            $dirty = array_keys($assignment->getDirty());
+            $submit = $original === 'draft' && $assignment->status === 'in_review'
+                && $assignment->submitted_at !== null
+                && count(array_diff($dirty, ['status', 'submitted_at', 'updated_at'])) === 0;
+            $review = $original === 'in_review' && in_array($assignment->status, ['active', 'rejected'], true)
+                && $assignment->reviewed_by !== null && $assignment->reviewed_by !== $assignment->created_by
+                && $assignment->reviewed_at !== null && strlen(trim((string) $assignment->review_note)) >= 8
+                && count(array_diff($dirty, ['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at'])) === 0;
+            $revoke = $original === 'active' && $assignment->status === 'revoked'
+                && $assignment->revoked_by !== null && $assignment->revoked_by !== $assignment->created_by
+                && $assignment->revoked_at !== null && strlen(trim((string) $assignment->revocation_reason)) >= 8
+                && count(array_diff($dirty, ['status', 'revoked_by', 'revoked_at', 'revocation_reason', 'updated_at'])) === 0;
+            if (! $submit && ! $review && ! $revoke) {
+                throw new LogicException('Trader mandate assignments may only change through controlled workflow transitions.');
+            }
+        });
+        static::deleting(function (): void {
+            throw new LogicException('Trader mandate assignments are retained for audit and cannot be deleted.');
+        });
+    }
+
+    public function profile(): BelongsTo
+    {
+        return $this->belongsTo(TraderProfile::class, 'trader_profile_id');
+    }
+
+    public function mandate(): BelongsTo
+    {
+        return $this->belongsTo(TradingMandate::class, 'trading_mandate_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+}
