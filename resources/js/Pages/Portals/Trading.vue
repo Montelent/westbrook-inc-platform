@@ -287,6 +287,7 @@ function revokeAssignment(uuid: string) {
                             <div class="flex flex-wrap justify-between gap-3"><div><p class="font-semibold">{{ item.profile?.trader_code }} · {{ item.profile?.user?.name }}</p><p class="text-xs text-slate-400">{{ item.mandate?.mandate_code }} · {{ item.mandate?.name }}</p></div><span class="rounded-full border border-slate-700 px-3 py-1 text-xs capitalize">{{ item.status.replace('_', ' ') }}</span></div>
                             <p class="mt-1 text-xs text-slate-500">Effective {{ item.effective_from }} to {{ item.effective_to || 'Open-ended' }} · Maker {{ item.creator?.name || '—' }} · Reviewer {{ item.reviewer?.name || '—' }}</p>
                             <p v-if="item.review_note" class="mt-1 text-xs text-slate-400">{{ item.review_note }}</p>
+                            <p v-if="item.profile?.status === 'suspended'" class="mt-1 text-xs text-rose-300">Trader profile is suspended; portal access to this assignment is blocked.</p>
                             <div class="mt-3 flex flex-wrap gap-2">
                                 <button v-if="permissions.assignmentManage && item.status === 'draft'" @click="editAssignment(item)" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Edit draft</button>
                                 <button v-if="permissions.assignmentManage && item.status === 'draft'" @click="submitAssignment(item.uuid)" class="rounded border border-amber-700 px-3 py-1.5 text-xs text-amber-300">Submit for review</button>
