@@ -70,6 +70,13 @@ return new class extends Migration
         DB::unprepared(<<<'SQL'
 CREATE OR REPLACE FUNCTION westbrook_guard_risk_limit() RETURNS trigger AS $$
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.status <> 'draft' THEN
+            RAISE EXCEPTION 'Risk limits must be inserted as drafts';
+        END IF;
+        RETURN NEW;
+    END IF;
+
     IF TG_OP = 'DELETE' THEN
         IF OLD.status IN ('approved', 'retired') THEN
             RAISE EXCEPTION 'Approved and retired risk limits cannot be deleted';
@@ -94,6 +101,7 @@ BEGIN
             OR NEW.rationale IS DISTINCT FROM OLD.rationale
             OR NEW.policy_reference IS DISTINCT FROM OLD.policy_reference
             OR NEW.created_by IS DISTINCT FROM OLD.created_by
+            OR NEW.submitted_at IS DISTINCT FROM OLD.submitted_at
             OR NEW.revision_of_id IS DISTINCT FROM OLD.revision_of_id
             OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
             OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
@@ -115,7 +123,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER westbrook_risk_limit_guard
-BEFORE UPDATE OR DELETE ON risk_limits
+BEFORE INSERT OR UPDATE OR DELETE ON risk_limits
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_limit();
 
 CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation() RETURNS trigger AS $$
