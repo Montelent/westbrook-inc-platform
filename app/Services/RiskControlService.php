@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Currency;
 use App\Models\RiskControl;
 use App\Models\RiskObservation;
 use App\Models\User;
@@ -54,7 +55,7 @@ class RiskControlService
             $version = 1;
             if ($supersedesUuid !== null) {
                 $parent = RiskControl::query()->lockForUpdate()->where('uuid', $supersedesUuid)->firstOrFail();
-                abort_unless(in_array($parent->status, ['approved', 'retired', 'rejected'], true), 422, 'Only an approved, retired or rejected control can be superseded.');
+                abort_unless(in_array($parent->status, ['retired', 'rejected'], true), 422, 'Retire an approved control before creating its next version; rejected controls may be revised directly.');
                 abort_unless($parent->control_key === $data['control_key'], 422, 'A new version must retain the original control key.');
                 $latest = RiskControl::query()->where('control_key', $parent->control_key)->orderByDesc('version')->lockForUpdate()->firstOrFail();
                 abort_unless($latest->id === $parent->id, 409, 'Only the latest version can be superseded.');
@@ -162,7 +163,7 @@ class RiskControlService
             'scope_reference' => ['nullable', 'string', 'max:120', 'required_unless:scope_type,platform'],
             'source_type' => ['required', 'in:system,external,manual,estimated'],
             'verification_status' => ['required', 'in:verified,unverified,estimated'],
-            'source_reference' => ['nullable', 'string', 'max:160'],
+            'source_reference' => ['nullable', 'string', 'max:160', 'required_if:verification_status,verified'],
             'observed_at' => ['required', 'date'],
             'notes' => ['required', 'string', 'min:8', 'max:1000'],
         ])->validate();
@@ -181,11 +182,11 @@ class RiskControlService
         return DB::transaction(function () use ($data, $actor, $request): RiskObservation {
             $control = RiskControl::query()->lockForUpdate()->where('uuid', $data['control_uuid'])->firstOrFail();
             abort_unless($control->status === 'approved', 422, 'Observations can only be recorded against an approved risk control.');
-            $observedAt = Carbon::parse($data['observed_at']);
+            $observedAt = Carbon::parse($data['observed_at']);\n            abort_unless($observedAt->lessThanOrEqualTo(now()), 422, 'Future-dated observations are not accepted.');
             abort_unless($observedAt->toDateString() >= $control->effective_from->toDateString()
                 && ($control->effective_to === null || $observedAt->toDateString() <= $control->effective_to->toDateString()), 422, 'The observation date is outside the control effective period.');
             abort_unless($control->measurement_unit === $data['measurement_unit'], 422, 'The observation measurement unit does not match the control.');
-            abort_unless($control->currency_code === $data['currency_code'], 422, 'The observation currency does not match the control.');
+            abort_unless($control->currency_code === $data['currency_code'], 422, 'The observation currency does not match the control.');\n            if ($data['currency_code'] !== null) {\n                abort_unless(Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The observation currency is inactive.');\n            }
             abort_unless($control->scope_type === $data['scope_type'] && $control->scope_reference === ($data['scope_reference'] ?? null), 422, 'The observation scope does not match the control.');
 
             $breached = DB::table('risk_controls')
