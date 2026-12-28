@@ -238,6 +238,13 @@ class RiskControlWorkflowTest extends TestCase
             'observed_at' => now()->toIso8601String(),
             'notes' => 'External verified observation from a controlled source.',
         ], $actors['maker'], $this->request());
+        $verification = app(RiskControlService::class)->verifyObservation($observation->uuid, 'Independent source document comparison completed.', $actors['reviewer'], $this->request());
+        try {
+            DB::table('risk_observation_verifications')->where('id', $verification->id)->update(['verification_note' => 'Tampered verification']);
+            $this->fail('PostgreSQL must reject direct verification record mutation.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('risk_observation_verifications', ['id' => $verification->id, 'verification_note' => 'Independent source document comparison completed.']);
+        }
         try {
             DB::table('risk_observations')->where('id', $observation->id)->update(['notes' => 'Direct SQL tampering']);
             $this->fail('PostgreSQL must reject direct observation mutation.');
