@@ -262,7 +262,7 @@ class LedgerPostingTest extends TestCase
         $normalize = fn ($value): string => rtrim(rtrim((string) $value, '0'), '.');
         $this->assertSame('100.5', $normalize($cash['opening_debit']));
         $this->assertSame('25', $normalize($cash['period_debit']));
-        $this->assertSame('150.5', $normalize($cash['closing_debit']));
+        $this->assertSame('125.5', $normalize($cash['closing_debit']));
         $this->assertSame('draft', $unposted->fresh()->status);
     }
 
