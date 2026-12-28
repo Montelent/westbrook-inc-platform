@@ -208,6 +208,68 @@ class TraderPortalWorkflowTest extends TestCase
         $this->assertFalse($actors['trader']->hasPermissionTo('trading.orders.approve'));
     }
 
+
+    public function test_draft_profiles_mandates_and_assignments_are_editable_only_by_their_makers(): void
+    {
+        $actors = $this->actors();
+        $service = app(TraderPortalService::class);
+
+        $profile = $service->createProfile($this->profilePayload(), $actors['trader'], $this->request());
+        try {
+            $service->updateDraftProfile($profile->uuid, $this->profilePayload(), 'Update profile draft details.', $actors['otherTrader'], $this->request());
+            $this->fail('A different trader cannot edit this profile draft.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        $updatedProfile = $service->updateDraftProfile($profile->uuid, [
+            ...$this->profilePayload(),
+            'specialization' => 'Sovereign debt and rates research',
+        ], 'Corrected profile specialisation.', $actors['trader'], $this->request());
+        $this->assertSame('Sovereign debt and rates research', $updatedProfile->specialization);
+
+        $mandate = $service->createMandate([
+            'mandate_code' => 'DRAFT-FI-01',
+            'name' => 'Draft mandate',
+            'description' => 'Draft mandate description for controlled editing.',
+            'permitted_instruments' => ['Bonds'],
+            'effective_from' => now()->toDateString(),
+        ], $actors['manager'], $this->request());
+        try {
+            $service->updateDraftMandate($mandate->uuid, [
+                'name' => 'Changed by another maker',
+                'description' => 'This change must be denied for another maker.',
+                'permitted_instruments' => ['Bonds'],
+                'effective_from' => now()->toDateString(),
+            ], 'Attempted external draft edit.', $actors['reviewer'], $this->request());
+            $this->fail('A different manager cannot edit this mandate draft.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        $updatedMandate = $service->updateDraftMandate($mandate->uuid, [
+            'name' => 'Corrected draft mandate',
+            'description' => 'Updated mandate description for controlled approval.',
+            'permitted_instruments' => ['Bonds', 'Treasury Bills'],
+            'effective_from' => now()->toDateString(),
+        ], 'Corrected permitted instruments.', $actors['manager'], $this->request());
+        $this->assertSame('Corrected draft mandate', $updatedMandate->name);
+
+        $approvedProfile = $this->approvedProfile($actors['otherTrader'], $actors['reviewer']);
+        $approvedMandate = $this->approvedMandate($actors['manager'], $actors['reviewer'], 'DRAFT-ASSIGN-01');
+        $assignment = $service->createAssignment([
+            'profile_uuid' => $approvedProfile->uuid,
+            'mandate_uuid' => $approvedMandate->uuid,
+            'effective_from' => now()->toDateString(),
+            'effective_to' => now()->addMonth()->toDateString(),
+        ], $actors['manager'], $this->request());
+        $updatedAssignment = $service->updateDraftAssignment($assignment->uuid, [
+            'profile_uuid' => $approvedProfile->uuid,
+            'mandate_uuid' => $approvedMandate->uuid,
+            'effective_from' => now()->addDay()->toDateString(),
+            'effective_to' => now()->addMonth()->toDateString(),
+        ], 'Corrected assignment effective dates.', $actors['manager'], $this->request());
+        $this->assertSame(now()->addDay()->toDateString(), $updatedAssignment->effective_from->toDateString());
+    }
+
     public function test_postgres_protects_approved_trader_and_mandate_records(): void
     {
         if (DB::getDriverName() !== 'pgsql') {
