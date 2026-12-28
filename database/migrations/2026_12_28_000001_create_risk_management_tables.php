@@ -78,14 +78,36 @@ BEGIN
     END IF;
 
     IF TG_OP = 'DELETE' THEN
-        IF OLD.status IN ('approved', 'retired') THEN
+        IF OLD.status IN ('approved', 'rejected', 'retired') THEN
             RAISE EXCEPTION 'Approved and retired risk limits cannot be deleted';
         END IF;
         RETURN OLD;
     END IF;
 
-    IF OLD.status = 'retired' THEN
-        RAISE EXCEPTION 'Retired risk limits are immutable';
+    IF OLD.status IN ('rejected', 'retired') THEN
+        RAISE EXCEPTION 'Rejected and retired risk limits are immutable';
+    END IF;
+
+    IF OLD.status = 'in_review' AND (
+        NEW.metric_key IS DISTINCT FROM OLD.metric_key
+        OR NEW.scope_type IS DISTINCT FROM OLD.scope_type
+        OR NEW.scope_reference IS DISTINCT FROM OLD.scope_reference
+        OR NEW.threshold_value IS DISTINCT FROM OLD.threshold_value
+        OR NEW.unit IS DISTINCT FROM OLD.unit
+        OR NEW.currency_code IS DISTINCT FROM OLD.currency_code
+        OR NEW.effective_from IS DISTINCT FROM OLD.effective_from
+        OR NEW.effective_to IS DISTINCT FROM OLD.effective_to
+        OR NEW.rationale IS DISTINCT FROM OLD.rationale
+        OR NEW.policy_reference IS DISTINCT FROM OLD.policy_reference
+        OR NEW.created_by IS DISTINCT FROM OLD.created_by
+        OR NEW.revision_of_id IS DISTINCT FROM OLD.revision_of_id
+        OR NEW.submitted_at IS DISTINCT FROM OLD.submitted_at
+    ) THEN
+        RAISE EXCEPTION 'Submitted risk limit terms cannot be changed during review';
+    END IF;
+
+    IF OLD.status = 'draft' AND NEW.status = 'in_review' AND NEW.submitted_at IS NULL THEN
+        RAISE EXCEPTION 'Submitting a risk limit requires a submission timestamp';
     END IF;
 
     IF OLD.status = 'approved' THEN
@@ -107,12 +129,13 @@ BEGIN
             OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
             OR NEW.review_note IS DISTINCT FROM OLD.review_note
             OR NEW.retired_by IS NULL
+            OR NEW.retired_by = OLD.created_by
             OR NEW.retired_at IS NULL THEN
             RAISE EXCEPTION 'Approved risk limit terms are immutable; retire or create a revision';
         END IF;
     END IF;
 
-    IF NEW.status = 'approved' AND (
+    IF NEW.status IN ('approved', 'rejected') AND (
         NEW.reviewed_by IS NULL OR NEW.reviewed_at IS NULL OR NEW.submitted_at IS NULL OR NEW.reviewed_by = NEW.created_by
     ) THEN
         RAISE EXCEPTION 'Risk limit approval requires an independent reviewer';
@@ -149,7 +172,7 @@ BEGIN
     END IF;
 
     IF NEW.status IN ('resolved', 'dismissed') AND (
-        NEW.resolved_by IS NULL OR NEW.resolved_at IS NULL OR NEW.resolution_note IS NULL
+        NEW.resolved_by IS NULL OR NEW.resolved_by = OLD.created_by OR NEW.resolved_at IS NULL OR NEW.resolution_note IS NULL
     ) THEN
         RAISE EXCEPTION 'Closing a risk observation requires an independent reviewer and note';
     END IF;
