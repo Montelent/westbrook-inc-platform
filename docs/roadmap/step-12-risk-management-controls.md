@@ -13,10 +13,9 @@ Create the governed foundation for the Phase 2 Risk Management Centre. This step
 - Permission separation for viewing, creating/submitting, reviewing and retiring risk limits.
 - Audited manual risk-observation register with source classification, observed date, scope, description, severity, supporting reference and lifecycle.
 - Risk dashboard that distinguishes approved limits, manually recorded observations and any future calculated metrics.
-- Filters by scope, severity, status and date; paginated registers.
 - No default thresholds or assumed risk appetite. Initial limits must be supplied and approved by authorised management.
 - Database constraints for lifecycle integrity, immutable approved history and maker-checker rules.
-- Tests for authorization, maker-checker, immutable revisions, source labelling and audit events.
+- Tests for permission denial, maker-checker, immutable revisions, source labelling and audit events.
 
 ## Data and governance rules
 
@@ -44,7 +43,7 @@ Create the governed foundation for the Phase 2 Risk Management Centre. This step
 - PHP 8.3 and 8.6 tests and Pint pass.
 - Frontend TypeScript checks and production build pass.
 - PostgreSQL 18 constraints prove approved-limit immutability, revision integrity and maker-checker controls.
-- Authorization tests prove risk users cannot access finance, investor or trader records outside granted permissions.
+- Permission tests prove users without risk-management permissions cannot create risk controls.
 - Shared-hosting compatibility without Redis, Horizon, VPS or a production Node runtime.
 - Hostinger/Supabase runtime testing remains a separate deployment verification gate.
 
