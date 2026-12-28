@@ -126,14 +126,6 @@ class TraderPortalService
                 'suspended_at' => now(),
                 'suspension_reason' => $reason,
             ])->save();
-            TraderMandateAssignment::query()->where('trader_profile_id', $profile->id)->where('status', 'active')->each(function (TraderMandateAssignment $assignment) use ($actor, $request): void {
-                $assignment->forceFill([
-                    'status' => 'revoked',
-                    'revoked_by' => $actor->id,
-                    'revoked_at' => now(),
-                    'revocation_reason' => 'Trader profile suspended: '.$request->input('reason', 'Management action'),
-                ])->save();
-            });
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'trader.profile.suspended', 'Trader profile suspended; active assignments revoked.', null, [
                 'profile_uuid' => $profile->uuid,
                 'reason' => $reason,
@@ -146,6 +138,7 @@ class TraderPortalService
     public function createMandate(array $input, User $actor, Request $request): TradingMandate
     {
         $this->authorize($actor, 'trading.mandates.manage');
+        $input['mandate_code'] = strtoupper((string) ($input['mandate_code'] ?? ''));
         $data = validator($input, [
             'mandate_code' => ['required', 'string', 'max:80', 'regex:/^[A-Z0-9][A-Z0-9._-]*$/', 'unique:trading_mandates,mandate_code'],
             'name' => ['required', 'string', 'min:3', 'max:160'],
@@ -156,8 +149,6 @@ class TraderPortalService
             'effective_from' => ['required', 'date_format:Y-m-d'],
             'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
         ])->validate();
-
-        $data['mandate_code'] = strtoupper($data['mandate_code']);
 
         return DB::transaction(function () use ($data, $actor, $request): TradingMandate {
             $mandate = TradingMandate::create([
@@ -225,6 +216,7 @@ class TraderPortalService
             $mandate = TradingMandate::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($mandate->status === 'approved', 409, 'Only approved mandates can be retired.');
             abort_unless($mandate->created_by !== $actor->id, 403, 'The mandate maker cannot retire their own mandate.');
+            abort_unless(! $mandate->assignments()->where('status', 'active')->exists(), 409, 'Revoke active trader assignments before retiring this mandate.');
             $mandate->forceFill([
                 'status' => 'retired',
                 'retired_by' => $actor->id,
@@ -298,6 +290,8 @@ class TraderPortalService
 
         return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): TraderMandateAssignment {
             $assignment = TraderMandateAssignment::query()->lockForUpdate()->with(['profile', 'mandate'])->where('uuid', $uuid)->firstOrFail();
+            $assignment->profile()->lockForUpdate()->firstOrFail();
+            $assignment->mandate()->lockForUpdate()->firstOrFail();
             abort_unless($assignment->status === 'in_review', 409, 'Only assignments awaiting review can be reviewed.');
             abort_unless($assignment->created_by !== $actor->id, 403, 'The assignment maker cannot approve their own assignment.');
 
