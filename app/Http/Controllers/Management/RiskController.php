@@ -23,7 +23,7 @@ class RiskController extends Controller
             'observations' => RiskObservation::query()->with([
                 'control:id,uuid,control_key,version,name,metric_key,measurement_unit,comparator,threshold,currency_code',
                 'recorder:id,name', 'verification.verifier:id,name',
-             ])->orderByDesc('observed_at')->paginate(25, ['*'], 'observations_page')->withQueryString(),
+            ])->orderByDesc('observed_at')->paginate(25, ['*'], 'observations_page')->withQueryString(),
             'permissions' => [
                 'create' => $request->user()->can('risk.controls.create'),
                 'review' => $request->user()->can('risk.controls.review'),
