@@ -22,7 +22,7 @@ class RiskController extends Controller
                 ->orderByDesc('created_at')->paginate(25, ['*'], 'controls_page')->withQueryString(),
             'observations' => RiskObservation::query()->with([
                 'control:id,uuid,control_key,version,name,metric_key,measurement_unit,comparator,threshold,currency_code',
-                'recorder:id,name', 'verification.verifier:id,name',
+                'recorder:id,name', 'verification.verifier:id,name', 'reviews.reviewer:id,name',
             ])->orderByDesc('observed_at')->paginate(25, ['*'], 'observations_page')->withQueryString(),
             'permissions' => [
                 'create' => $request->user()->can('risk.controls.create'),
@@ -30,6 +30,7 @@ class RiskController extends Controller
                 'retire' => $request->user()->can('risk.controls.retire'),
                 'recordObservation' => $request->user()->can('risk.observations.record'),
                 'verifyObservation' => $request->user()->can('risk.observations.verify'),
+                'reviewObservation' => $request->user()->can('risk.observations.review'),
             ],
         ]);
     }
@@ -65,6 +66,17 @@ class RiskController extends Controller
         $service->retireControl($control, $data['reason'], $request->user(), $request);
 
         return back()->with('success', 'Risk control retired and retained for audit.');
+    }
+
+    public function reviewObservation(Request $request, string $observation, RiskControlService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:under_review,resolve,dismiss'],
+            'note' => ['required', 'string', 'min:8', 'max:500'],
+        ]);
+        $service->reviewObservation($observation, $data['decision'], $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Risk observation review status recorded.');
     }
 
     public function verifyObservation(Request $request, string $observation, RiskControlService $service): RedirectResponse
