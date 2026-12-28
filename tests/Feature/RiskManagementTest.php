@@ -190,5 +190,4 @@ class RiskManagementTest extends TestCase
             $this->assertSame(403, $exception->getStatusCode());
         }
     }
-
 }
