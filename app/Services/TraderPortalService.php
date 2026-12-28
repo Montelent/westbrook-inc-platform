@@ -126,7 +126,7 @@ class TraderPortalService
                 'suspended_at' => now(),
                 'suspension_reason' => $reason,
             ])->save();
-            app(GovernanceAudit::class)->record($request, $actor->id, null, 'trader.profile.suspended', 'Trader profile suspended; active assignments revoked.', null, [
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'trader.profile.suspended', 'Trader profile suspended; trader portal access to assigned mandates is disabled.', null, [
                 'profile_uuid' => $profile->uuid,
                 'reason' => $reason,
             ]);
@@ -289,15 +289,15 @@ class TraderPortalService
         abort_unless(strlen(trim($note)) >= 8, 422, 'A review note of at least 8 characters is required.');
 
         return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): TraderMandateAssignment {
-            $assignment = TraderMandateAssignment::query()->lockForUpdate()->with(['profile', 'mandate'])->where('uuid', $uuid)->firstOrFail();
-            $assignment->profile()->lockForUpdate()->firstOrFail();
-            $assignment->mandate()->lockForUpdate()->firstOrFail();
+            $assignment = TraderMandateAssignment::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            $profile = $assignment->profile()->lockForUpdate()->firstOrFail();
+            $mandate = $assignment->mandate()->lockForUpdate()->firstOrFail();
             abort_unless($assignment->status === 'in_review', 409, 'Only assignments awaiting review can be reviewed.');
             abort_unless($assignment->created_by !== $actor->id, 403, 'The assignment maker cannot approve their own assignment.');
 
             if ($decision === 'approve') {
-                abort_unless($assignment->profile->status === 'approved' && $assignment->mandate->status === 'approved', 422, 'An assignment requires an approved trader profile and mandate.');
-                $this->assertAssignmentDates($assignment->effective_from->toDateString(), $assignment->effective_to?->toDateString(), $assignment->mandate);
+                abort_unless($profile->status === 'approved' && $mandate->status === 'approved', 422, 'An assignment requires an approved trader profile and mandate.');
+                $this->assertAssignmentDates($assignment->effective_from->toDateString(), $assignment->effective_to?->toDateString(), $mandate);
                 abort_unless(! $this->hasOverlappingActiveAssignment($assignment), 409, 'An overlapping active assignment already exists for this trader and mandate.');
             }
 
