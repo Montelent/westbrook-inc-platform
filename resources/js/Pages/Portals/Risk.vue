@@ -32,7 +32,7 @@ const observationForm = useForm({
     source_reference: '', observed_at: new Date().toISOString().slice(0, 16), notes: '',
 });
 function createControl() {
-    controlForm.post('/risk/controls', { onSuccess: () => controlForm.reset('control_key', 'name', 'description', 'metric_key', 'measurement_unit', 'threshold', 'currency_code', 'scope_reference', 'effective_from', 'effective_to', 'supersedes_uuid') });
+    controlForm.post('/risk/controls', { onSuccess: () => controlForm.reset('control_key', 'name', 'description', 'metric_key', 'measurement_unit', 'threshold', 'currency_code', 'scope_reference', 'effective_from', 'effective_to', 'supersedes_uuid'); controlForm.idempotency_key = 'risk-control-' + crypto.randomUUID() });
 }
 function submitControl(uuid: string) { router.post('/risk/controls/' + uuid + '/submit', {}); }
 function reviewControl(uuid: string, decision: 'approve' | 'reject') {
@@ -45,6 +45,7 @@ function retireControl(uuid: string) {
     if (!reason || reason.trim().length < 8) return;
     router.post('/risk/controls/' + uuid + '/retire', { reason });
 }
+function changeObservationSource() { observationForm.verification_status = observationForm.source_type === 'estimated' ? 'estimated' : 'unverified'; }
 function recordObservation() {
     observationForm.post('/risk/observations', { onSuccess: () => observationForm.reset('observed_value', 'source_reference', 'notes') });
 }
@@ -81,11 +82,11 @@ function selectControl() {
                     <label class="text-xs text-slate-400">Comparator<select v-model="controlForm.comparator" class="field"><option value=">">Greater than</option><option value=">=">Greater than or equal</option><option value="<">Less than</option><option value="<=">Less than or equal</option></select></label>
                     <label class="text-xs text-slate-400">Threshold (exact decimal)<input v-model="controlForm.threshold" required inputmode="decimal" class="field" placeholder="e.g. 5.25000000" /></label>
                     <label class="text-xs text-slate-400">Currency (optional)<input v-model="controlForm.currency_code" maxlength="3" class="field" placeholder="USD / NGN / GBP / EUR" /></label>
-                    <label class="text-xs text-slate-400">Scope<select v-model="controlForm.scope_type" class="field"><option value="platform">Platform</option><option value="trader">Trader</option><option value="portfolio">Portfolio</option></select></label>
+                    <label class="text-xs text-slate-400">Scope<select v-model="controlForm.scope_type" class="field" @change="controlForm.scope_reference = &quot;&quot;"><option value="platform">Platform</option><option value="trader">Trader</option><option value="portfolio">Portfolio</option></select></label>
                     <label v-if="controlForm.scope_type !== 'platform'" class="text-xs text-slate-400">Scope reference<input v-model="controlForm.scope_reference" required maxlength="120" class="field" /></label>
                     <label class="text-xs text-slate-400">Effective from<input v-model="controlForm.effective_from" required type="date" class="field" /></label>
                     <label class="text-xs text-slate-400">Effective to (optional)<input v-model="controlForm.effective_to" type="date" class="field" /></label>
-                    <label class="text-xs text-slate-400 md:col-span-2">Supersedes (new version only)<select v-model="controlForm.supersedes_uuid" class="field"><option value="">New control</option><option v-for="item in controls.data.filter((c) => ['approved', 'retired', 'rejected'].includes(c.status))" :key="item.uuid" :value="item.uuid">{{ item.control_key }} · v{{ item.version }} ({{ item.status }})</option></select></label>
+                    <label class="text-xs text-slate-400 md:col-span-2">Supersedes (new version only)<select v-model="controlForm.supersedes_uuid" class="field"><option value="">New control</option><option v-for="item in controls.data.filter((c) => ['retired', 'rejected'].includes(c.status))" :key="item.uuid" :value="item.uuid">{{ item.control_key }} · v{{ item.version }} ({{ item.status }})</option></select></label>
                     <div class="md:col-span-2 flex items-center justify-between gap-3">
                         <p v-if="controlForm.errors.control_key || controlForm.errors.threshold" class="text-xs text-rose-300">{{ controlForm.errors.control_key || controlForm.errors.threshold }}</p>
                         <button :disabled="controlForm.processing" class="ml-auto rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Save draft</button>
@@ -101,9 +102,9 @@ function selectControl() {
                     <label class="text-xs text-slate-400">Observed value<input v-model="observationForm.observed_value" required inputmode="decimal" class="field" /></label>
                     <label class="text-xs text-slate-400">Measurement unit<input v-model="observationForm.measurement_unit" required maxlength="32" class="field" /></label>
                     <label class="text-xs text-slate-400">Currency<input v-model="observationForm.currency_code" maxlength="3" class="field" /></label>
-                    <label class="text-xs text-slate-400">Scope<select v-model="observationForm.scope_type" class="field"><option value="platform">Platform</option><option value="trader">Trader</option><option value="portfolio">Portfolio</option></select></label>
+                    <label class="text-xs text-slate-400">Scope<select v-model="observationForm.scope_type" class="field" @change="observationForm.scope_reference = &quot;&quot;"><option value="platform">Platform</option><option value="trader">Trader</option><option value="portfolio">Portfolio</option></select></label>
                     <label v-if="observationForm.scope_type !== 'platform'" class="text-xs text-slate-400">Scope reference<input v-model="observationForm.scope_reference" required maxlength="120" class="field" /></label>
-                    <label class="text-xs text-slate-400">Source type<select v-model="observationForm.source_type" class="field"><option value="manual">Manually reported</option><option value="external">External source</option><option value="system">System-derived</option><option value="estimated">Estimated</option></select></label>
+                    <label class="text-xs text-slate-400">Source type<select v-model="observationForm.source_type" class="field" @change="changeObservationSource"><option value="manual">Manually reported</option><option value="external">External source</option><option value="system">System-derived</option><option value="estimated">Estimated</option></select></label>
                     <label class="text-xs text-slate-400">Verification status<select v-model="observationForm.verification_status" class="field"><option value="unverified">Unverified</option><option value="verified" :disabled="observationForm.source_type === 'manual' || observationForm.source_type === 'estimated'">Verified</option><option value="estimated">Estimated</option></select></label>
                     <label class="text-xs text-slate-400">Observed at<input v-model="observationForm.observed_at" required type="datetime-local" class="field" /></label>
                     <label class="text-xs text-slate-400">Source reference (optional)<input v-model="observationForm.source_reference" maxlength="160" class="field" /></label>
