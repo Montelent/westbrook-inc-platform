@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Currency;
-use App\Models\RiskLimit;
-use App\Models\RiskObservation;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\RiskManagementService;
