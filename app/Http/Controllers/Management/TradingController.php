@@ -19,7 +19,7 @@ class TradingController extends Controller
         abort_unless($request->user()->can('trading.access'), 403);
         $user = $request->user();
         $profile = TraderProfile::query()->with('reviewer:id,name')->where('user_id', $user->id)->first();
-        $assignments = $profile
+        $assignments = $profile && $profile->status === 'approved'
             ? TraderMandateAssignment::query()->with('mandate:id,uuid,mandate_code,name,description,strategy_reference,permitted_instruments,effective_from,effective_to,status')
                 ->where('trader_profile_id', $profile->id)
                 ->where('status', 'active')
