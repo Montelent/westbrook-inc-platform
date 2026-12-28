@@ -82,7 +82,6 @@ class TradingController
         return back()->with('success', 'Rejected trader profile revised as a new draft.');
     }
 
-
     public function updateDraftProfile(Request $request, string $profile, TraderPortalService $service): RedirectResponse
     {
         $data = $request->validate([
@@ -128,7 +127,6 @@ class TradingController
 
         return back()->with('success', 'Trading mandate saved as a draft.');
     }
-
 
     public function updateDraftMandate(Request $request, string $mandate, TraderPortalService $service): RedirectResponse
     {
@@ -179,7 +177,6 @@ class TradingController
 
         return back()->with('success', 'Trader mandate assignment saved as a draft.');
     }
-
 
     public function updateDraftAssignment(Request $request, string $assignment, TraderPortalService $service): RedirectResponse
     {
