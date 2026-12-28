@@ -126,10 +126,32 @@ CREATE TRIGGER westbrook_risk_limit_guard
 BEFORE INSERT OR UPDATE OR DELETE ON risk_limits
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_limit();
 
-CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation() RETURNS trigger AS $
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.source_type <> 'manual' OR NEW.status <> 'open' THEN
+            RAISE EXCEPTION 'Risk observations must be inserted as open manual records';
+        END IF;
+        RETURN NEW;
+    END IF;
+
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'Risk observations are retained and cannot be deleted';
+    END IF;
+
+    IF OLD.status IN ('resolved', 'dismissed') THEN
+        RAISE EXCEPTION 'Resolved and dismissed risk observations are immutable';
+    END IF;
+
+    IF (OLD.status = 'open' AND NEW.status <> 'under_review')
+        OR (OLD.status = 'under_review' AND NEW.status NOT IN ('resolved', 'dismissed')) THEN
+        RAISE EXCEPTION 'Invalid risk observation status transition';
+    END IF;
+
+    IF NEW.status IN ('resolved', 'dismissed') AND (
+        NEW.resolved_by IS NULL OR NEW.resolved_at IS NULL OR NEW.resolution_note IS NULL
+    ) THEN
+        RAISE EXCEPTION 'Closing a risk observation requires an independent reviewer and note';
     END IF;
 
     IF NEW.uuid IS DISTINCT FROM OLD.uuid
@@ -153,7 +175,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER westbrook_risk_observation_guard
-BEFORE UPDATE OR DELETE ON risk_observations
+BEFORE INSERT OR UPDATE OR DELETE ON risk_observations
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_observation();
 SQL);
     }
