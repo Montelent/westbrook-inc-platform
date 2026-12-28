@@ -10,7 +10,7 @@ class TraderMandateAssignment extends Model
 {
     protected $fillable = [
         'uuid', 'trader_profile_id', 'trading_mandate_id', 'effective_from', 'effective_to', 'status',
-        'created_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
+        'created_by', 'updated_by', 'update_note', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
         'revoked_by', 'revoked_at', 'revocation_reason',
     ];
 
@@ -30,6 +30,10 @@ class TraderMandateAssignment extends Model
         static::updating(function (TraderMandateAssignment $assignment): void {
             $original = $assignment->getOriginal('status');
             $dirty = array_keys($assignment->getDirty());
+            $draftEdit = $original === 'draft' && $assignment->status === 'draft'
+                && $assignment->updated_by === $assignment->created_by
+                && strlen(trim((string) $assignment->update_note)) >= 8
+                && count(array_diff($dirty, ['trader_profile_id', 'trading_mandate_id', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at'])) === 0;
             $submit = $original === 'draft' && $assignment->status === 'in_review'
                 && $assignment->submitted_at !== null
                 && count(array_diff($dirty, ['status', 'submitted_at', 'updated_at'])) === 0;
@@ -41,7 +45,7 @@ class TraderMandateAssignment extends Model
                 && $assignment->revoked_by !== null && $assignment->revoked_by !== $assignment->created_by
                 && $assignment->revoked_at !== null && strlen(trim((string) $assignment->revocation_reason)) >= 8
                 && count(array_diff($dirty, ['status', 'revoked_by', 'revoked_at', 'revocation_reason', 'updated_at'])) === 0;
-            if (! $submit && ! $review && ! $revoke) {
+            if (! $draftEdit && ! $submit && ! $review && ! $revoke) {
                 throw new LogicException('Trader mandate assignments may only change through controlled workflow transitions.');
             }
         });
