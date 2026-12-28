@@ -66,6 +66,15 @@ return new class extends Migration
             $table->index(['is_exception', 'observed_at']);
         });
 
+        Schema::create('risk_observation_verifications', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('risk_observation_id')->unique()->constrained('risk_observations')->restrictOnDelete();
+            $table->foreignId('verified_by')->constrained('users')->restrictOnDelete();
+            $table->string('verification_note', 500);
+            $table->timestampTz('verified_at');
+            $table->timestampTz('created_at');
+        });
+
         if (DB::getDriverName() === 'pgsql') {
             DB::unprepared(<<<'SQL'
 ALTER TABLE risk_controls
@@ -138,6 +147,27 @@ $fn$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_risk_observation_guard
 BEFORE UPDATE OR DELETE ON risk_observations
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_observation();
+
+CREATE OR REPLACE FUNCTION westbrook_guard_risk_observation_verification() RETURNS trigger AS $fn$
+DECLARE source_kind varchar(16);
+DECLARE recorder bigint;
+BEGIN
+    IF TG_OP <> 'INSERT' THEN
+        RAISE EXCEPTION 'Risk observation verification records are append-only';
+    END IF;
+    SELECT source_type, recorded_by INTO source_kind, recorder FROM risk_observations WHERE id = NEW.risk_observation_id;
+    IF source_kind NOT IN ('system', 'external') OR recorder = NEW.verified_by
+        OR length(trim(COALESCE(NEW.verification_note, ''))) < 8 THEN
+        RAISE EXCEPTION 'Only an independent reviewer may verify a system or external observation with a reason';
+    END IF;
+    RETURN NEW;
+END;
+$fn$ LANGUAGE plpgsql;
+
+CREATE TRIGGER westbrook_risk_observation_verification_guard
+BEFORE INSERT OR UPDATE OR DELETE ON risk_observation_verifications
+FOR EACH ROW EXECUTE FUNCTION westbrook_guard_risk_observation_verification();
+
 SQL);
         }
     }
@@ -145,9 +175,10 @@ SQL);
     public function down(): void
     {
         if (DB::getDriverName() === 'pgsql') {
-            DB::unprepared('DROP TRIGGER IF EXISTS westbrook_risk_observation_guard ON risk_observations; DROP FUNCTION IF EXISTS westbrook_guard_risk_observation(); DROP TRIGGER IF EXISTS westbrook_risk_control_guard ON risk_controls; DROP FUNCTION IF EXISTS westbrook_guard_risk_control();');
+            DB::unprepared('DROP TRIGGER IF EXISTS westbrook_risk_observation_verification_guard ON risk_observation_verifications; DROP FUNCTION IF EXISTS westbrook_guard_risk_observation_verification(); DROP TRIGGER IF EXISTS westbrook_risk_observation_guard ON risk_observations; DROP FUNCTION IF EXISTS westbrook_guard_risk_observation(); DROP TRIGGER IF EXISTS westbrook_risk_control_guard ON risk_controls; DROP FUNCTION IF EXISTS westbrook_guard_risk_control();');
         }
 
+        Schema::dropIfExists('risk_observation_verifications');
         Schema::dropIfExists('risk_observations');
         Schema::dropIfExists('risk_controls');
     }
