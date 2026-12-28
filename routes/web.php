@@ -22,15 +22,18 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/trading', [TradingController::class, 'index'])->middleware('can:trading.access')->name('trading.home');
         Route::post('/trading/profile', [TradingController::class, 'createProfile'])->middleware(['can:trading.profile.create.own', 'throttle:10,1'])->name('trading.profile.create');
         Route::post('/trading/profile/{profile}/revise', [TradingController::class, 'reviseProfile'])->middleware(['can:trading.profile.create.own', 'throttle:10,1'])->name('trading.profile.revise');
+        Route::put('/trading/profile/{profile}/draft', [TradingController::class, 'updateDraftProfile'])->middleware(['can:trading.profile.create.own', 'throttle:10,1'])->name('trading.profile.draft.update');
         Route::post('/trading/profile/{profile}/submit', [TradingController::class, 'submitProfile'])->middleware(['can:trading.profile.submit.own', 'throttle:10,1'])->name('trading.profile.submit');
         Route::post('/trading/management/profiles/{profile}/review', [TradingController::class, 'reviewProfile'])->middleware(['can:trading.profiles.review', 'throttle:10,1'])->name('trading.profiles.review');
         Route::post('/trading/management/profiles/{profile}/suspend', [TradingController::class, 'suspendProfile'])->middleware(['can:trading.profiles.suspend', 'throttle:10,1'])->name('trading.profiles.suspend');
         Route::post('/trading/management/mandates', [TradingController::class, 'createMandate'])->middleware(['can:trading.mandates.manage', 'throttle:10,1'])->name('trading.mandates.create');
         Route::post('/trading/management/mandates/{mandate}/submit', [TradingController::class, 'submitMandate'])->middleware(['can:trading.mandates.manage', 'throttle:10,1'])->name('trading.mandates.submit');
+        Route::put('/trading/management/mandates/{mandate}/draft', [TradingController::class, 'updateDraftMandate'])->middleware(['can:trading.mandates.manage', 'throttle:10,1'])->name('trading.mandates.draft.update');
         Route::post('/trading/management/mandates/{mandate}/review', [TradingController::class, 'reviewMandate'])->middleware(['can:trading.mandates.review', 'throttle:10,1'])->name('trading.mandates.review');
         Route::post('/trading/management/mandates/{mandate}/retire', [TradingController::class, 'retireMandate'])->middleware(['can:trading.mandates.manage', 'throttle:10,1'])->name('trading.mandates.retire');
         Route::post('/trading/management/assignments', [TradingController::class, 'createAssignment'])->middleware(['can:trading.assignments.manage', 'throttle:10,1'])->name('trading.assignments.create');
         Route::post('/trading/management/assignments/{assignment}/submit', [TradingController::class, 'submitAssignment'])->middleware(['can:trading.assignments.manage', 'throttle:10,1'])->name('trading.assignments.submit');
+        Route::put('/trading/management/assignments/{assignment}/draft', [TradingController::class, 'updateDraftAssignment'])->middleware(['can:trading.assignments.manage', 'throttle:10,1'])->name('trading.assignments.draft.update');
         Route::post('/trading/management/assignments/{assignment}/review', [TradingController::class, 'reviewAssignment'])->middleware(['can:trading.assignments.review', 'throttle:10,1'])->name('trading.assignments.review');
         Route::post('/trading/management/assignments/{assignment}/revoke', [TradingController::class, 'revokeAssignment'])->middleware(['can:trading.assignments.manage', 'throttle:10,1'])->name('trading.assignments.revoke');
         Route::get('/compliance', fn () => Inertia::render('Portals/Compliance'))->middleware('can:compliance.access')->name('compliance.home');
