@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
@@ -35,6 +36,11 @@ class RiskObservation extends Model
         static::deleting(function (): void {
             throw new LogicException('Risk observations are append-only and cannot be deleted.');
         });
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(RiskObservationReview::class, 'risk_observation_id')->orderByDesc('id');
     }
 
     public function control(): BelongsTo
