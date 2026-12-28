@@ -22,13 +22,14 @@ class RiskController extends Controller
                 ->orderByDesc('created_at')->paginate(25)->withQueryString(),
             'observations' => RiskObservation::query()->with([
                 'control:id,uuid,control_key,version,name,metric_key,measurement_unit,comparator,threshold,currency_code',
-                'recorder:id,name',
+                'recorder:id,name', 'verification.verifier:id,name',
             ])->orderByDesc('observed_at')->paginate(25)->withQueryString(),
             'permissions' => [
                 'create' => $request->user()->can('risk.controls.create'),
                 'review' => $request->user()->can('risk.controls.review'),
                 'retire' => $request->user()->can('risk.controls.retire'),
                 'recordObservation' => $request->user()->can('risk.observations.record'),
+                'verifyObservation' => $request->user()->can('risk.observations.verify'),
             ],
         ]);
     }
@@ -64,6 +65,15 @@ class RiskController extends Controller
         $service->retireControl($control, $data['reason'], $request->user(), $request);
 
         return back()->with('success', 'Risk control retired and retained for audit.');
+    }
+
+
+    public function verifyObservation(Request $request, string $observation, RiskControlService $service): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'min:8', 'max:500']]);
+        $service->verifyObservation($observation, $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Independent observation verification recorded.');
     }
 
     public function recordObservation(Request $request, RiskControlService $service): RedirectResponse
