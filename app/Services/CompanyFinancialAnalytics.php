@@ -22,22 +22,21 @@ class CompanyFinancialAnalytics
             : 'SUM(journal_lines.credit)';
         $bindings = $from ? [$from, $from, $from, $from, $from, $from] : [];
 
+        $select = sprintf(
+            'ledger_accounts.id as account_id, ledger_accounts.code, ledger_accounts.name, ledger_accounts.account_type, ledger_accounts.normal_balance, journal_lines.currency_code, %s as opening_debit, %s as opening_credit, %s as period_debit, %s as period_credit, CASE WHEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) > 0 THEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) ELSE 0 END as closing_debit, CASE WHEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) > 0 THEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) ELSE 0 END as closing_credit',
+            $openingDebit,
+            $openingCredit,
+            $periodDebit,
+            $periodCredit
+        );
+
         $rows = DB::table('journal_lines')
             ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')
             ->where('journal_entries.status', 'posted')
             ->when($to, fn ($q) => $q->whereDate('journal_entries.effective_date', '<=', $to))
             ->when($currency, fn ($q) => $q->where('journal_lines.currency_code', $currency))
-            ->selectRaw(
-                'ledger_accounts.id as account_id, ledger_accounts.code, ledger_accounts.name, ledger_accounts.account_type, ledger_accounts.normal_balance, journal_lines.currency_code, ' .
-                $openingDebit . ' as opening_debit, ' .
-                $openingCredit . ' as opening_credit, ' .
-                $periodDebit . ' as period_debit, ' .
-                $periodCredit . ' as period_credit, ' .
-                'CASE WHEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) > 0 THEN (SUM(journal_lines.debit) - SUM(journal_lines.credit)) ELSE 0 END as closing_debit, ' .
-                'CASE WHEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) > 0 THEN (SUM(journal_lines.credit) - SUM(journal_lines.debit)) ELSE 0 END as closing_credit',
-                $bindings
-            )
+            ->selectRaw($select, $bindings)
             ->groupBy('ledger_accounts.id', 'ledger_accounts.code', 'ledger_accounts.name', 'ledger_accounts.account_type', 'ledger_accounts.normal_balance', 'journal_lines.currency_code')
             ->orderBy('ledger_accounts.code')
             ->orderBy('journal_lines.currency_code')
