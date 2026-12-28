@@ -6,7 +6,6 @@ use App\Models\TraderMandateAssignment;
 use App\Models\TraderProfile;
 use App\Models\TradingMandate;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,7 +25,7 @@ class TraderPortalService
         ])->validate();
 
         return DB::transaction(function () use ($data, $actor, $request): TraderProfile {
-            abort_unless(!TraderProfile::query()->where('user_id', $actor->id)->exists(), 409, 'A trader profile already exists for this account.');
+            abort_unless(TraderProfile::query()->where('user_id', $actor->id)->doesntExist(), 409, 'A trader profile already exists for this account.');
             $profile = TraderProfile::create([
                 ...$data,
                 'uuid' => (string) Str::uuid(),
@@ -216,7 +215,7 @@ class TraderPortalService
             $mandate = TradingMandate::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($mandate->status === 'approved', 409, 'Only approved mandates can be retired.');
             abort_unless($mandate->created_by !== $actor->id, 403, 'The mandate maker cannot retire their own mandate.');
-            abort_unless(!$mandate->assignments()->where('status', 'active')->exists(), 409, 'Revoke active trader assignments before retiring this mandate.');
+            abort_unless($mandate->assignments()->where('status', 'active')->doesntExist(), 409, 'Revoke active trader assignments before retiring this mandate.');
             $mandate->forceFill([
                 'status' => 'retired',
                 'retired_by' => $actor->id,
@@ -298,7 +297,7 @@ class TraderPortalService
             if ($decision === 'approve') {
                 abort_unless($profile->status === 'approved' && $mandate->status === 'approved', 422, 'An assignment requires an approved trader profile and mandate.');
                 $this->assertAssignmentDates($assignment->effective_from->toDateString(), $assignment->effective_to?->toDateString(), $mandate);
-                abort_unless(!$this->hasOverlappingActiveAssignment($assignment), 409, 'An overlapping active assignment already exists for this trader and mandate.');
+                abort_unless($this->hasOverlappingActiveAssignment($assignment) === false, 409, 'An overlapping active assignment already exists for this trader and mandate.');
             }
 
             $assignment->forceFill([
