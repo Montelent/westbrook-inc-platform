@@ -50,6 +50,7 @@ class RiskControl extends Model
             $allowedRetirement = $originalStatus === 'approved'
                 && $control->status === 'retired'
                 && $control->retired_by !== null
+                && $control->retired_by !== $control->created_by
                 && $control->retired_at !== null
                 && strlen(trim((string) $control->retirement_reason)) >= 8
                 && count(array_diff($dirty, ['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at'])) === 0;
