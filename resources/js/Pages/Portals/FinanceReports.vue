@@ -9,7 +9,8 @@ type ActivityPage={data:Array<{journal_uuid:string;entry_number:string;journal_d
 const props=defineProps<{filters:{from:string|null;to:string|null;currency:string|null;account_id:number|null};accounts:Account[];currencies:Currency[];trialBalance:TrialRow[];balanceSheetSummary:Array<{account_type:string;currency_code:string;debit_total:string;credit_total:string;closing_debit:string;closing_credit:string}>;incomeExpense:Array<{account_id:number;code:string;name:string;account_type:string;currency_code:string;debit_total:string;credit_total:string}>;accountActivity:ActivityPage|null;reportBasis:Record<string,string>}>();
 const form=reactive({from:props.filters.from??'',to:props.filters.to??'',currency:props.filters.currency??'',account_id:props.filters.account_id?String(props.filters.account_id):''});
 function applyFilters(){router.get('/finance/reports',{from:form.from||undefined,to:form.to||undefined,currency:form.currency||undefined,account_id:form.account_id||undefined},{preserveState:true,replace:true});}
-function clearFilters(){form.from='';form.to='';form.currency='';form.account_id='';applyFilters();}\nfunction exportUrl(){const query=new URLSearchParams();if(form.from)query.set('from',form.from);if(form.to)query.set('to',form.to);if(form.currency)query.set('currency',form.currency);return '/finance/reports/trial-balance.csv?'+query.toString();}
+function clearFilters(){form.from='';form.to='';form.currency='';form.account_id='';applyFilters();}
+function exportUrl(){const query=new URLSearchParams();if(form.from)query.set('from',form.from);if(form.to)query.set('to',form.to);if(form.currency)query.set('currency',form.currency);return '/finance/reports/trial-balance.csv?'+query.toString();}
 function money(value:string){return value??'0.00000000';}
 </script>
 
