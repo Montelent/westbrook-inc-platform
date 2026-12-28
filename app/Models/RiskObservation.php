@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class RiskObservation extends Model
+{
+    public $timestamps = false;
+
+    protected $fillable = [
+        'uuid', 'risk_control_id', 'observed_value', 'measurement_unit', 'currency_code',
+        'scope_type', 'scope_reference', 'source_type', 'verification_status',
+        'source_reference', 'observed_at', 'notes', 'is_exception', 'recorded_by', 'created_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'observed_value' => 'decimal:8',
+            'observed_at' => 'datetime',
+            'created_at' => 'datetime',
+            'is_exception' => 'boolean',
+        ];
+    }
+
+    public function control(): BelongsTo
+    {
+        return $this->belongsTo(RiskControl::class, 'risk_control_id');
+    }
+
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+}
