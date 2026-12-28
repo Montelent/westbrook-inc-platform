@@ -8,6 +8,7 @@ use App\Models\LedgerAccount;
 use App\Models\LedgerPeriod;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CompanyFinancialAnalytics;
 use App\Services\FinanceControlService;
 use App\Services\JournalPostingService;
 use Database\Seeders\RolePermissionSeeder;
