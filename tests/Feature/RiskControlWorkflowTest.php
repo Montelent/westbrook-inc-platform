@@ -160,6 +160,7 @@ class RiskControlWorkflowTest extends TestCase
             $this->assertSame('Platform loss threshold', $control->fresh()->name);
         }
 
+        app(RiskControlService::class)->retireControl($control->uuid, 'Management approved retirement before version change.', $actors['reviewer'], $this->request());
         $payload = $this->payload('risk-control-key-000002');
         $payload['supersedes_uuid'] = $control->uuid;
         $payload['threshold'] = '12.00000000';
