@@ -11,7 +11,7 @@ class RiskControl extends Model
     protected $fillable = [
         'uuid', 'control_key', 'version', 'name', 'description', 'metric_key', 'measurement_unit',
         'comparator', 'threshold', 'currency_code', 'scope_type', 'scope_reference',
-        'effective_from', 'effective_to', 'status', 'supersedes_id', 'idempotency_key',
+        'effective_from', 'effective_to', 'status', 'supersedes_id', 'idempotency_key', 'payload_hash',
         'created_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
         'retired_by', 'retired_at', 'retirement_reason',
     ];
