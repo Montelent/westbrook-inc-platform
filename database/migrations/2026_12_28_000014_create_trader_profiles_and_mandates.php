@@ -107,12 +107,6 @@ BEGIN
         AND (to_jsonb(NEW) - ARRAY['specialization', 'experience_summary', 'strategy_description', 'updated_by', 'update_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['specialization', 'experience_summary', 'strategy_description', 'updated_by', 'update_note', 'updated_at']) THEN
         RETURN NEW;
     END IF;
-    IF OLD.status = 'draft' AND NEW.status = 'draft'
-        AND NEW.updated_by = OLD.created_by AND length(trim(COALESCE(NEW.update_note, ''))) >= 8
-        AND NEW.uuid = OLD.uuid AND NEW.mandate_code = OLD.mandate_code AND NEW.created_by = OLD.created_by
-        AND (to_jsonb(NEW) - ARRAY['name', 'description', 'strategy_reference', 'permitted_instruments', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['name', 'description', 'strategy_reference', 'permitted_instruments', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) THEN
-        RETURN NEW;
-    END IF;
     IF OLD.status = 'draft' AND NEW.status = 'in_review'
         AND NEW.submitted_at IS NOT NULL
         AND (to_jsonb(NEW) - ARRAY['status', 'submitted_at', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'submitted_at', 'updated_at']) THEN
@@ -149,6 +143,12 @@ BEGIN
     IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'Trading mandates cannot be deleted'; END IF;
     IF TG_OP = 'INSERT' THEN
         IF NEW.status <> 'draft' THEN RAISE EXCEPTION 'Trading mandates must begin as drafts'; END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'draft' AND NEW.status = 'draft'
+        AND NEW.updated_by = OLD.created_by AND length(trim(COALESCE(NEW.update_note, ''))) >= 8
+        AND NEW.uuid = OLD.uuid AND NEW.mandate_code = OLD.mandate_code AND NEW.created_by = OLD.created_by
+        AND (to_jsonb(NEW) - ARRAY['name', 'description', 'strategy_reference', 'permitted_instruments', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['name', 'description', 'strategy_reference', 'permitted_instruments', 'effective_from', 'effective_to', 'updated_by', 'update_note', 'updated_at']) THEN
         RETURN NEW;
     END IF;
     IF OLD.status = 'draft' AND NEW.status = 'in_review' AND NEW.submitted_at IS NOT NULL
