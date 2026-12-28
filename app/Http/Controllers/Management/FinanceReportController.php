@@ -90,5 +90,4 @@ class FinanceReportController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
-
 }
