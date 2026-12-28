@@ -29,7 +29,6 @@ class RiskControl extends Model
         ];
     }
 
-
     protected static function booted(): void
     {
         static::updating(function (RiskControl $control): void {
@@ -54,7 +53,7 @@ class RiskControl extends Model
                 && $control->retired_at !== null
                 && strlen(trim((string) $control->retirement_reason)) >= 8
                 && count(array_diff($dirty, ['status', 'retired_by', 'retired_at', 'retirement_reason', 'updated_at'])) === 0;
-            if (! $allowedSubmit && ! $allowedReview && ! $allowedRetirement) {
+            if (!$allowedSubmit && !$allowedReview && !$allowedRetirement) {
                 throw new LogicException('Risk controls may only change through validated workflow transitions.');
             }
         });
