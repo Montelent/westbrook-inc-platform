@@ -12,12 +12,12 @@ type Observation = {
     scope_type: string; scope_reference: string | null; source_type: string; verification_status: string;
     source_reference: string | null; observed_at: string; notes: string; is_exception: boolean;
     control: { control_key: string; version: number; name: string; metric_key: string; comparator: string; threshold: string };
-    recorder?: { name: string };
+    recorder?: { name: string }; verification?: { verification_note: string; verified_at: string; verifier?: { name: string } } | null;
 };
 const props = defineProps<{
     controls: { data: Control[]; links: Array<{ url: string | null; label: string; active: boolean }> };
     observations: { data: Observation[]; links: Array<{ url: string | null; label: string; active: boolean }> };
-    permissions: { create: boolean; review: boolean; retire: boolean; recordObservation: boolean };
+    permissions: { create: boolean; review: boolean; retire: boolean; recordObservation: boolean; verifyObservation: boolean };
 }>();
 
 const controlForm = useForm({
@@ -46,6 +46,7 @@ function retireControl(uuid: string) {
     router.post('/risk/controls/' + uuid + '/retire', { reason });
 }
 function changeObservationSource() { observationForm.verification_status = observationForm.source_type === 'estimated' ? 'estimated' : 'unverified'; }
+function verifyObservation(uuid: string) { const note = window.prompt('Describe the independent verification performed (minimum 8 characters):'); if (!note || note.trim().length < 8) return; router.post('/risk/observations/' + uuid + '/verify', { note }); }
 function recordObservation() {
     observationForm.post('/risk/observations', { onSuccess: () => observationForm.reset('observed_value', 'source_reference', 'notes') });
 }
@@ -105,7 +106,7 @@ function selectControl() {
                     <label class="text-xs text-slate-400">Scope<select v-model="observationForm.scope_type" class="field" @change="observationForm.scope_reference = &quot;&quot;"><option value="platform">Platform</option><option value="trader">Trader</option><option value="portfolio">Portfolio</option></select></label>
                     <label v-if="observationForm.scope_type !== 'platform'" class="text-xs text-slate-400">Scope reference<input v-model="observationForm.scope_reference" required maxlength="120" class="field" /></label>
                     <label class="text-xs text-slate-400">Source type<select v-model="observationForm.source_type" class="field" @change="changeObservationSource"><option value="manual">Manually reported</option><option value="external">External source</option><option value="system">System-derived</option><option value="estimated">Estimated</option></select></label>
-                    <label class="text-xs text-slate-400">Verification status<select v-model="observationForm.verification_status" class="field"><option value="unverified">Unverified</option><option value="verified" :disabled="observationForm.source_type === 'manual' || observationForm.source_type === 'estimated'">Verified</option><option value="estimated">Estimated</option></select></label>
+                    <label class="text-xs text-slate-400">Verification status<select v-model="observationForm.verification_status" class="field"><option value="unverified">Unverified</option><option value="estimated">Estimated</option></select></label>
                     <label class="text-xs text-slate-400">Observed at<input v-model="observationForm.observed_at" required type="datetime-local" class="field" /></label>
                     <label class="text-xs text-slate-400">Source reference (optional)<input v-model="observationForm.source_reference" maxlength="160" class="field" /></label>
                     <label class="text-xs text-slate-400 md:col-span-2">Notes<textarea v-model="observationForm.notes" required minlength="8" maxlength="1000" class="field" /></label>
@@ -146,9 +147,11 @@ function selectControl() {
                             <span class="rounded-full px-3 py-1 text-xs" :class="item.is_exception ? 'bg-rose-950 text-rose-300' : 'bg-slate-800 text-slate-300'">{{ item.is_exception ? 'Threshold exception' : 'Within configured threshold' }}</span>
                         </div>
                         <p class="mt-2 text-sm text-slate-200">{{ item.observed_value }} {{ item.measurement_unit }} · {{ item.currency_code || 'No currency' }} · {{ item.scope_type }} {{ item.scope_reference || '' }}</p>
-                        <p class="mt-1 text-xs text-slate-400">Source: {{ item.source_type }} · Verification: {{ item.verification_status }} · {{ item.observed_at }}</p>
+                        <p class="mt-1 text-xs text-slate-400">Source: {{ item.source_type }} · Verification: {{ item.verification ? 'independently verified' : item.verification_status }} · {{ item.observed_at }}</p>
                         <p class="mt-2 text-sm text-slate-400">{{ item.notes }}</p>
                         <p class="mt-1 text-xs text-slate-500">Recorded by {{ item.recorder?.name || '—' }} · Ref: {{ item.source_reference || 'Not supplied' }}</p>
+                        <p v-if="item.verification" class="mt-1 text-xs text-emerald-300">Verified by {{ item.verification.verifier?.name || 'authorised reviewer' }} · {{ item.verification.verified_at }} · {{ item.verification.verification_note }}</p>
+                        <button v-if="permissions.verifyObservation && !item.verification && ['system', 'external'].includes(item.source_type)" @click="verifyObservation(item.uuid)" class="mt-3 rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Verify independently</button>
                     </article>
                     <p v-if="!observations.data.length" class="py-8 text-center text-sm text-slate-500">No observations recorded.</p>
                 </div>
