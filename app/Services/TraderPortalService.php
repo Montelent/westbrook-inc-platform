@@ -70,7 +70,6 @@ class TraderPortalService
         });
     }
 
-
     public function updateDraftProfile(string $uuid, array $input, string $note, User $actor, Request $request): TraderProfile
     {
         $this->authorize($actor, 'trading.profile.create.own');
@@ -189,7 +188,6 @@ class TraderPortalService
             return $mandate;
         });
     }
-
 
     public function updateDraftMandate(string $uuid, array $input, string $note, User $actor, Request $request): TradingMandate
     {
@@ -318,7 +316,6 @@ class TraderPortalService
             return $assignment;
         });
     }
-
 
     public function updateDraftAssignment(string $uuid, array $input, string $note, User $actor, Request $request): TraderMandateAssignment
     {
