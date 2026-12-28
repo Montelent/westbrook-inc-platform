@@ -3,6 +3,7 @@
 use App\Http\Controllers\Management\AuditLogController;
 use App\Http\Controllers\Management\FinanceControlController;
 use App\Http\Controllers\Management\FinanceReportController;
+use App\Http\Controllers\Management\RiskController;
 use App\Http\Controllers\Management\StaffInvitationController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
@@ -32,7 +33,12 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/finance/treasury/reconciliations/{reconciliation}/lines/{line}/reinclude', [TreasuryController::class, 'reincludeLine'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.reinclude');
         Route::post('/finance/treasury/reconciliations/{reconciliation}/submit', [TreasuryController::class, 'submitReconciliation'])->middleware('can:treasury.reconciliation.manage')->name('finance.treasury.reconciliations.submit');
         Route::post('/finance/treasury/reconciliations/{reconciliation}/review', [TreasuryController::class, 'reviewReconciliation'])->middleware('can:treasury.reconciliation.review')->name('finance.treasury.reconciliations.review');
-        Route::get('/risk', fn () => Inertia::render('Portals/Risk'))->middleware('can:risk.access')->name('risk.home');
+        Route::get('/risk', [RiskController::class, 'index'])->middleware('can:risk.access')->name('risk.home');
+        Route::post('/risk/controls', [RiskController::class, 'createControl'])->middleware(['can:risk.controls.create', 'throttle:10,1'])->name('risk.controls.create');
+        Route::post('/risk/controls/{control}/submit', [RiskController::class, 'submitControl'])->middleware(['can:risk.controls.create', 'throttle:10,1'])->name('risk.controls.submit');
+        Route::post('/risk/controls/{control}/review', [RiskController::class, 'reviewControl'])->middleware(['can:risk.controls.review', 'throttle:10,1'])->name('risk.controls.review');
+        Route::post('/risk/controls/{control}/retire', [RiskController::class, 'retireControl'])->middleware(['can:risk.controls.retire', 'throttle:10,1'])->name('risk.controls.retire');
+        Route::post('/risk/observations', [RiskController::class, 'recordObservation'])->middleware(['can:risk.observations.record', 'throttle:20,1'])->name('risk.observations.create');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', fn () => Inertia::render('Portals/Investor'))->middleware(['privileged.mfa', 'can:investor.portal.access'])->name('investor.home');
         Route::post('/finance/accounts', [FinanceControlController::class, 'createAccount'])->middleware('can:finance.accounts.manage')->name('finance.accounts.create');
