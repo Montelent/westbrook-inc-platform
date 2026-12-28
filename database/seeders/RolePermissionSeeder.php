@@ -30,7 +30,7 @@ class RolePermissionSeeder extends Seeder
             'compliance' => ['name' => 'Compliance Officer', 'permissions' => ['compliance.access', 'compliance.cases.manage', 'audit.read']],
             'finance' => ['name' => 'Finance Officer', 'permissions' => ['finance.access', 'finance.reports.read', 'finance.ledger.read', 'finance.ledger.draft', 'finance.ledger.review', 'finance.accounts.manage', 'finance.periods.manage', 'finance.reconciliation.manage', 'finance.company_items.read', 'finance.company_items.create', 'finance.company_items.submit', 'finance.company_items.approve', 'finance.company_items.evidence.upload', 'finance.company_items.evidence.read', 'finance.company_items.cancel', 'treasury.access', 'treasury.accounts.manage', 'treasury.statements.import', 'treasury.reconciliation.manage', 'treasury.reconciliation.review', 'audit.read']],
             'operations' => ['name' => 'Operations', 'permissions' => ['operations.access', 'investor.profile.read', 'investor.documents.manage']],
-            'risk-officer' => ['name' => 'Risk Officer', 'permissions' => ['risk.access', 'risk.limits.manage', 'risk.controls.create', 'risk.controls.review', 'risk.controls.retire', 'risk.observations.record', 'risk.observations.verify', 'audit.read']],
+            'risk-officer' => ['name' => 'Risk Officer', 'permissions' => ['risk.access', 'risk.limits.manage', 'risk.controls.create', 'risk.controls.review', 'risk.controls.retire', 'risk.observations.record', 'risk.observations.verify', 'risk.observations.review', 'audit.read']],
         ];
         foreach ($roles as $slug => $definition) {
             $role = Role::updateOrCreate(['slug' => $slug], ['name' => $definition['name'], 'is_system' => true]);
