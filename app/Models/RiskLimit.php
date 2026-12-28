@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class RiskLimit extends Model
@@ -45,27 +47,27 @@ class RiskLimit extends Model
         });
     }
 
-    public function creator()
+    public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function reviewer()
+    public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
-    public function retirer()
+    public function retirer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'retired_by');
     }
 
-    public function revisionOf()
+    public function revisionOf(): BelongsTo
     {
         return $this->belongsTo(self::class, 'revision_of_id');
     }
 
-    public function revision()
+    public function revision(): HasOne
     {
         return $this->hasOne(self::class, 'revision_of_id');
     }
