@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Management;
 
-use App\Http\Controllers\Controller;
 use App\Models\TraderMandateAssignment;
 use App\Models\TraderProfile;
 use App\Models\TradingMandate;
@@ -12,7 +11,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class TradingController extends Controller
+class TradingController
 {
     public function index(Request $request): Response
     {
