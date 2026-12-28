@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/risk/controls/{control}/review', [RiskController::class, 'reviewControl'])->middleware(['can:risk.controls.review', 'throttle:10,1'])->name('risk.controls.review');
         Route::post('/risk/controls/{control}/retire', [RiskController::class, 'retireControl'])->middleware(['can:risk.controls.retire', 'throttle:10,1'])->name('risk.controls.retire');
         Route::post('/risk/observations', [RiskController::class, 'recordObservation'])->middleware(['can:risk.observations.record', 'throttle:20,1'])->name('risk.observations.create');
+        Route::post('/risk/observations/{observation}/verify', [RiskController::class, 'verifyObservation'])->middleware(['can:risk.observations.verify', 'throttle:20,1'])->name('risk.observations.verify');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', fn () => Inertia::render('Portals/Investor'))->middleware(['privileged.mfa', 'can:investor.portal.access'])->name('investor.home');
         Route::post('/finance/accounts', [FinanceControlController::class, 'createAccount'])->middleware('can:finance.accounts.manage')->name('finance.accounts.create');
