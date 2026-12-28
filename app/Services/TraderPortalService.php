@@ -70,6 +70,30 @@ class TraderPortalService
         });
     }
 
+
+    public function updateDraftProfile(string $uuid, array $input, string $note, User $actor, Request $request): TraderProfile
+    {
+        $this->authorize($actor, 'trading.profile.create.own');
+        $data = validator($input, [
+            'specialization' => ['required', 'string', 'min:3', 'max:120'],
+            'experience_summary' => ['required', 'string', 'min:8', 'max:1000'],
+            'strategy_description' => ['required', 'string', 'min:8', 'max:1000'],
+        ])->validate();
+        abort_unless(strlen(trim($note)) >= 8, 422, 'A draft update note of at least 8 characters is required.');
+
+        return DB::transaction(function () use ($uuid, $data, $note, $actor, $request): TraderProfile {
+            $profile = TraderProfile::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless($profile->user_id === $actor->id && $profile->status === 'draft', 403, 'Only the owner may update their draft profile.');
+            $profile->forceFill([...$data, 'updated_by' => $actor->id, 'update_note' => $note])->save();
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'trader.profile.draft_updated', 'Trader profile draft updated.', null, [
+                'profile_uuid' => $profile->uuid,
+                'update_note' => $note,
+            ]);
+
+            return $profile;
+        });
+    }
+
     public function submitProfile(string $uuid, User $actor, Request $request): TraderProfile
     {
         $this->authorize($actor, 'trading.profile.submit.own');
@@ -160,6 +184,34 @@ class TraderPortalService
                 'mandate_uuid' => $mandate->uuid,
                 'mandate_code' => $mandate->mandate_code,
                 'permitted_instruments' => $mandate->permitted_instruments,
+            ]);
+
+            return $mandate;
+        });
+    }
+
+
+    public function updateDraftMandate(string $uuid, array $input, string $note, User $actor, Request $request): TradingMandate
+    {
+        $this->authorize($actor, 'trading.mandates.manage');
+        $data = validator($input, [
+            'name' => ['required', 'string', 'min:3', 'max:160'],
+            'description' => ['required', 'string', 'min:8', 'max:1000'],
+            'strategy_reference' => ['nullable', 'string', 'max:160'],
+            'permitted_instruments' => ['required', 'array', 'min:1', 'max:50'],
+            'permitted_instruments.*' => ['required', 'string', 'min:1', 'max:40'],
+            'effective_from' => ['required', 'date_format:Y-m-d'],
+            'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
+        ])->validate();
+        abort_unless(strlen(trim($note)) >= 8, 422, 'A draft update note of at least 8 characters is required.');
+
+        return DB::transaction(function () use ($uuid, $data, $note, $actor, $request): TradingMandate {
+            $mandate = TradingMandate::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless($mandate->created_by === $actor->id && $mandate->status === 'draft', 403, 'Only the mandate maker may update their draft.');
+            $mandate->forceFill([...$data, 'updated_by' => $actor->id, 'update_note' => $note])->save();
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'trading.mandate.draft_updated', 'Trading mandate draft updated.', null, [
+                'mandate_uuid' => $mandate->uuid,
+                'update_note' => $note,
             ]);
 
             return $mandate;
@@ -261,6 +313,42 @@ class TraderPortalService
                 'assignment_uuid' => $assignment->uuid,
                 'profile_uuid' => $profile->uuid,
                 'mandate_uuid' => $mandate->uuid,
+            ]);
+
+            return $assignment;
+        });
+    }
+
+
+    public function updateDraftAssignment(string $uuid, array $input, string $note, User $actor, Request $request): TraderMandateAssignment
+    {
+        $this->authorize($actor, 'trading.assignments.manage');
+        $data = validator($input, [
+            'profile_uuid' => ['required', 'uuid', 'exists:trader_profiles,uuid'],
+            'mandate_uuid' => ['required', 'uuid', 'exists:trading_mandates,uuid'],
+            'effective_from' => ['required', 'date_format:Y-m-d'],
+            'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
+        ])->validate();
+        abort_unless(strlen(trim($note)) >= 8, 422, 'A draft update note of at least 8 characters is required.');
+
+        return DB::transaction(function () use ($uuid, $data, $note, $actor, $request): TraderMandateAssignment {
+            $assignment = TraderMandateAssignment::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            abort_unless($assignment->created_by === $actor->id && $assignment->status === 'draft', 403, 'Only the assignment maker may update their draft.');
+            $profile = TraderProfile::query()->lockForUpdate()->where('uuid', $data['profile_uuid'])->firstOrFail();
+            $mandate = TradingMandate::query()->lockForUpdate()->where('uuid', $data['mandate_uuid'])->firstOrFail();
+            abort_unless($profile->status === 'approved' && $mandate->status === 'approved', 422, 'An assignment requires an approved trader profile and mandate.');
+            $this->assertAssignmentDates($data['effective_from'], $data['effective_to'] ?? null, $mandate);
+            $assignment->forceFill([
+                'trader_profile_id' => $profile->id,
+                'trading_mandate_id' => $mandate->id,
+                'effective_from' => $data['effective_from'],
+                'effective_to' => $data['effective_to'] ?? null,
+                'updated_by' => $actor->id,
+                'update_note' => $note,
+            ])->save();
+            app(GovernanceAudit::class)->record($request, $actor->id, null, 'trading.assignment.draft_updated', 'Trader mandate assignment draft updated.', null, [
+                'assignment_uuid' => $assignment->uuid,
+                'update_note' => $note,
             ]);
 
             return $assignment;
