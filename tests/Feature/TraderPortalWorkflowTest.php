@@ -208,7 +208,6 @@ class TraderPortalWorkflowTest extends TestCase
         $this->assertFalse($actors['trader']->hasPermissionTo('trading.orders.approve'));
     }
 
-
     public function test_draft_profiles_mandates_and_assignments_are_editable_only_by_their_makers(): void
     {
         $actors = $this->actors();
