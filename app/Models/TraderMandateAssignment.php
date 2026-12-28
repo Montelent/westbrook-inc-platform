@@ -45,6 +45,26 @@ class TraderMandateAssignment extends Model
                 && $assignment->revoked_by !== null && $assignment->revoked_by !== $assignment->created_by
                 && $assignment->revoked_at !== null && strlen(trim((string) $assignment->revocation_reason)) >= 8
                 && count(array_diff($dirty, ['status', 'revoked_by', 'revoked_at', 'revocation_reason', 'updated_at'])) === 0;
+            if ($review && $assignment->status === 'active') {
+                $profile = TraderProfile::query()->find($assignment->trader_profile_id);
+                $mandate = TradingMandate::query()->find($assignment->trading_mandate_id);
+                if ($profile?->status !== 'approved' || $mandate?->status !== 'approved'
+                    || $assignment->effective_from->lt($mandate->effective_from)
+                    || ($mandate->effective_to !== null && ($assignment->effective_to === null || $assignment->effective_to->gt($mandate->effective_to)))) {
+                    throw new LogicException('An active assignment requires an approved trader profile and mandate within the mandate dates.');
+                }
+                $end = $assignment->effective_to?->toDateString() ?? '9999-12-31';
+                $overlap = static::query()->where('id', '<>', $assignment->id)
+                    ->where('trader_profile_id', $assignment->trader_profile_id)
+                    ->where('trading_mandate_id', $assignment->trading_mandate_id)
+                    ->where('status', 'active')
+                    ->whereDate('effective_from', '<=', $end)
+                    ->where(fn ($query) => $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $assignment->effective_from->toDateString()))
+                    ->exists();
+                if ($overlap) {
+                    throw new LogicException('Overlapping active trader mandate assignments are not allowed.');
+                }
+            }
             if (! $draftEdit && ! $submit && ! $review && ! $revoke) {
                 throw new LogicException('Trader mandate assignments may only change through controlled workflow transitions.');
             }
