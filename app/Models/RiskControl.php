@@ -4,7 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 class RiskControl extends Model
 {
