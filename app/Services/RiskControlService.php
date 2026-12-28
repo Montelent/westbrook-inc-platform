@@ -37,6 +37,7 @@ class RiskControlService
 
         if (! empty($data['currency_code'])) {
             $data['currency_code'] = strtoupper($data['currency_code']);
+            abort_unless(Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The control currency is inactive.');
         }
 
         $supersedesUuid = $data['supersedes_uuid'] ?? null;
@@ -79,7 +80,14 @@ class RiskControlService
                 'control_key' => $control->control_key,
                 'version' => $control->version,
                 'metric_key' => $control->metric_key,
+                'measurement_unit' => $control->measurement_unit,
+                'comparator' => $control->comparator,
+                'threshold' => $control->threshold,
+                'currency_code' => $control->currency_code,
                 'scope_type' => $control->scope_type,
+                'scope_reference' => $control->scope_reference,
+                'effective_from' => $control->effective_from->toDateString(),
+                'effective_to' => $control->effective_to?->toDateString(),
                 'supersedes_uuid' => $parent?->uuid,
             ]);
 
@@ -134,6 +142,7 @@ class RiskControlService
         return DB::transaction(function () use ($uuid, $reason, $actor, $request): RiskControl {
             $control = RiskControl::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($control->status === 'approved', 409, 'Only an approved control can be retired.');
+            abort_unless($control->created_by !== $actor->id, 403, 'The original maker cannot retire their own control.');
             $control->forceFill([
                 'status' => 'retired',
                 'retired_by' => $actor->id,
