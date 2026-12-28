@@ -12,7 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use LogicException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -171,7 +170,6 @@ class RiskControlWorkflowTest extends TestCase
         $this->assertSame($control->id, $version->supersedes_id);
         $this->assertSame('draft', $version->status);
     }
-
 
     public function test_external_observation_is_verified_only_by_a_different_authorised_reviewer(): void
     {
