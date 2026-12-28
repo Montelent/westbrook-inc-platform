@@ -155,7 +155,7 @@ BEGIN
     IF TG_OP = 'INSERT' THEN
         SELECT * INTO control_row FROM risk_controls WHERE id = NEW.risk_control_id;
         IF control_row.id IS NULL OR control_row.status <> 'approved'
-            OR NEW.observed_at > now()
+            OR NEW.observed_at > clock_timestamp() + interval '5 minutes'
             OR NEW.observed_at::date < control_row.effective_from
             OR (control_row.effective_to IS NOT NULL AND NEW.observed_at::date > control_row.effective_to)
             OR NEW.measurement_unit <> control_row.measurement_unit
