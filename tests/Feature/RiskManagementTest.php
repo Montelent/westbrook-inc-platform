@@ -71,6 +71,7 @@ class RiskManagementTest extends TestCase
         $draft = $service->createLimit($this->limitPayload(), $users['maker'], $this->request());
 
         $this->assertSame('draft', $draft->status);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.limit.created']);
         $service->submitLimit($draft->uuid, $users['maker'], $this->request());
 
         try {
@@ -83,6 +84,7 @@ class RiskManagementTest extends TestCase
         $approved = $service->reviewLimit($draft->uuid, 'approve', 'Independent policy review completed.', $users['reviewer'], $this->request());
         $this->assertSame('approved', $approved->status);
         $this->assertSame($users['reviewer']->id, $approved->reviewed_by);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.limit.approved']);
 
         $this->expectException(LogicException::class);
         $approved->forceFill(['threshold_value' => '99.00000000'])->save();
@@ -106,6 +108,7 @@ class RiskManagementTest extends TestCase
         $retired = $service->retireLimit($draft->uuid, 'Policy superseded by approved revision.', $users['reviewer'], $this->request());
         $this->assertSame('retired', $retired->status);
         $this->assertNotNull($retired->retired_at);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.limit.retired']);
     }
 
     public function test_approved_limit_revision_creates_a_new_draft_without_changing_parent(): void
@@ -148,6 +151,7 @@ class RiskManagementTest extends TestCase
         $this->assertSame('manual', $observation->source_type);
         $this->assertSame('open', $observation->status);
         $this->assertSame($users['maker']->id, $observation->created_by);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.observation.created']);
 
         try {
             $service->reviewObservation($observation->uuid, 'under_review', 'Self-review is not permitted.', $users['maker'], $this->request());
@@ -162,8 +166,29 @@ class RiskManagementTest extends TestCase
         $resolved = $service->reviewObservation($observation->uuid, 'resolve', 'Review completed and recorded.', $users['reviewer'], $this->request());
         $this->assertSame('resolved', $resolved->status);
         $this->assertSame($users['reviewer']->id, $resolved->resolved_by);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'risk.observation.resolved']);
 
         $this->expectException(LogicException::class);
         $resolved->forceFill(['description' => 'Attempt to rewrite the original observation.'])->save();
     }
+
+    public function test_users_without_risk_permissions_cannot_create_risk_limits(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $outsider = User::create([
+            'name' => 'Unauthorised User',
+            'email' => 'risk-outsider@example.test',
+            'password' => Hash::make('StrongPassword!234'),
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        try {
+            app(RiskManagementService::class)->createLimit($this->limitPayload(), $outsider, $this->request());
+            $this->fail('Users without risk management permissions must be denied.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+    }
+
 }
