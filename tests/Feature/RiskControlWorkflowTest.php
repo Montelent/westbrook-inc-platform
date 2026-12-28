@@ -142,6 +142,7 @@ class RiskControlWorkflowTest extends TestCase
             'scope_type' => 'platform',
             'source_type' => 'manual',
             'verification_status' => 'verified',
+            'source_reference' => 'MANUAL-UNVERIFIED-001',
             'observed_at' => now()->toIso8601String(),
             'notes' => 'Manually reported observation cannot be verified.',
         ], $actors['maker'], $this->request());
@@ -178,6 +179,7 @@ class RiskControlWorkflowTest extends TestCase
             'control_uuid' => $control->uuid, 'observed_value' => '9.00000000',
             'measurement_unit' => 'percent', 'scope_type' => 'platform',
             'source_type' => 'external', 'verification_status' => 'verified',
+            'source_reference' => 'EXTERNAL-VERIFIED-001',
             'observed_at' => now()->toIso8601String(),
             'notes' => 'External verified observation from a controlled source.',
         ], $actors['maker'], $this->request());
