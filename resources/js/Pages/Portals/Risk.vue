@@ -32,7 +32,7 @@ const observationForm = useForm({
     source_reference: '', observed_at: new Date().toISOString().slice(0, 16), notes: '',
 });
 function createControl() {
-    controlForm.post('/risk/controls', { onSuccess: () => controlForm.reset('control_key', 'name', 'description', 'metric_key', 'measurement_unit', 'threshold', 'currency_code', 'scope_reference', 'effective_from', 'effective_to', 'supersedes_uuid'); controlForm.idempotency_key = 'risk-control-' + crypto.randomUUID() });
+    controlForm.post('/risk/controls', { onSuccess: () => { controlForm.reset('control_key', 'name', 'description', 'metric_key', 'measurement_unit', 'threshold', 'currency_code', 'scope_reference', 'effective_from', 'effective_to', 'supersedes_uuid'); controlForm.idempotency_key = 'risk-control-' + crypto.randomUUID(); } });
 }
 function submitControl(uuid: string) { router.post('/risk/controls/' + uuid + '/submit', {}); }
 function reviewControl(uuid: string, decision: 'approve' | 'reject') {
