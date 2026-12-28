@@ -19,11 +19,11 @@ class RiskController extends Controller
 
         return Inertia::render('Portals/Risk', [
             'controls' => RiskControl::query()->with(['creator:id,name', 'reviewer:id,name'])
-                ->orderByDesc('created_at')->paginate(25)->withQueryString(),
+                ->orderByDesc('created_at')->paginate(25, ['*'], 'controls_page')->withQueryString(),
             'observations' => RiskObservation::query()->with([
                 'control:id,uuid,control_key,version,name,metric_key,measurement_unit,comparator,threshold,currency_code',
                 'recorder:id,name', 'verification.verifier:id,name',
-            ])->orderByDesc('observed_at')->paginate(25)->withQueryString(),
+             ])->orderByDesc('observed_at')->paginate(25, ['*'], 'observations_page')->withQueryString(),
             'permissions' => [
                 'create' => $request->user()->can('risk.controls.create'),
                 'review' => $request->user()->can('risk.controls.review'),
