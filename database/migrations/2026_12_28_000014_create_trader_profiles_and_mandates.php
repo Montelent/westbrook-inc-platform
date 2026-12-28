@@ -200,8 +200,8 @@ BEGIN
         AND NEW.reviewed_at IS NOT NULL AND length(trim(COALESCE(NEW.review_note, ''))) >= 8
         AND (to_jsonb(NEW) - ARRAY['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at']) = (to_jsonb(OLD) - ARRAY['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at']) THEN
         IF NEW.status = 'active' THEN
-            SELECT status INTO profile_status FROM trader_profiles WHERE id = NEW.trader_profile_id;
-            SELECT * INTO mandate_row FROM trading_mandates WHERE id = NEW.trading_mandate_id;
+            SELECT status INTO profile_status FROM trader_profiles WHERE id = NEW.trader_profile_id FOR UPDATE;
+            SELECT * INTO mandate_row FROM trading_mandates WHERE id = NEW.trading_mandate_id FOR UPDATE;
             IF profile_status <> 'approved' OR mandate_row.status <> 'approved'
                 OR NEW.effective_from < mandate_row.effective_from
                 OR (mandate_row.effective_to IS NOT NULL AND (NEW.effective_to IS NULL OR NEW.effective_to > mandate_row.effective_to))
