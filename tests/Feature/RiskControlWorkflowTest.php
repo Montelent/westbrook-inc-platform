@@ -222,14 +222,14 @@ class RiskControlWorkflowTest extends TestCase
         $actors = $this->actors();
         $control = $this->approvedControl($actors);
         try {
-            DB::table('risk_controls')->where('id', $control->id)->update(['name' => 'Direct SQL tampering']);
+            DB::transaction(fn () => DB::table('risk_controls')->where('id', $control->id)->update(['name' => 'Direct SQL tampering']));
             $this->fail('PostgreSQL must reject direct approved control mutation.');
         } catch (QueryException) {
             $this->assertDatabaseHas('risk_controls', ['id' => $control->id, 'name' => 'Platform loss threshold']);
         }
 
         try {
-            DB::table('risk_observations')->insert([
+            DB::transaction(fn () => DB::table('risk_observations')->insert([
                 'uuid' => '123e4567-e89b-12d3-a456-426614174099',
                 'risk_control_id' => $control->id,
                 'observed_value' => '9.00000000',
@@ -245,7 +245,7 @@ class RiskControlWorkflowTest extends TestCase
                 'is_exception' => false,
                 'recorded_by' => $actors['maker']->id,
                 'created_at' => now(),
-            ]);
+            ]));
             $this->fail('PostgreSQL must reject observations that do not match their control.');
         } catch (QueryException) {
             $this->assertDatabaseMissing('risk_observations', ['uuid' => '123e4567-e89b-12d3-a456-426614174099']);
@@ -261,13 +261,13 @@ class RiskControlWorkflowTest extends TestCase
         ], $actors['maker'], $this->request());
         $verification = app(RiskControlService::class)->verifyObservation($observation->uuid, 'Independent source document comparison completed.', $actors['reviewer'], $this->request());
         try {
-            DB::table('risk_observation_verifications')->where('id', $verification->id)->update(['verification_note' => 'Tampered verification']);
+            DB::transaction(fn () => DB::table('risk_observation_verifications')->where('id', $verification->id)->update(['verification_note' => 'Tampered verification']));
             $this->fail('PostgreSQL must reject direct verification record mutation.');
         } catch (QueryException) {
             $this->assertDatabaseHas('risk_observation_verifications', ['id' => $verification->id, 'verification_note' => 'Independent source document comparison completed.']);
         }
         try {
-            DB::table('risk_observations')->where('id', $observation->id)->update(['notes' => 'Direct SQL tampering']);
+            DB::transaction(fn () => DB::table('risk_observations')->where('id', $observation->id)->update(['notes' => 'Direct SQL tampering']));
             $this->fail('PostgreSQL must reject direct observation mutation.');
         } catch (QueryException) {
             $this->assertDatabaseHas('risk_observations', ['id' => $observation->id, 'notes' => 'External verified observation from a controlled source.']);
