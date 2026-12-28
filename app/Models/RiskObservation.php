@@ -25,6 +25,16 @@ class RiskObservation extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new LogicException('Risk observations are append-only and cannot be changed.');
+        });
+        static::deleting(function (): void {
+            throw new LogicException('Risk observations are append-only and cannot be deleted.');
+        });
+    }
+
     public function control(): BelongsTo
     {
         return $this->belongsTo(RiskControl::class, 'risk_control_id');
