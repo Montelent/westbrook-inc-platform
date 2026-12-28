@@ -92,7 +92,7 @@ BEGIN
             SELECT * INTO parent_control FROM risk_controls WHERE id = NEW.supersedes_id FOR UPDATE;
             IF parent_control.id IS NULL OR parent_control.control_key <> NEW.control_key
                 OR NEW.version <> parent_control.version + 1
-                OR parent_control.status NOT IN ('approved', 'retired', 'rejected') THEN
+                OR parent_control.status NOT IN ('retired', 'rejected') THEN
                 RAISE EXCEPTION 'A new risk control version must supersede the latest approved, retired or rejected version';
             END IF;
         ELSIF NEW.version <> 1 THEN
