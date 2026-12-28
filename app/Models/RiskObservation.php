@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class RiskObservation extends Model
@@ -39,6 +40,11 @@ class RiskObservation extends Model
     public function control(): BelongsTo
     {
         return $this->belongsTo(RiskControl::class, 'risk_control_id');
+    }
+
+    public function verification(): HasOne
+    {
+        return $this->hasOne(RiskObservationVerification::class, 'risk_observation_id');
     }
 
     public function recorder(): BelongsTo
