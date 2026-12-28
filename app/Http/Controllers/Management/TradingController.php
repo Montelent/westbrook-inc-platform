@@ -82,6 +82,20 @@ class TradingController
         return back()->with('success', 'Rejected trader profile revised as a new draft.');
     }
 
+
+    public function updateDraftProfile(Request $request, string $profile, TraderPortalService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'specialization' => ['required', 'string', 'min:3', 'max:120'],
+            'experience_summary' => ['required', 'string', 'min:8', 'max:1000'],
+            'strategy_description' => ['required', 'string', 'min:8', 'max:1000'],
+            'note' => ['required', 'string', 'min:8', 'max:500'],
+        ]);
+        $service->updateDraftProfile($profile, $data, $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Trader profile draft updated.');
+    }
+
     public function submitProfile(Request $request, string $profile, TraderPortalService $service): RedirectResponse
     {
         $service->submitProfile($profile, $request->user(), $request);
@@ -115,6 +129,24 @@ class TradingController
         return back()->with('success', 'Trading mandate saved as a draft.');
     }
 
+
+    public function updateDraftMandate(Request $request, string $mandate, TraderPortalService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:160'],
+            'description' => ['required', 'string', 'min:8', 'max:1000'],
+            'strategy_reference' => ['nullable', 'string', 'max:160'],
+            'permitted_instruments' => ['required', 'array', 'min:1', 'max:50'],
+            'permitted_instruments.*' => ['required', 'string', 'min:1', 'max:40'],
+            'effective_from' => ['required', 'date_format:Y-m-d'],
+            'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
+            'note' => ['required', 'string', 'min:8', 'max:500'],
+        ]);
+        $service->updateDraftMandate($mandate, $data, $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Trading mandate draft updated.');
+    }
+
     public function submitMandate(Request $request, string $mandate, TraderPortalService $service): RedirectResponse
     {
         $service->submitMandate($mandate, $request->user(), $request);
@@ -146,6 +178,21 @@ class TradingController
         $service->createAssignment($request->all(), $request->user(), $request);
 
         return back()->with('success', 'Trader mandate assignment saved as a draft.');
+    }
+
+
+    public function updateDraftAssignment(Request $request, string $assignment, TraderPortalService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'profile_uuid' => ['required', 'uuid', 'exists:trader_profiles,uuid'],
+            'mandate_uuid' => ['required', 'uuid', 'exists:trading_mandates,uuid'],
+            'effective_from' => ['required', 'date_format:Y-m-d'],
+            'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
+            'note' => ['required', 'string', 'min:8', 'max:500'],
+        ]);
+        $service->updateDraftAssignment($assignment, $data, $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Trader mandate assignment draft updated.');
     }
 
     public function submitAssignment(Request $request, string $assignment, TraderPortalService $service): RedirectResponse
