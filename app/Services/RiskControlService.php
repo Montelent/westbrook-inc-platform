@@ -182,11 +182,15 @@ class RiskControlService
         return DB::transaction(function () use ($data, $actor, $request): RiskObservation {
             $control = RiskControl::query()->lockForUpdate()->where('uuid', $data['control_uuid'])->firstOrFail();
             abort_unless($control->status === 'approved', 422, 'Observations can only be recorded against an approved risk control.');
-            $observedAt = Carbon::parse($data['observed_at']);\n            abort_unless($observedAt->lessThanOrEqualTo(now()), 422, 'Future-dated observations are not accepted.');
+            $observedAt = Carbon::parse($data['observed_at']);
+            abort_unless($observedAt->lessThanOrEqualTo(now()), 422, 'Future-dated observations are not accepted.');
             abort_unless($observedAt->toDateString() >= $control->effective_from->toDateString()
                 && ($control->effective_to === null || $observedAt->toDateString() <= $control->effective_to->toDateString()), 422, 'The observation date is outside the control effective period.');
             abort_unless($control->measurement_unit === $data['measurement_unit'], 422, 'The observation measurement unit does not match the control.');
-            abort_unless($control->currency_code === $data['currency_code'], 422, 'The observation currency does not match the control.');\n            if ($data['currency_code'] !== null) {\n                abort_unless(Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The observation currency is inactive.');\n            }
+            abort_unless($control->currency_code === $data['currency_code'], 422, 'The observation currency does not match the control.');
+            if ($data['currency_code'] !== null) {
+                abort_unless(Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The observation currency is inactive.');
+            }
             abort_unless($control->scope_type === $data['scope_type'] && $control->scope_reference === ($data['scope_reference'] ?? null), 422, 'The observation scope does not match the control.');
 
             $breached = DB::table('risk_controls')
