@@ -230,6 +230,29 @@ class RiskControlWorkflowTest extends TestCase
             $this->assertDatabaseHas('risk_controls', ['id' => $control->id, 'name' => 'Platform loss threshold']);
         }
 
+        try {
+            DB::table('risk_observations')->insert([
+                'uuid' => '123e4567-e89b-12d3-a456-426614174099',
+                'risk_control_id' => $control->id,
+                'observed_value' => '9.00000000',
+                'measurement_unit' => 'wrong-unit',
+                'currency_code' => null,
+                'scope_type' => 'platform',
+                'scope_reference' => null,
+                'source_type' => 'external',
+                'verification_status' => 'unverified',
+                'source_reference' => 'PG-MISMATCHED-SOURCE',
+                'observed_at' => now(),
+                'notes' => 'Direct SQL observation with mismatched metric unit.',
+                'is_exception' => false,
+                'recorded_by' => $actors['maker']->id,
+                'created_at' => now(),
+            ]);
+            $this->fail('PostgreSQL must reject observations that do not match their control.');
+        } catch (QueryException) {
+            $this->assertDatabaseMissing('risk_observations', ['uuid' => '123e4567-e89b-12d3-a456-426614174099']);
+        }
+
         $observation = app(RiskControlService::class)->recordObservation([
             'control_uuid' => $control->uuid, 'observed_value' => '9.00000000',
             'measurement_unit' => 'percent', 'scope_type' => 'platform',
