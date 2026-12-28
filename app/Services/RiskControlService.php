@@ -37,7 +37,7 @@ class RiskControlService
 
         abort_unless($data['scope_type'] !== 'platform' || empty($data['scope_reference']), 422, 'Platform-wide controls cannot have a scope reference.');
 
-        if (! empty($data['currency_code'])) {
+        if (!empty($data['currency_code'])) {
             $data['currency_code'] = strtoupper($data['currency_code']);
             abort_unless(Currency::query()->where('code', $data['currency_code'])->where('is_active', true)->exists(), 422, 'The control currency is inactive.');
         }
@@ -272,7 +272,6 @@ class RiskControlService
             return $verification;
         });
     }
-
 
     public function reviewObservation(string $uuid, string $decision, string $note, User $actor, Request $request): RiskObservationReview
     {
