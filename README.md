@@ -62,6 +62,10 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 18 — Investor account foundation](docs/roadmap/step-18-investor-account-foundation.md)
 - [Phase 2 completion and production-readiness gate](docs/roadmap/phase-2-completion-and-production-readiness.md)
 
+### Phase 3 — Institutional expansion
+
+- [Step 19 — Market-data foundation](docs/roadmap/step-19-market-data-foundation.md)
+
 ## Important financial and regulatory boundary
 
 This repository is a software project, not evidence of regulatory authorization. Before enabling investment solicitation, accepting funds, custody, discretionary management or trading on behalf of clients, the business model and operating permissions must be reviewed by qualified legal, regulatory and accounting professionals in each relevant jurisdiction.
