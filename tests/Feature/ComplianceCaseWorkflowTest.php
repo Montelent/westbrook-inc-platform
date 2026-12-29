@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\ComplianceCase;
-use App\Models\ComplianceCaseNote;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ComplianceCaseService;
@@ -11,8 +10,8 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
