@@ -44,6 +44,7 @@ class ComplianceController
 
         return Inertia::render('Portals/Compliance', [
             'cases' => $cases,
+            'currentUserId' => $user->id,
             'assignees' => $assignees,
             'filters' => $filters,
             'permissions' => [
