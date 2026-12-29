@@ -12,7 +12,9 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -139,6 +141,27 @@ class ComplianceCaseWorkflowTest extends TestCase
         $this->assertFalse($actors['trader']->hasPermissionTo('compliance.access'));
         $this->assertFalse($actors['trader']->hasPermissionTo('compliance.cases.read'));
         $this->assertFalse($actors['trader']->hasPermissionTo('compliance.cases.create'));
+    }
+
+    public function test_compliance_register_is_available_only_to_authorised_compliance_and_management_users(): void
+    {
+        $actors = $this->actors();
+        $case = $this->createCase($actors['creator']);
+        $actors['creator']->forceFill([
+            'two_factor_secret' => Crypt::encryptString('test-secret'),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->actingAs($actors['creator'])->get('/compliance')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Portals/Compliance')
+                ->has('cases', 1)
+                ->where('cases.0.uuid', $case->uuid)
+                ->where('currentUserId', $actors['creator']->id)
+                ->has('assignees', 2)
+            );
+
+        $this->actingAs($actors['trader'])->get('/compliance')->assertForbidden();
     }
 
     public function test_postgres_rejects_case_and_note_mutation(): void
