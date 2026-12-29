@@ -20,6 +20,7 @@ class HandleInertiaRequests extends Middleware
                 'twoFactorEnabled' => $request->user()->hasEnabledTwoFactorAuthentication(),
             ] : null],
             'flash' => ['status' => fn () => $request->session()->get('status'), 'notice' => fn () => $request->session()->get('notice')],
+            'notificationsUnreadCount' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
         ];
     }
 }
