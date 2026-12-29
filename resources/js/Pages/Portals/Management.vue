@@ -8,6 +8,7 @@ import { Head } from '@inertiajs/vue3';
         <p class="mt-3 text-slate-400">Access-controlled management area.</p>
         <nav class="mt-6 flex flex-wrap gap-3">
             <a href="/risk" class="rounded-lg border border-emerald-800 bg-slate-900 px-4 py-3 text-sm text-emerald-300 hover:border-emerald-500">Risk controls & observations</a>
+            <a href="/compliance" class="rounded-lg border border-emerald-800 bg-slate-900 px-4 py-3 text-sm text-emerald-300 hover:border-emerald-500">Compliance case management</a>
         </nav>
     </main>
 </template>
