@@ -43,7 +43,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 ## Project status
 
 - The architecture, Laravel foundation, authentication/MFA, governance, secure staff invitations, double-entry ledger, finance controls, treasury statement ingestion/reconciliation, company revenue and expense controls, financial analytics, risk management, trader portal/activity reporting, compliance case management, in-app notifications, FX reference-rate governance and investor profile onboarding are implemented in the consolidated Phase 2 integration.
-- The consolidated mainline integration is tracked in [PR #28](https://github.com/Montelent/westbrook-inc-platform/pull/28). It must pass the full PHP 8.3/8.6, Pint, TypeScript, production build and PostgreSQL 18 checks before merging.
+- The Phase 2 implementation was consolidated into `main` through [PR #28](https://github.com/Montelent/westbrook-inc-platform/pull/28) on 29 December 2026 after PHP 8.3/8.6, Pint, TypeScript, production build and PostgreSQL 18 checks passed.
 - Phase 2 foundations do not enable real-money operations. Investor funding, deposits/withdrawals, subscriptions/redemptions, trade execution, FX conversion, automated valuation, fee/tax calculations and settlement remain excluded.
 - Phase 3 integrations—including market data, MT5/exchange connectivity, AI financial intelligence and institutional portfolio modelling—are not implemented.
 - Hostinger shared-hosting and Supabase PostgreSQL runtime connectivity, private object storage, backups, mail delivery, malware scanning and production operational controls have not yet been validated.
@@ -60,6 +60,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 16 — In-app notifications](docs/roadmap/step-16-in-app-notifications.md)
 - [Step 17 — FX reference-rate governance](docs/roadmap/step-17-fx-rate-governance.md)
 - [Step 18 — Investor account foundation](docs/roadmap/step-18-investor-account-foundation.md)
+- [Phase 2 completion and production-readiness gate](docs/roadmap/phase-2-completion-and-production-readiness.md)
 
 ## Important financial and regulatory boundary
 
