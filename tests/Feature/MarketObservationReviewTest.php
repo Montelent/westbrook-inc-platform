@@ -1,22 +1,22 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\MarketObservationReview;
-use App\\Models\\Role;
-use App\\Models\\User;
-use App\\Services\\MarketDataObservationService;
-use App\\Services\\MarketInstrumentService;
-use App\\Services\\MarketObservationReviewService;
-use Database\\Seeders\\CurrencySeeder;
-use Database\\Seeders\\RolePermissionSeeder;
-use Illuminate\\Database\\QueryException;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Symfony\\Component\\HttpKernel\\Exception\\HttpException;
-use Tests\\TestCase;
+use App\Models\MarketObservationReview;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\MarketDataObservationService;
+use App\Services\MarketInstrumentService;
+use App\Services\MarketObservationReviewService;
+use Database\Seeders\CurrencySeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
 
 class MarketObservationReviewTest extends TestCase
 {
@@ -54,7 +54,7 @@ class MarketObservationReviewTest extends TestCase
         ];
     }
 
-    private function observation(User $recorder): \\App\\Models\\MarketDataObservation
+    private function observation(User $recorder): \App\Models\MarketDataObservation
     {
         $instrument = app(MarketInstrumentService::class)->create([
             'symbol' => 'NVDA', 'name' => 'NVIDIA Corporation', 'asset_class' => 'equity',
