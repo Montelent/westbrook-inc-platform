@@ -155,7 +155,8 @@ class PlatformNotificationTest extends TestCase
         app(TraderActivityService::class)->submit($record->uuid, $actors['trader'], $this->request());
         app(TraderActivityService::class)->review($record->uuid, 'verify', 'Source reference reviewed independently.', $actors['reviewer'], $this->request());
 
-        $notification = $actors['trader']->notifications()->where('data->event_key', 'trading.activity.verified')->firstOrFail();
+        $notification = $actors['trader']->notifications()->get()->first(fn ($item) => $item->data['event_key'] === 'trading.activity.verified');
+        $this->assertNotNull($notification);
         $this->assertSame('trading.activity.verified', $notification->data['event_key']);
         $this->assertSame('/trading/activity', $notification->data['action_url']);
     }
