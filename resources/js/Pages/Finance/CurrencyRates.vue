@@ -6,7 +6,7 @@ type Currency = { code: string; name: string; minor_units: number };
 type Rate = {
     uuid: string; base_currency_code: string; quote_currency_code: string; rate: string; effective_at: string;
     source_type: string; source_reference: string; source_note: string; status: string; update_note: string | null;
-    review_note: string | null; creator?: { name: string }; reviewer?: { name: string };
+    review_note: string | null; creator?: { id: number; name: string }; reviewer?: { name: string };
     base_currency?: Currency; quote_currency?: Currency;
 };
 const props = defineProps<{
@@ -14,6 +14,7 @@ const props = defineProps<{
     currencies: Currency[];
     filters: { base_currency_code?: string | null; quote_currency_code?: string | null; status?: string | null; from?: string | null; to?: string | null };
     permissions: { create: boolean; submit: boolean; review: boolean };
+    currentUserId: number;
 }>();
 const form = useForm({
     base_currency_code: 'NGN',
@@ -121,7 +122,7 @@ function humanize(value: string) { return value.replaceAll('_', ' '); }
                         <p class="mt-2 text-sm text-slate-300">{{ item.source_note }}</p>
                         <p v-if="item.review_note" class="mt-2 text-xs text-amber-300">Review: {{ item.review_note }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <button v-if="permissions.create && item.status === 'draft' && item.creator" @click="editDraft(item)" class="rounded border border-slate-700 px-3 py-1.5 text-xs">Edit draft</button>
+                            <button v-if="permissions.create && item.status === 'draft' && item.creator?.id === currentUserId" @click="editDraft(item)" class="rounded border border-slate-700 px-3 py-1.5 text-xs">Edit draft</button>
                             <button v-if="permissions.submit && item.status === 'draft'" @click="submitRate(item.uuid)" class="rounded border border-amber-800 px-3 py-1.5 text-xs text-amber-300">Submit for review</button>
                             <button v-if="permissions.review && item.status === 'in_review'" @click="reviewRate(item.uuid, 'verify')" class="rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Verify source</button>
                             <button v-if="permissions.review && item.status === 'in_review'" @click="reviewRate(item.uuid, 'reject')" class="rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300">Reject</button>
