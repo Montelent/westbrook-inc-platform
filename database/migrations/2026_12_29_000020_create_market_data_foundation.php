@@ -78,6 +78,10 @@ SQL);
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS westbrook_market_observation_guard ON market_data_observations; DROP FUNCTION IF EXISTS westbrook_guard_market_observation();');
+        }
+
         Schema::dropIfExists('market_data_observations');
         Schema::dropIfExists('market_instruments');
     }
