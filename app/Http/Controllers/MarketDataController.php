@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\MarketDataObservation;
-use App\\Models\\MarketInstrument;
-use App\\Services\\MarketDataObservationService;
-use App\\Services\\MarketInstrumentService;
-use App\\Services\\MarketObservationReviewService;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Models\MarketDataObservation;
+use App\Models\MarketInstrument;
+use App\Services\MarketDataObservationService;
+use App\Services\MarketInstrumentService;
+use App\Services\MarketObservationReviewService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class MarketDataController
 {
