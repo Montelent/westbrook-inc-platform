@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\InvestorAccountService;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -187,7 +188,7 @@ class InvestorAccountWorkflowTest extends TestCase
         try {
             DB::transaction(fn () => DB::table('investor_profiles')->where('id', $profile->id)->update(['legal_name' => 'Tampered Name']));
             $this->fail('PostgreSQL must reject direct investor profile changes.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseHas('investor_profiles', ['id' => $profile->id, 'legal_name' => 'Alex Morgan']);
         }
 
