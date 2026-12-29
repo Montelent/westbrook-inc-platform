@@ -25,6 +25,12 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->middleware('throttle:10,1')->name('notifications.read-all');
     Route::middleware('privileged.mfa')->group(function (): void {
         Route::get('/management', fn () => Inertia::render('Portals/Management'))->middleware('can:management.access')->name('management.home');
+        Route::get('/investor', [InvestorAccountController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.home');
+        Route::post('/investor/profile', [InvestorAccountController::class, 'create'])->middleware(['can:investor.profile.create.own', 'throttle:10,1'])->name('investor.profile.create');
+        Route::put('/investor/profile/{profile}', [InvestorAccountController::class, 'update'])->middleware(['can:investor.profile.create.own', 'throttle:10,1'])->name('investor.profile.update');
+        Route::post('/investor/profile/{profile}/submit', [InvestorAccountController::class, 'submit'])->middleware(['can:investor.profile.submit.own', 'throttle:10,1'])->name('investor.profile.submit');
+        Route::post('/investor/management/profiles/{profile}/review', [InvestorAccountController::class, 'review'])->middleware(['can:investor.profiles.review', 'throttle:10,1'])->name('investor.profiles.review');
+        Route::post('/investor/management/profiles/{profile}/suspend', [InvestorAccountController::class, 'suspend'])->middleware(['can:investor.profiles.suspend', 'throttle:10,1'])->name('investor.profiles.suspend');
         Route::get('/trading', [TradingController::class, 'index'])->middleware('can:trading.access')->name('trading.home');
         Route::post('/trading/profile', [TradingController::class, 'createProfile'])->middleware(['can:trading.profile.create.own', 'throttle:10,1'])->name('trading.profile.create');
         Route::post('/trading/profile/{profile}/revise', [TradingController::class, 'reviseProfile'])->middleware(['can:trading.profile.create.own', 'throttle:10,1'])->name('trading.profile.revise');
