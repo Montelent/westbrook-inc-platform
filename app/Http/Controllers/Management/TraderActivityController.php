@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Management;
 
-use App\Http\Controllers\Management\TradingController;
 use App\Models\TraderActivityRecord;
 use App\Models\TraderMandateAssignment;
 use App\Models\TraderProfile;
@@ -42,11 +41,11 @@ class TraderActivityController
             'creator:id,name',
             'reviewer:id,name',
         ]);
-        foreach (['from' => 'trade_date >= ?', 'to' => 'trade_date <= ?'] as $key => $unused) {
-            if (! empty($filters[$key])) {
-                $operator = $key === 'from' ? '>=' : '<=';
-                $managementQuery->where('trade_date', $operator, $filters[$key]);
-            }
+        if (! empty($filters['from'])) {
+            $managementQuery->whereDate('trade_date', '>=', $filters['from']);
+        }
+        if (! empty($filters['to'])) {
+            $managementQuery->whereDate('trade_date', '<=', $filters['to']);
         }
         if (! empty($filters['status'])) {
             $managementQuery->where('status', $filters['status']);
