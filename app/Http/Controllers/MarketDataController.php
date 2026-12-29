@@ -4,7 +4,8 @@ namespace App\\Http\\Controllers;
 
 use App\\Models\\MarketDataObservation;
 use App\\Models\\MarketInstrument;
-use App\\Services\\MarketDataObservationService;\nuse App\\Services\\MarketInstrumentService;
+use App\\Services\\MarketDataObservationService;
+use App\\Services\\MarketInstrumentService;
 use Illuminate\\Http\\RedirectResponse;
 use Illuminate\\Http\\Request;
 use Inertia\\Inertia;
@@ -26,7 +27,14 @@ class MarketDataController
         ]);
     }
 
-    public function createInstrument(Request $request, MarketInstrumentService $service): RedirectResponse\n    {\n        $service->create($request->all(), $request->user(), $request);\n\n        return back()->with('success', 'Market instrument registered.');\n    }\n\n    public function record(Request $request, MarketDataObservationService $service): RedirectResponse
+    public function createInstrument(Request $request, MarketInstrumentService $service): RedirectResponse
+    {
+        $service->create($request->all(), $request->user(), $request);
+
+        return back()->with('success', 'Market instrument registered.');
+    }
+
+    public function record(Request $request, MarketDataObservationService $service): RedirectResponse
     {
         $service->record($request->all(), $request->user(), $request);
 
