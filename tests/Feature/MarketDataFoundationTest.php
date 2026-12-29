@@ -170,4 +170,37 @@ class MarketDataFoundationTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('MarketData/Index')->where('permissions.manageInstruments', false));
         $this->actingAs($actors['trader'])->get('/market-data')->assertForbidden();
     }
+
+    public function test_postgres_rejects_direct_market_observation_mutation_and_deletion(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL-only market observation guard.');
+        }
+
+        $actors = $this->actors();
+        $instrument = app(MarketInstrumentService::class)->create([
+            'symbol' => 'TSLA', 'name' => 'Tesla Inc.', 'asset_class' => 'equity',
+            'quote_currency_code' => 'USD',
+        ], $actors['risk'], $this->request());
+        $observation = app(MarketDataObservationService::class)->record([
+            'instrument_uuid' => $instrument->uuid, 'provider_code' => 'test-feed',
+            'provider_reference' => 'tsla-postgres-guard', 'quote_currency_code' => 'USD',
+            'last_price' => '450.00', 'observed_at' => now()->toIso8601String(),
+            'payload_hash' => hash('sha256', 'tsla-payload'),
+        ], $actors['risk'], $this->request());
+
+        try {
+            DB::transaction(fn () => DB::table('market_data_observations')->where('id', $observation->id)->update(['last_price' => '451.00']));
+            $this->fail('PostgreSQL must reject direct market observation mutation.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('market_data_observations', ['id' => $observation->id, 'last_price' => '450.000000000000']);
+        }
+
+        try {
+            DB::transaction(fn () => DB::table('market_data_observations')->where('id', $observation->id)->delete());
+            $this->fail('PostgreSQL must reject market observation deletion.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('market_data_observations', ['id' => $observation->id]);
+        }
+    }
 }
