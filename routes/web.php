@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Management\AuditLogController;
 use App\Http\Controllers\Management\ComplianceController;
+use App\Http\Controllers\Management\CurrencyExchangeRateController;
 use App\Http\Controllers\Management\FinanceControlController;
 use App\Http\Controllers\Management\FinanceReportController;
 use App\Http\Controllers\Management\RiskController;
@@ -55,6 +56,11 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/compliance/cases/{case}/close', [ComplianceController::class, 'close'])->middleware(['can:compliance.cases.close', 'throttle:10,1'])->name('compliance.cases.close');
         Route::get('/finance', [FinanceControlController::class, 'index'])->middleware('can:finance.access')->name('finance.home');
         Route::get('/finance/reports', [FinanceReportController::class, 'index'])->middleware('can:finance.reports.read')->name('finance.reports');
+        Route::get('/finance/currency-rates', [CurrencyExchangeRateController::class, 'index'])->middleware('can:fx.rates.read')->name('finance.currency-rates.index');
+        Route::post('/finance/currency-rates', [CurrencyExchangeRateController::class, 'create'])->middleware(['can:fx.rates.create', 'throttle:10,1'])->name('finance.currency-rates.create');
+        Route::put('/finance/currency-rates/{rate}/draft', [CurrencyExchangeRateController::class, 'updateDraft'])->middleware(['can:fx.rates.create', 'throttle:10,1'])->name('finance.currency-rates.draft.update');
+        Route::post('/finance/currency-rates/{rate}/submit', [CurrencyExchangeRateController::class, 'submit'])->middleware(['can:fx.rates.submit', 'throttle:10,1'])->name('finance.currency-rates.submit');
+        Route::post('/finance/currency-rates/{rate}/review', [CurrencyExchangeRateController::class, 'review'])->middleware(['can:fx.rates.review', 'throttle:10,1'])->name('finance.currency-rates.review');
         Route::get('/finance/reports/trial-balance.csv', [FinanceReportController::class, 'export'])->middleware(['can:finance.reports.read', 'throttle:10,1'])->name('finance.reports.trial-balance.export');
         Route::get('/finance/treasury', [TreasuryController::class, 'index'])->middleware('can:treasury.access')->name('finance.treasury.index');
         Route::post('/finance/treasury/accounts', [TreasuryController::class, 'createBankAccount'])->middleware('can:treasury.accounts.manage')->name('finance.treasury.accounts.create');
