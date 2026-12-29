@@ -5,7 +5,8 @@ namespace App\\Http\\Controllers;
 use App\\Models\\MarketDataObservation;
 use App\\Models\\MarketInstrument;
 use App\\Services\\MarketDataObservationService;
-use App\\Services\\MarketInstrumentService;\nuse App\\Services\\MarketObservationReviewService;
+use App\\Services\\MarketInstrumentService;
+use App\\Services\\MarketObservationReviewService;
 use Illuminate\\Http\\RedirectResponse;
 use Illuminate\\Http\\Request;
 use Inertia\\Inertia;
@@ -34,7 +35,18 @@ class MarketDataController
         return back()->with('success', 'Market instrument registered.');
     }
 
-    public function review(Request $request, string $observation, MarketObservationReviewService $service): RedirectResponse\n    {\n        $data = $request->validate([\n            'decision' => ['required', 'in:accept,quarantine'],\n            'note' => ['required', 'string', 'min:8', 'max:1000'],\n        ]);\n        $service->review($observation, $data['decision'], $data['note'], $request->user(), $request);\n\n        return back()->with('success', 'Market observation quality review recorded.');\n    }\n\n    public function record(Request $request, MarketDataObservationService $service): RedirectResponse
+    public function review(Request $request, string $observation, MarketObservationReviewService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:accept,quarantine'],
+            'note' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+        $service->review($observation, $data['decision'], $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Market observation quality review recorded.');
+    }
+
+    public function record(Request $request, MarketDataObservationService $service): RedirectResponse
     {
         $service->record($request->all(), $request->user(), $request);
 
