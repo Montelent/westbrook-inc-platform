@@ -3,7 +3,7 @@
 namespace App\\Models;
 
 use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
+use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;\nuse Illuminate\\Database\\Eloquent\\Relations\\HasOne;
 use LogicException;
 
 class MarketDataObservation extends Model
@@ -33,7 +33,7 @@ class MarketDataObservation extends Model
         return $this->belongsTo(MarketInstrument::class, 'instrument_id');
     }
 
-    public function recorder(): BelongsTo
+    public function review(): HasOne\n    {\n        return $this->hasOne(MarketObservationReview::class, 'observation_id');\n    }\n\n    public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
     }
