@@ -8,7 +8,7 @@ type ComplianceCase = {
     uuid: string; case_code: string; category: string; subject_type: string; subject_reference: string;
     title: string; summary: string; severity: string; status: string; created_by: number;
     assigned_to: number | null; assigned_at: string | null; assignment_note: string | null;
-    closed_by: number | null; closed_at: string | null; closure_note: string | null;
+    closed_by: number | null; closed_at: string | null; closure_note: string | null; created_at: string;
     creator?: UserSummary; assignee?: UserSummary; assigner?: UserSummary; closer?: UserSummary; notes: CaseNote[];
 };
 const props = defineProps<{
