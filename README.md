@@ -65,6 +65,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 ### Phase 3 — Institutional expansion
 
 - [Step 19 — Market-data foundation](docs/roadmap/step-19-market-data-foundation.md)
+- [Step 20 — Market-data quality and freshness governance](docs/roadmap/step-20-market-data-quality-governance.md)
 
 ## Important financial and regulatory boundary
 

@@ -8,17 +8,22 @@ type Instrument = {
 type Observation = {
     uuid: string; provider_code: string; last_price: string | null; bid_price: string | null;
     ask_price: string | null; quote_currency_code: string; observed_at: string;
-    quality_status: string; instrument: { symbol: string; name: string };
+    quality_status: string; review: { decision: string; note: string; reviewed_at: string } | null; instrument: { symbol: string; name: string };
 };
 const props = defineProps<{
     instruments: { data: Instrument[]; links: Array<{ url: string | null; label: string; active: boolean }> };
     observations: Observation[];
-    permissions: { ingest: boolean; manageInstruments: boolean };
+    permissions: { ingest: boolean; manageInstruments: boolean; review: boolean };
 }>();
 const instrument = useForm({
     symbol: '', name: '', asset_class: 'equity', venue: '', quote_currency_code: 'USD', provider_symbol: '',
 });
 const submitInstrument = () => instrument.post('/market-data/instruments');
+const reviewForm = useForm({ decision: 'accept', note: '' });
+const submitReview = (uuid: string, decision: 'accept' | 'quarantine') => {
+    reviewForm.decision = decision;
+    reviewForm.post(`/market-data/observations/${uuid}/review`, { preserveScroll: true });
+};
 </script>
 
 <template>
@@ -66,12 +71,12 @@ const submitInstrument = () => instrument.post('/market-data/instruments');
                 <h2 class="text-xl font-semibold">Latest observations</h2>
                 <div class="mt-3 overflow-x-auto rounded-xl border border-slate-800">
                     <table class="w-full min-w-[760px] text-left text-sm">
-                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3">Instrument</th><th class="p-3">Provider</th><th class="p-3">Last</th><th class="p-3">Bid / ask</th><th class="p-3">Observed at</th><th class="p-3">Quality</th></tr></thead>
+                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3">Instrument</th><th class="p-3">Provider</th><th class="p-3">Last</th><th class="p-3">Bid / ask</th><th class="p-3">Observed at</th><th class="p-3">Quality</th><th class="p-3">Review</th></tr></thead>
                         <tbody>
                             <tr v-for="item in observations" :key="item.uuid" class="border-t border-slate-800">
-                                <td class="p-3">{{ item.instrument.symbol }} · {{ item.instrument.name }}</td><td class="p-3">{{ item.provider_code }}</td><td class="p-3">{{ item.last_price ?? '—' }} {{ item.quote_currency_code }}</td><td class="p-3">{{ item.bid_price ?? '—' }} / {{ item.ask_price ?? '—' }}</td><td class="p-3">{{ item.observed_at }}</td><td class="p-3">{{ item.quality_status }}</td>
+                                <td class="p-3">{{ item.instrument.symbol }} · {{ item.instrument.name }}</td><td class="p-3">{{ item.provider_code }}</td><td class="p-3">{{ item.last_price ?? '—' }} {{ item.quote_currency_code }}</td><td class="p-3">{{ item.bid_price ?? '—' }} / {{ item.ask_price ?? '—' }}</td><td class="p-3">{{ item.observed_at }}</td><td class="p-3">{{ item.review?.decision ?? 'unreviewed' }}</td><td class="p-3"><div v-if="permissions.review && !item.review" class="flex min-w-56 flex-col gap-2"><input v-model="reviewForm.note" placeholder="Review reason (8+ chars)" maxlength="1000" class="rounded border border-slate-700 bg-slate-950 px-2 py-1" /><div class="flex gap-2"><button type="button" @click="submitReview(item.uuid, 'accept')" class="rounded bg-emerald-700 px-2 py-1 text-xs">Accept</button><button type="button" @click="submitReview(item.uuid, 'quarantine')" class="rounded bg-rose-800 px-2 py-1 text-xs">Quarantine</button></div></div><span v-else class="text-slate-400">{{ item.review?.reviewed_at ?? 'Pending' }}</span></td>
                             </tr>
-                            <tr v-if="!observations.length"><td colspan="6" class="p-4 text-slate-400">No market observations recorded yet.</td></tr>
+                            <tr v-if="!observations.length"><td colspan="7" class="p-4 text-slate-400">No market observations recorded yet.</td></tr>
                         </tbody>
                     </table>
                 </div>
