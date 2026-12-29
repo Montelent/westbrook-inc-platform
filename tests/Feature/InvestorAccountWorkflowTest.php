@@ -195,7 +195,7 @@ class InvestorAccountWorkflowTest extends TestCase
         try {
             DB::transaction(fn () => DB::table('investor_profiles')->where('id', $profile->id)->delete());
             $this->fail('PostgreSQL must reject investor profile deletion.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseHas('investor_profiles', ['id' => $profile->id]);
         }
     }
