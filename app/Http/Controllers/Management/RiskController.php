@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Management;
 
-use App\Http\Controllers\Controller;
-use App\Models\RiskControl;
+use App\Models\Currency;
+use App\Models\RiskLimit;
 use App\Models\RiskObservation;
-use App\Services\RiskControlService;
+use App\Services\RiskManagementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,82 +16,79 @@ class RiskController extends Controller
 {
     public function index(Request $request): Response
     {
-        abort_unless($request->user()->can('risk.access'), 403);
+        $user = $request->user();
 
         return Inertia::render('Portals/Risk', [
-            'controls' => RiskControl::query()->with(['creator:id,name', 'reviewer:id,name'])
-                ->orderByDesc('created_at')->paginate(25, ['*'], 'controls_page')->withQueryString(),
-            'observations' => RiskObservation::query()->with([
-                'control:id,uuid,control_key,version,name,metric_key,measurement_unit,comparator,threshold,currency_code',
-                'recorder:id,name', 'verification.verifier:id,name', 'reviews.reviewer:id,name',
-            ])->orderByDesc('observed_at')->paginate(25, ['*'], 'observations_page')->withQueryString(),
-            'permissions' => [
-                'create' => $request->user()->can('risk.controls.create'),
-                'review' => $request->user()->can('risk.controls.review'),
-                'retire' => $request->user()->can('risk.controls.retire'),
-                'recordObservation' => $request->user()->can('risk.observations.record'),
-                'verifyObservation' => $request->user()->can('risk.observations.verify'),
-                'reviewObservation' => $request->user()->can('risk.observations.review'),
+            'riskLimits' => RiskLimit::query()
+                ->with(['creator:id,name', 'reviewer:id,name', 'revisionOf:id,uuid,metric_key,status'])
+                ->latest()
+                ->limit(100)
+                ->get(),
+            'observations' => RiskObservation::query()
+                ->with(['creator:id,name', 'resolver:id,name'])
+                ->latest('observed_at')
+                ->limit(100)
+                ->get(),
+            'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name']),
+            'currentUserId' => $user->id,
+            'abilities' => [
+                'manageLimits' => $user->can('risk.limits.manage'),
+                'reviewLimits' => $user->can('risk.limits.review'),
+                'createObservations' => $user->can('risk.observations.create'),
+                'reviewObservations' => $user->can('risk.observations.review'),
             ],
+            'dataNotice' => 'Risk limits are approved policy settings, not live breach calculations. Observations on this page are manually recorded and are not automated alerts.',
         ]);
     }
 
-    public function createControl(Request $request, RiskControlService $service): RedirectResponse
+    public function createLimit(Request $request, RiskManagementService $service): RedirectResponse
     {
-        $service->createControl($request->all(), $request->user(), $request);
+        $service->createLimit($request->all(), $request->user(), $request);
 
-        return back()->with('success', 'Risk control saved as a draft. Submit it for independent approval.');
+        return back()->with('success', 'Risk limit draft created. Submit it for independent review.');
     }
 
-    public function submitControl(Request $request, string $control, RiskControlService $service): RedirectResponse
+    public function submitLimit(Request $request, string $riskLimit, RiskManagementService $service): RedirectResponse
     {
-        $service->submitControl($control, $request->user(), $request);
+        $service->submitLimit($riskLimit, $request->user(), $request);
 
-        return back()->with('success', 'Risk control submitted for independent approval.');
+        return back()->with('success', 'Risk limit submitted for independent review.');
     }
 
-    public function reviewControl(Request $request, string $control, RiskControlService $service): RedirectResponse
+    public function reviewLimit(Request $request, string $riskLimit, RiskManagementService $service): RedirectResponse
     {
         $data = $request->validate([
             'decision' => ['required', 'in:approve,reject'],
             'note' => ['required', 'string', 'min:8', 'max:500'],
         ]);
-        $service->reviewControl($control, $data['decision'], $data['note'], $request->user(), $request);
+        $service->reviewLimit($riskLimit, $data['decision'], $data['note'], $request->user(), $request);
 
-        return back()->with('success', 'Risk control review recorded.');
+        return back()->with('success', 'Risk limit review recorded.');
     }
 
-    public function retireControl(Request $request, string $control, RiskControlService $service): RedirectResponse
+    public function retireLimit(Request $request, string $riskLimit, RiskManagementService $service): RedirectResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'min:8', 'max:500']]);
-        $service->retireControl($control, $data['reason'], $request->user(), $request);
+        $service->retireLimit($riskLimit, $data['reason'], $request->user(), $request);
 
-        return back()->with('success', 'Risk control retired and retained for audit.');
+        return back()->with('success', 'Approved risk limit retired. Its history remains preserved.');
     }
 
-    public function reviewObservation(Request $request, string $observation, RiskControlService $service): RedirectResponse
+    public function createObservation(Request $request, RiskManagementService $service): RedirectResponse
+    {
+        $service->createObservation($request->all(), $request->user(), $request);
+
+        return back()->with('success', 'Manual risk observation recorded.');
+    }
+
+    public function reviewObservation(Request $request, string $observation, RiskManagementService $service): RedirectResponse
     {
         $data = $request->validate([
             'decision' => ['required', 'in:under_review,resolve,dismiss'],
-            'note' => ['required', 'string', 'min:8', 'max:500'],
+            'note' => ['required', 'string', 'min:8', 'max:1000'],
         ]);
         $service->reviewObservation($observation, $data['decision'], $data['note'], $request->user(), $request);
 
-        return back()->with('success', 'Risk observation review status recorded.');
-    }
-
-    public function verifyObservation(Request $request, string $observation, RiskControlService $service): RedirectResponse
-    {
-        $data = $request->validate(['note' => ['required', 'string', 'min:8', 'max:500']]);
-        $service->verifyObservation($observation, $data['note'], $request->user(), $request);
-
-        return back()->with('success', 'Independent observation verification recorded.');
-    }
-
-    public function recordObservation(Request $request, RiskControlService $service): RedirectResponse
-    {
-        $service->recordObservation($request->all(), $request->user(), $request);
-
-        return back()->with('success', 'Risk observation recorded with its source and verification status.');
+        return back()->with('success', 'Risk observation review status updated.');
     }
 }
