@@ -14,6 +14,13 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'appName' => config('app.name'),
+            'auth' => ['user' => $request->user() ? [
+                'id' => $request->user()->id, 'name' => $request->user()->name, 'email' => $request->user()->email,
+                'roles' => $request->user()->roles()->pluck('name'),
+                'twoFactorEnabled' => $request->user()->hasEnabledTwoFactorAuthentication(),
+            ] : null],
+            'flash' => ['status' => fn () => $request->session()->get('status'), 'notice' => fn () => $request->session()->get('notice')],
+            'notificationsUnreadCount' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
         ];
     }
 }

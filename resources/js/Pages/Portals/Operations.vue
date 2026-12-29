@@ -1,0 +1,1 @@
+<script setup lang="ts">import { Head } from '@inertiajs/vue3';</script><template><Head title="Operations workspace" /><main class="min-h-screen bg-slate-950 p-8 text-slate-100"><h1 class="text-3xl font-semibold">Operations workspace</h1><p class="mt-3 text-slate-400">Operations access is gated. Operational workflows are not implemented.</p></main></template>

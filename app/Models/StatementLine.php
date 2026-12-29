@@ -20,7 +20,7 @@ class StatementLine extends Model
                 }
             }
             $originalReconciliationId = $line->getOriginal('reconciliation_id');
-            if ($originalReconciliationId !== null && $line->reconciliation_id !== $originalReconciliationId) {
+            if ($originalReconciliationId !== null && (int) $line->reconciliation_id !== (int) $originalReconciliationId) {
                 throw new LogicException('A statement line cannot be moved to another reconciliation.');
             }
             if ($line->reconciliation_id === null || Reconciliation::query()->whereKey($line->reconciliation_id)->value('status') !== 'draft') {

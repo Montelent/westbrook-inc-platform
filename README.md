@@ -42,7 +42,12 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 
 ## Project status
 
-The repository is in Step 1: architecture and repository foundation. Application code has not yet been scaffolded. Work is being prepared on the foundation/step-1-architecture branch; the main branch is intentionally unchanged until review and approval.
+- Step 1 architecture and repository foundation is merged into main.
+- Laravel foundation, authentication/MFA, governance, secure staff invitations, ledger foundation and finance control centre are developed in stacked draft pull requests (#2, #3, #4, #5, #7 and #8).
+- These implementation pull requests remain unmerged and undeployed. Review and explicit approval are required before merging.
+- Step 7 CI passes PHP 8.3/8.6, Pint, Vue/TypeScript, Vite build and PostgreSQL 18 database-guard integration tests.
+- Hostinger shared-hosting and Supabase runtime connectivity have not yet been validated.
+- No real investor data, payments, investments, trading or live financial balances are enabled.
 
 ## Important financial and regulatory boundary
 
