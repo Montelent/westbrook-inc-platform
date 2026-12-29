@@ -98,7 +98,7 @@ class ComplianceCaseService
 
         return DB::transaction(function () use ($uuid, $nextStatus, $note, $actor, $request): ComplianceCase {
             $case = ComplianceCase::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
-            abort_unless($case->assigned_to === $actor->id || $actor->hasRole('super-admin'), 403, 'Only the assigned case manager may progress this case.');
+            abort_unless($case->assigned_to === $actor->id, 403, 'Only the assigned case manager may progress this case.');
             $allowed = [
                 'open' => ['in_review'],
                 'in_review' => ['awaiting_information', 'resolved'],
