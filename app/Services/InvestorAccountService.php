@@ -151,7 +151,11 @@ class InvestorAccountService
             'organisation_name' => ['nullable', 'string', 'max:180', 'required_if:investor_type,institutional'],
             'country_code' => ['required', 'string', 'size:2', 'regex:/^[A-Za-z]{2}$/'],
             'contact_phone' => ['required', 'string', 'min:7', 'max:32'],
-        ])->validate();\n\n        $data['country_code'] = strtoupper($data['country_code']);\n\n        return $data;
+        ])->validate();
+
+        $data['country_code'] = strtoupper($data['country_code']);
+
+        return $data;
     }
 
     private function authorize(User $actor, string $permission): void
