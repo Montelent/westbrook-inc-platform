@@ -8,7 +8,7 @@ import { Head } from '@inertiajs/vue3';
         <p class="mt-3 text-slate-400">Access-controlled management area.</p>
         <a href="/notifications" class="mt-4 inline-flex rounded border border-emerald-800 px-4 py-2 text-sm text-emerald-300">Notifications</a>
         <nav class="mt-6 flex flex-wrap gap-3">
-            <a href="/risk" class="rounded-lg border border-emerald-800 bg-slate-900 px-4 py-3 text-sm text-emerald-300 hover:border-emerald-500">Risk controls & observations</a>
+            <a href="/market-data" class="rounded-lg border border-cyan-800 bg-slate-900 px-4 py-3 text-sm text-cyan-300 hover:border-cyan-500">Market data</a>\n            <a href="/risk" class="rounded-lg border border-emerald-800 bg-slate-900 px-4 py-3 text-sm text-emerald-300 hover:border-emerald-500">Risk controls & observations</a>
             <a href="/compliance" class="rounded-lg border border-emerald-800 bg-slate-900 px-4 py-3 text-sm text-emerald-300 hover:border-emerald-500">Compliance case management</a>
             <a href="/investor" class="rounded-lg border border-indigo-800 bg-slate-900 px-4 py-3 text-sm text-indigo-300 hover:border-indigo-500">Investor account management</a>
                     <a href="/finance/currency-rates" class="rounded-lg border border-emerald-800 bg-slate-900 px-4 py-3 text-sm text-emerald-300 hover:border-emerald-500">FX reference-rate review</a>
