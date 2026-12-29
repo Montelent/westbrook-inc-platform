@@ -73,6 +73,7 @@ BEGIN
        AND NEW.assigned_to IS NOT NULL
        AND NEW.assigned_by IS NOT NULL AND NEW.assigned_at IS NOT NULL
        AND length(trim(COALESCE(NEW.assignment_note, ''))) >= 8
+       AND EXISTS (SELECT 1 FROM users WHERE id = NEW.assigned_to AND status = 'active')
        AND (to_jsonb(NEW) - ARRAY['assigned_to','assigned_by','assigned_at','assignment_note','updated_at'])
          = (to_jsonb(OLD) - ARRAY['assigned_to','assigned_by','assigned_at','assignment_note','updated_at']) THEN
         RETURN NEW;
@@ -83,7 +84,8 @@ BEGIN
        AND ((OLD.status = 'open' AND NEW.status = 'in_review')
          OR (OLD.status = 'in_review' AND NEW.status IN ('awaiting_information','resolved'))
          OR (OLD.status = 'awaiting_information' AND NEW.status IN ('in_review','resolved')))
-       AND NEW.status_changed_by IS NOT NULL AND NEW.status_changed_at IS NOT NULL
+       AND NEW.status_changed_by IS NOT NULL AND NEW.status_changed_by = OLD.assigned_to AND OLD.assigned_to IS NOT NULL
+       AND NEW.status_changed_at IS NOT NULL
        AND length(trim(COALESCE(NEW.status_change_note, ''))) >= 8
        AND (to_jsonb(NEW) - ARRAY['status','status_changed_by','status_changed_at','status_change_note','updated_at'])
          = (to_jsonb(OLD) - ARRAY['status','status_changed_by','status_changed_at','status_change_note','updated_at']) THEN
@@ -116,7 +118,7 @@ BEGIN
         RAISE EXCEPTION 'Compliance case notes are append-only and cannot be changed or deleted';
     END IF;
     SELECT status INTO case_status FROM compliance_cases WHERE id = NEW.compliance_case_id FOR SHARE;
-    IF case_status IS NULL OR case_status = 'closed' THEN
+    IF case_status IS NULL OR case_status = 'closed' OR NOT EXISTS (SELECT 1 FROM users WHERE id = NEW.author_id AND status = 'active') THEN
         RAISE EXCEPTION 'Notes cannot be added to a missing or closed compliance case';
     END IF;
     IF NEW.note_type <> 'internal' OR length(trim(NEW.body)) < 8 THEN
