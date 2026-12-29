@@ -72,6 +72,7 @@ function humanize(value: string) { return value.replaceAll('_', ' '); }
                 <h1 class="mt-2 text-3xl font-semibold">Compliance case management</h1>
                 <p class="mt-2 max-w-3xl text-sm text-slate-400">Internal case register, assignment, documented progress and independent closure review.</p>
                 <p class="mt-2 rounded-lg border border-amber-900/70 bg-amber-950/30 p-3 text-xs text-amber-200">This workspace does not determine regulatory obligations or perform KYC, AML or sanctions screening. Do not enter identity documents, passwords, payment details or unnecessary personal data. Use an opaque internal subject reference.</p>
+                <a href="/notifications" class="mt-3 inline-flex text-xs text-emerald-300 hover:underline">Open notifications →</a>
             </header>
 
             <section v-if="permissions.create" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
