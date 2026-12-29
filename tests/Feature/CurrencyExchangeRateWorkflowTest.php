@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -130,7 +131,7 @@ class CurrencyExchangeRateWorkflowTest extends TestCase
         try {
             app(CurrencyExchangeRateService::class)->create($sameCurrency, $actors['finance'], $this->request());
             $this->fail('Identical base and quote currencies must be rejected.');
-        } catch (HttpException) {
+        } catch (ValidationException) {
             $this->assertDatabaseCount('currency_exchange_rates', 0);
         }
 
