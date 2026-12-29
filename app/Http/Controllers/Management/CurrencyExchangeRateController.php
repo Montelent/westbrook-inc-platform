@@ -41,6 +41,7 @@ class CurrencyExchangeRateController
 
         return Inertia::render('Finance/CurrencyRates', [
             'rates' => $rates,
+            'currentUserId' => $user->id,
             'currencies' => Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name', 'minor_units']),
             'filters' => $filters,
             'permissions' => [
