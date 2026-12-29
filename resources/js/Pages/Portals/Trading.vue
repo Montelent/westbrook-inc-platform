@@ -153,6 +153,7 @@ function revokeAssignment(uuid: string) {
                 <h1 class="mt-2 text-3xl font-semibold">Trader portal</h1>
                 <p class="mt-2 max-w-3xl text-sm text-slate-400">Controlled trader identity and mandate access. This workspace does not execute trades, allocate investor capital or calculate performance.</p>
                 <p class="mt-2 text-xs text-amber-300">Traders see only their own profile and active mandate assignments. Management actions require separate permissions and independent review.</p>
+                <a href="/trading/activity" class="mt-4 inline-flex rounded border border-emerald-700 px-4 py-2 text-sm text-emerald-300 hover:bg-emerald-950">Open trader activity register →</a>
             </header>
 
             <section v-if="permissions.createProfile && !profile" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
