@@ -63,6 +63,15 @@ ALTER TABLE market_data_observations
     ADD CONSTRAINT westbrook_market_bid_ask CHECK (bid_price IS NULL OR ask_price IS NULL OR bid_price <= ask_price),
     ADD CONSTRAINT westbrook_market_has_price CHECK (last_price IS NOT NULL OR (bid_price IS NOT NULL AND ask_price IS NOT NULL)),
     ADD CONSTRAINT westbrook_market_quality CHECK (quality_status IN ('unreviewed','accepted','quarantined'));
+CREATE OR REPLACE FUNCTION westbrook_guard_market_observation() RETURNS trigger AS $fn$
+BEGIN
+    RAISE EXCEPTION 'Market observations are immutable and retained for audit';
+END;
+$fn$ LANGUAGE plpgsql;
+
+CREATE TRIGGER westbrook_market_observation_guard
+BEFORE UPDATE OR DELETE ON market_data_observations
+FOR EACH ROW EXECUTE FUNCTION westbrook_guard_market_observation();
 SQL);
         }
     }
