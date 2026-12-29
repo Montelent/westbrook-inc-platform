@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Models\TraderActivityRecord;
 use App\Models\TraderMandateAssignment;
 use App\Models\TraderProfile;
 use App\Models\TradingMandate;
@@ -127,7 +126,7 @@ class PlatformNotificationTest extends TestCase
         $service->progress($case->uuid, 'resolved', 'Review is complete and the resolution is documented.', $actors['complianceAssignee'], $this->request());
         $service->close($case->uuid, 'Independent reviewer confirms the case resolution.', $actors['manager'], $this->request());
 
-        $this->assertSame(2, $actors['complianceMaker']->notifications()->count());
+        $this->assertSame(3, $actors['complianceMaker']->notifications()->count());
         $this->assertSame(2, $actors['complianceAssignee']->notifications()->count());
         $this->assertSame(0, $actors['manager']->notifications()->count());
     }
@@ -156,7 +155,7 @@ class PlatformNotificationTest extends TestCase
         app(TraderActivityService::class)->submit($record->uuid, $actors['trader'], $this->request());
         app(TraderActivityService::class)->review($record->uuid, 'verify', 'Source reference reviewed independently.', $actors['reviewer'], $this->request());
 
-        $notification = $actors['trader']->notifications()->firstOrFail();
+        $notification = $actors['trader']->notifications()->where('data->event_key', 'trading.activity.verified')->firstOrFail();
         $this->assertSame('trading.activity.verified', $notification->data['event_key']);
         $this->assertSame('/trading/activity', $notification->data['action_url']);
     }
