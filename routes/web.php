@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Management\AuditLogController;
+use App\Http\Controllers\Management\ComplianceController;
 use App\Http\Controllers\Management\FinanceControlController;
 use App\Http\Controllers\Management\FinanceReportController;
 use App\Http\Controllers\Management\RiskController;
@@ -42,7 +43,12 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::put('/trading/activity/{activity}/draft', [TraderActivityController::class, 'updateDraft'])->middleware(['can:trading.activity.create.own', 'throttle:20,1'])->name('trading.activity.draft.update');
         Route::post('/trading/activity/{activity}/submit', [TraderActivityController::class, 'submit'])->middleware(['can:trading.activity.submit.own', 'throttle:20,1'])->name('trading.activity.submit');
         Route::post('/trading/management/activity/{activity}/review', [TraderActivityController::class, 'review'])->middleware(['can:trading.activity.verify', 'throttle:20,1'])->name('trading.activity.review');
-        Route::get('/compliance', fn () => Inertia::render('Portals/Compliance'))->middleware('can:compliance.access')->name('compliance.home');
+        Route::get('/compliance', [ComplianceController::class, 'index'])->middleware('can:compliance.access')->name('compliance.home');
+        Route::post('/compliance/cases', [ComplianceController::class, 'create'])->middleware(['can:compliance.cases.create', 'throttle:10,1'])->name('compliance.cases.create');
+        Route::post('/compliance/cases/{case}/assign', [ComplianceController::class, 'assign'])->middleware(['can:compliance.cases.assign', 'throttle:10,1'])->name('compliance.cases.assign');
+        Route::post('/compliance/cases/{case}/notes', [ComplianceController::class, 'addNote'])->middleware(['can:compliance.cases.note', 'throttle:20,1'])->name('compliance.cases.notes.create');
+        Route::post('/compliance/cases/{case}/progress', [ComplianceController::class, 'progress'])->middleware(['can:compliance.cases.manage', 'throttle:10,1'])->name('compliance.cases.progress');
+        Route::post('/compliance/cases/{case}/close', [ComplianceController::class, 'close'])->middleware(['can:compliance.cases.close', 'throttle:10,1'])->name('compliance.cases.close');
         Route::get('/finance', [FinanceControlController::class, 'index'])->middleware('can:finance.access')->name('finance.home');
         Route::get('/finance/reports', [FinanceReportController::class, 'index'])->middleware('can:finance.reports.read')->name('finance.reports');
         Route::get('/finance/reports/trial-balance.csv', [FinanceReportController::class, 'export'])->middleware(['can:finance.reports.read', 'throttle:10,1'])->name('finance.reports.trial-balance.export');
