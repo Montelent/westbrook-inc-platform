@@ -99,6 +99,7 @@ class ComplianceCaseWorkflowTest extends TestCase
         $service->progress($case->uuid, 'resolved', 'Assigned officer documented the case resolution.', $actors['assignee'], $this->request());
 
         $actors['creator']->roles()->attach(Role::where('slug', 'management')->firstOrFail());
+        $actors['assignee']->roles()->attach(Role::where('slug', 'management')->firstOrFail());
         try {
             $service->close($case->uuid, 'Creator must not independently close own case.', $actors['creator'], $this->request());
             $this->fail('The case creator must not close their own case.');
