@@ -67,6 +67,10 @@ class ComplianceCaseService
                 'assignee_id' => $assignee->id,
                 'assignment_note' => $note,
             ]);
+            app(PlatformNotificationService::class)->send(
+                $assignee, 'compliance.case.assigned', 'Compliance case assigned',
+                $case->case_code.' has been assigned to you for internal review.', '/compliance', 'compliance_case', $case->uuid,
+            );
 
             return $case;
         });
@@ -117,6 +121,15 @@ class ComplianceCaseService
                 'status' => $nextStatus,
                 'status_note' => $note,
             ]);
+            if ($case->created_by !== $actor->id) {
+                $creator = User::query()->find($case->created_by);
+                if ($creator) {
+                    app(PlatformNotificationService::class)->send(
+                        $creator, 'compliance.case.status_changed', 'Compliance case updated',
+                        $case->case_code.' moved to '.str_replace('_', ' ', $nextStatus).'.', '/compliance', 'compliance_case', $case->uuid,
+                    );
+                }
+            }
 
             return $case;
         });
@@ -142,6 +155,11 @@ class ComplianceCaseService
                 'case_uuid' => $case->uuid,
                 'closure_note' => $note,
             ]);
+            $recipients = User::query()->whereIn('id', array_filter([$case->created_by, $case->assigned_to]))->get();
+            app(PlatformNotificationService::class)->sendToMany(
+                $recipients, 'compliance.case.closed', 'Compliance case closed',
+                $case->case_code.' has passed independent closure review.', '/compliance', 'compliance_case', $case->uuid,
+            );
 
             return $case;
         });

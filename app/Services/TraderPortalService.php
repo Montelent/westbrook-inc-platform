@@ -128,6 +128,15 @@ class TraderPortalService
                 'trader_code' => $profile->trader_code,
                 'review_note' => $note,
             ]);
+            $trader = User::query()->find($profile->user_id);
+            if ($trader) {
+                app(PlatformNotificationService::class)->send(
+                    $trader, 'trader.profile.'.$profile->status,
+                    $profile->status === 'approved' ? 'Trader profile approved' : 'Trader profile requires changes',
+                    'Your trader profile '.$profile->trader_code.' was marked '.str_replace('_', ' ', $profile->status).'.',
+                    '/trading', 'trader_profile', $profile->uuid,
+                );
+            }
 
             return $profile;
         });
@@ -152,6 +161,14 @@ class TraderPortalService
                 'profile_uuid' => $profile->uuid,
                 'reason' => $reason,
             ]);
+            $trader = User::query()->find($profile->user_id);
+            if ($trader) {
+                app(PlatformNotificationService::class)->send(
+                    $trader, 'trader.profile.suspended', 'Trader profile suspended',
+                    'Your trader profile '.$profile->trader_code.' has been suspended. Contact authorised management for clarification.',
+                    '/trading', 'trader_profile', $profile->uuid,
+                );
+            }
 
             return $profile;
         });
@@ -251,6 +268,15 @@ class TraderPortalService
                 'mandate_code' => $mandate->mandate_code,
                 'review_note' => $note,
             ]);
+            $maker = User::query()->find($mandate->created_by);
+            if ($maker) {
+                app(PlatformNotificationService::class)->send(
+                    $maker, 'trading.mandate.'.$mandate->status,
+                    $mandate->status === 'approved' ? 'Trading mandate approved' : 'Trading mandate rejected',
+                    'Mandate '.$mandate->mandate_code.' was marked '.str_replace('_', ' ', $mandate->status).'.',
+                    '/trading', 'trading_mandate', $mandate->uuid,
+                );
+            }
 
             return $mandate;
         });
@@ -276,6 +302,14 @@ class TraderPortalService
                 'mandate_uuid' => $mandate->uuid,
                 'reason' => $reason,
             ]);
+            $maker = User::query()->find($mandate->created_by);
+            if ($maker) {
+                app(PlatformNotificationService::class)->send(
+                    $maker, 'trading.mandate.retired', 'Trading mandate retired',
+                    'Mandate '.$mandate->mandate_code.' has been retired.',
+                    '/trading', 'trading_mandate', $mandate->uuid,
+                );
+            }
 
             return $mandate;
         });
@@ -395,6 +429,15 @@ class TraderPortalService
                 'assignment_uuid' => $assignment->uuid,
                 'review_note' => $note,
             ]);
+            $trader = User::query()->find($profile->user_id);
+            if ($trader) {
+                app(PlatformNotificationService::class)->send(
+                    $trader, 'trading.assignment.'.$assignment->status,
+                    $assignment->status === 'active' ? 'Trading mandate assigned' : 'Trading mandate assignment rejected',
+                    'Your assignment for mandate '.$mandate->mandate_code.' was marked '.str_replace('_', ' ', $assignment->status).'.',
+                    '/trading', 'trader_assignment', $assignment->uuid,
+                );
+            }
 
             return $assignment;
         });
@@ -407,6 +450,8 @@ class TraderPortalService
 
         return DB::transaction(function () use ($uuid, $reason, $actor, $request): TraderMandateAssignment {
             $assignment = TraderMandateAssignment::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            $profile = $assignment->profile()->lockForUpdate()->firstOrFail();
+            $mandate = $assignment->mandate()->lockForUpdate()->firstOrFail();
             abort_unless($assignment->status === 'active', 409, 'Only active assignments can be revoked.');
             abort_unless($assignment->created_by !== $actor->id, 403, 'The assignment maker cannot revoke their own assignment.');
             $assignment->forceFill([
@@ -419,6 +464,14 @@ class TraderPortalService
                 'assignment_uuid' => $assignment->uuid,
                 'reason' => $reason,
             ]);
+            $trader = User::query()->find($profile->user_id);
+            if ($trader) {
+                app(PlatformNotificationService::class)->send(
+                    $trader, 'trading.assignment.revoked', 'Trading mandate assignment revoked',
+                    'Your assignment for mandate '.$mandate->mandate_code.' has been revoked.',
+                    '/trading', 'trader_assignment', $assignment->uuid,
+                );
+            }
 
             return $assignment;
         });

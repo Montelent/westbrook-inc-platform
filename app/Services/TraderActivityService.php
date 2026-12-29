@@ -119,6 +119,15 @@ class TraderActivityService
                 'activity_code' => $record->activity_code,
                 'review_note' => $note,
             ]);
+            $trader = User::query()->find($record->created_by);
+            if ($trader) {
+                app(PlatformNotificationService::class)->send(
+                    $trader, 'trading.activity.'.$record->status,
+                    $record->status === 'verified' ? 'Trader activity verified' : 'Trader activity requires attention',
+                    $record->activity_code.' was marked '.str_replace('_', ' ', $record->status).'.',
+                    '/trading/activity', 'trader_activity', $record->uuid,
+                );
+            }
 
             return $record;
         });

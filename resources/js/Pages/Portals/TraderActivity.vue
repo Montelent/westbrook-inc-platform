@@ -105,6 +105,7 @@ function labelStatus(status: string) { return status.replace('_', ' '); }
                 <h1 class="mt-2 text-3xl font-semibold">Trader activity register</h1>
                 <p class="mt-2 max-w-3xl text-sm text-slate-400">Manually reported activity linked to approved mandates. Records remain self-reported until an authorised reviewer examines the stated source.</p>
                 <p class="mt-2 text-xs text-amber-300">This register does not execute trades, confirm custody, allocate investor capital or calculate P&amp;L, returns or trader performance.</p>
+                <a href="/notifications" class="mt-3 inline-flex text-xs text-emerald-300 hover:underline">Open notifications →</a>
             </header>
 
             <section v-if="permissions.createOwn && profile?.status === 'approved' && assignments.length" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
