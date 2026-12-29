@@ -29,8 +29,12 @@ class ComplianceCase extends Model
                 && $case->assigned_to !== null && $case->assigned_by !== null && $case->assigned_at !== null
                 && strlen(trim((string) $case->assignment_note)) >= 8
                 && count(array_diff($dirty, ['assigned_to', 'assigned_by', 'assigned_at', 'assignment_note', 'updated_at'])) === 0;
-            $progression = in_array($original, ['open', 'in_review', 'awaiting_information'], true)
-                && in_array($case->status, ['in_review', 'awaiting_information', 'resolved'], true)
+            $allowedTransitions = [
+                'open' => ['in_review'],
+                'in_review' => ['awaiting_information', 'resolved'],
+                'awaiting_information' => ['in_review', 'resolved'],
+            ];
+            $progression = in_array($case->status, $allowedTransitions[$original] ?? [], true)
                 && $case->status_changed_by !== null && $case->status_changed_at !== null
                 && strlen(trim((string) $case->status_change_note)) >= 8
                 && count(array_diff($dirty, ['status', 'status_changed_by', 'status_changed_at', 'status_change_note', 'updated_at'])) === 0;
