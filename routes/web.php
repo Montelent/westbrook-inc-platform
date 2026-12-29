@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\InvestorAccountController;
 use App\Http\Controllers\Management\AuditLogController;
 use App\Http\Controllers\Management\ComplianceController;
 use App\Http\Controllers\Management\CurrencyExchangeRateController;
@@ -81,7 +82,12 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/risk/observations/{observation}/verify', [RiskController::class, 'verifyObservation'])->middleware(['can:risk.observations.verify', 'throttle:20,1'])->name('risk.observations.verify');
         Route::post('/risk/observations/{observation}/review', [RiskController::class, 'reviewObservation'])->middleware(['can:risk.observations.review', 'throttle:20,1'])->name('risk.observations.review');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
-        Route::get('/investor', fn () => Inertia::render('Portals/Investor'))->middleware(['privileged.mfa', 'can:investor.portal.access'])->name('investor.home');
+        Route::get('/investor', [InvestorAccountController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.home');
+        Route::post('/investor/profile', [InvestorAccountController::class, 'create'])->middleware(['can:investor.profile.create.own', 'throttle:10,1'])->name('investor.profile.create');
+        Route::put('/investor/profile/{profile}', [InvestorAccountController::class, 'update'])->middleware(['can:investor.profile.create.own', 'throttle:10,1'])->name('investor.profile.update');
+        Route::post('/investor/profile/{profile}/submit', [InvestorAccountController::class, 'submit'])->middleware(['can:investor.profile.submit.own', 'throttle:10,1'])->name('investor.profile.submit');
+        Route::post('/investor/management/profiles/{profile}/review', [InvestorAccountController::class, 'review'])->middleware(['can:investor.profiles.review', 'throttle:10,1'])->name('investor.profiles.review');
+        Route::post('/investor/management/profiles/{profile}/suspend', [InvestorAccountController::class, 'suspend'])->middleware(['can:investor.profiles.suspend', 'throttle:10,1'])->name('investor.profiles.suspend');
         Route::post('/finance/accounts', [FinanceControlController::class, 'createAccount'])->middleware('can:finance.accounts.manage')->name('finance.accounts.create');
         Route::patch('/finance/accounts/{account}/status', [FinanceControlController::class, 'accountStatus'])->middleware('can:finance.accounts.manage')->name('finance.accounts.status');
         Route::post('/finance/periods', [FinanceControlController::class, 'createPeriod'])->middleware('can:finance.periods.manage')->name('finance.periods.create');
