@@ -161,6 +161,10 @@ class ComplianceCaseWorkflowTest extends TestCase
                 ->has('assignees', 2)
             );
 
+        $actors['trader']->forceFill([
+            'two_factor_secret' => Crypt::encryptString('test-secret'),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
         $this->actingAs($actors['trader'])->get('/compliance')->assertForbidden();
     }
 
