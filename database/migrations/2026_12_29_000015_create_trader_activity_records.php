@@ -72,22 +72,21 @@ BEGIN
 
     IF assignment_row.trader_profile_id <> NEW.trader_profile_id
        OR assignment_row.trading_mandate_id <> NEW.trading_mandate_id
-       OR assignment_row.status <> 'active'
-       OR profile_status <> 'approved'
-       OR mandate_status <> 'approved'
        OR NEW.trade_date < assignment_row.effective_from
        OR (assignment_row.effective_to IS NOT NULL AND NEW.trade_date > assignment_row.effective_to) THEN
         RAISE EXCEPTION 'Activity must belong to an approved trader and mandate assignment covering the trade date';
     END IF;
 
     IF TG_OP = 'INSERT' THEN
-        IF NEW.status <> 'draft' OR NEW.created_by <> profile_user_id THEN
+        IF assignment_row.status <> 'active' OR profile_status <> 'approved' OR mandate_status <> 'approved'
+           OR NEW.status <> 'draft' OR NEW.created_by <> profile_user_id THEN
             RAISE EXCEPTION 'Trader activity must begin as a draft created by the assigned trader';
         END IF;
         RETURN NEW;
     END IF;
 
     IF OLD.status = 'draft' AND NEW.status = 'draft'
+       AND assignment_row.status = 'active' AND profile_status = 'approved' AND mandate_status = 'approved'
        AND NEW.updated_by = OLD.created_by
        AND length(trim(COALESCE(NEW.update_note, ''))) >= 8
        AND NEW.uuid = OLD.uuid AND NEW.activity_code = OLD.activity_code
@@ -101,6 +100,7 @@ BEGIN
     END IF;
 
     IF OLD.status = 'draft' AND NEW.status = 'in_review'
+       AND assignment_row.status = 'active' AND profile_status = 'approved' AND mandate_status = 'approved'
        AND NEW.submitted_at IS NOT NULL
        AND (to_jsonb(NEW) - ARRAY['status','submitted_at','updated_at']) = (to_jsonb(OLD) - ARRAY['status','submitted_at','updated_at']) THEN
         RETURN NEW;
