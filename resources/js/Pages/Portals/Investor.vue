@@ -126,7 +126,7 @@ const statusLabel: Record<InvestorProfile['status'], string> = {
                     </label>
                     <div class="flex flex-wrap gap-3 sm:col-span-2">
                         <button :disabled="form.processing" class="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{{ profile ? 'Save profile draft' : 'Create profile draft' }}</button>
-                        <button v-if="profile && permissions.submit" type="button" :disabled="form.processing" @click="submitProfile" class="rounded-lg border border-indigo-400 px-4 py-2 text-sm font-semibold text-indigo-200 disabled:opacity-50">Submit for review</button>
+                        <button v-if="profile && profile.status === 'draft' && permissions.submit" type="button" :disabled="form.processing" @click="submitProfile" class="rounded-lg border border-indigo-400 px-4 py-2 text-sm font-semibold text-indigo-200 disabled:opacity-50">Submit for review</button>
                     </div>
                     <p v-if="form.errors.legal_name || form.errors.note" class="text-sm text-rose-300 sm:col-span-2">{{ form.errors.legal_name || form.errors.note }}</p>
                 </form>
