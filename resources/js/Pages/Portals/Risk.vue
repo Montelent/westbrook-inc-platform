@@ -65,7 +65,8 @@ function displayValue(value:string|null,unit:string|null,currency:string|null){i
 <main class="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-8">
 <div class="mx-auto max-w-7xl">
 <header class="flex flex-wrap items-center justify-between gap-4">
-<div><p class="text-xs uppercase tracking-[.25em] text-amber-300">WESTBROOK INC. / RISK</p><h1 class="mt-2 text-3xl font-semibold">Risk management centre</h1><p class="mt-2 text-sm text-slate-400">Governed risk limits and manually recorded observations.</p></div>
+<div><p class="text-xs uppercase tracking-[.25em] text-amber-300">WESTBROOK INC. / RISK</p><h1 class="mt-2 text-3xl font-semibold">Risk management centre</h1>
+                    <a href="/notifications" class="mt-3 inline-flex text-xs text-emerald-300 hover:underline">Open notifications →</a><p class="mt-2 text-sm text-slate-400">Governed risk limits and manually recorded observations.</p></div>
 <a href="/management" class="text-sm text-amber-300">Back to management</a>
 </header>
 <div class="mt-6 rounded-lg border border-amber-800/60 bg-amber-950/30 p-4 text-sm text-amber-100">{{dataNotice}}</div>
