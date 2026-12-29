@@ -10,6 +10,7 @@ use App\Http\Controllers\Management\TraderActivityController;
 use App\Http\Controllers\Management\TradingController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -19,6 +20,9 @@ Route::post('/invitations/{invitation}/accept', [StaffInvitationController::clas
 Route::middleware(['auth', 'verified', 'account.active'])->group(function (): void {
     Route::get('/dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
     Route::get('/settings/security', fn () => Inertia::render('Security/TwoFactor'))->name('security.settings');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->middleware('throttle:30,1')->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->middleware('throttle:10,1')->name('notifications.read-all');
     Route::middleware('privileged.mfa')->group(function (): void {
         Route::get('/management', fn () => Inertia::render('Portals/Management'))->middleware('can:management.access')->name('management.home');
         Route::get('/trading', [TradingController::class, 'index'])->middleware('can:trading.access')->name('trading.home');
