@@ -18,9 +18,9 @@ class InvestorAccountController
         abort_unless($user->can('investor.portal.access'), 403);
         $profile = InvestorProfile::query()->with('reviewer:id,name')->where('user_id', $user->id)->first();
 
-        $managementProfiles = $user->can('investor.profiles.read')
+        $filters = $request->validate(['status' => ['nullable', 'in:draft,in_review,approved,rejected,suspended']]);\n\n        $managementProfiles = $user->can('investor.profiles.read')
             ? InvestorProfile::query()->with(['user:id,name,email', 'reviewer:id,name'])
-                ->when($request->query('status'), fn ($query, $status) => $query->where('status', $status))
+                ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
                 ->orderByRaw("CASE WHEN status = 'in_review' THEN 0 WHEN status = 'draft' THEN 1 ELSE 2 END")
                 ->orderByDesc('created_at')->paginate(25)->withQueryString()
             : null;
