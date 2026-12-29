@@ -1,23 +1,23 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\Currency;
-use App\\Models\\MarketDataObservation;
-use App\\Models\\MarketInstrument;
-use App\\Models\\Role;
-use App\\Models\\User;
-use App\\Services\\MarketDataObservationService;
-use App\\Services\\MarketInstrumentService;
-use Database\\Seeders\\CurrencySeeder;
-use Database\\Seeders\\RolePermissionSeeder;
-use Illuminate\\Database\\QueryException;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Tests\\TestCase;
+use App\Models\Currency;
+use App\Models\MarketDataObservation;
+use App\Models\MarketInstrument;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\MarketDataObservationService;
+use App\Services\MarketInstrumentService;
+use Database\Seeders\CurrencySeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
 
 class MarketDataFoundationTest extends TestCase
 {
@@ -92,7 +92,7 @@ class MarketDataFoundationTest extends TestCase
     {
         $actors = $this->actors();
 
-        $this->expectException(\\Symfony\\Component\\HttpKernel\\Exception\\HttpException::class);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
         app(MarketInstrumentService::class)->create([
             'symbol' => 'MSFT', 'name' => 'Microsoft', 'asset_class' => 'equity',
             'quote_currency_code' => 'USD',
@@ -115,11 +115,11 @@ class MarketDataFoundationTest extends TestCase
                 'payload_hash' => hash('sha256', 'bad-currency'),
             ], $actors['risk'], $this->request());
             $this->fail('Observation quote currency must match the instrument.');
-        } catch (\\Symfony\\Component\\HttpKernel\\Exception\\HttpException $exception) {
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
             $this->assertSame(422, $exception->getStatusCode());
         }
 
-        $this->expectException(\\Symfony\\Component\\HttpKernel\\Exception\\HttpException::class);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
         app(MarketDataObservationService::class)->record([
             'instrument_uuid' => $instrument->uuid, 'provider_code' => 'test-feed',
             'provider_reference' => 'quote-bad-spread', 'quote_currency_code' => 'USD',
@@ -150,7 +150,7 @@ class MarketDataFoundationTest extends TestCase
             $this->assertDatabaseCount('market_data_observations', 1);
         }
 
-        $this->expectException(\\LogicException::class);
+        $this->expectException(\LogicException::class);
         $observation->update(['last_price' => '6100.00']);
     }
 
