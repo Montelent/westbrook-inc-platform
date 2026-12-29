@@ -145,13 +145,13 @@ class InvestorAccountService
 
     private function validated(array $input): array
     {
-        return validator($input, [
+        $data = validator($input, [
             'investor_type' => ['required', 'in:individual,institutional'],
             'legal_name' => ['required', 'string', 'min:2', 'max:180'],
             'organisation_name' => ['nullable', 'string', 'max:180', 'required_if:investor_type,institutional'],
             'country_code' => ['required', 'string', 'size:2', 'regex:/^[A-Za-z]{2}$/'],
             'contact_phone' => ['required', 'string', 'min:7', 'max:32'],
-        ])->validate() + [];
+        ])->validate();\n\n        $data['country_code'] = strtoupper($data['country_code']);\n\n        return $data;
     }
 
     private function authorize(User $actor, string $permission): void
