@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 type UserSummary = { id: number; name: string; email?: string };
 type Mandate = { uuid: string; mandate_code: string; name: string };
@@ -36,9 +37,9 @@ const form = useForm({
     source_type: 'broker_statement',
     source_reference: '',
     source_note: '',
+    update_note: '',
 });
-const editNote = useForm({ update_note: '' });
-const editing = { uuid: '' } as { uuid: string };
+const editingUuid = ref('');
 const filters = useForm({
     from: props.filters.from || '',
     to: props.filters.to || '',
@@ -48,21 +49,17 @@ const filters = useForm({
 function resetEditor() {
     form.reset();
     form.assignment_uuid = props.assignments[0]?.uuid || '';
-    editing.uuid = '';
-    editNote.reset();
+    editingUuid.value = '';
 }
 function saveActivity() {
-    if (editing.uuid) {
-        form.put('/trading/activity/' + editing.uuid + '/draft', {
-            data: { ...form.data(), update_note: editNote.update_note },
-            onSuccess: resetEditor,
-        });
+    if (editingUuid.value) {
+        form.put('/trading/activity/' + editingUuid.value + '/draft', { onSuccess: resetEditor });
         return;
     }
     form.post('/trading/activity', { onSuccess: resetEditor });
 }
 function editActivity(record: Activity) {
-    editing.uuid = record.uuid;
+    editingUuid.value = record.uuid;
     form.assignment_uuid = record.assignment?.uuid || '';
     form.trade_date = record.trade_date;
     form.executed_at = record.executed_at.slice(0, 16);
@@ -76,7 +73,7 @@ function editActivity(record: Activity) {
     form.source_type = record.source_type;
     form.source_reference = record.source_reference;
     form.source_note = record.source_note;
-    editNote.update_note = '';
+    form.update_note = '';
 }
 function submitActivity(uuid: string) {
     if (window.confirm('Submit this activity record for independent source review? It will become read-only.')) {
@@ -112,8 +109,8 @@ function labelStatus(status: string) { return status.replace('_', ' '); }
 
             <section v-if="permissions.createOwn && profile?.status === 'approved' && assignments.length" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div><h2 class="text-lg font-semibold">{{ editing.uuid ? 'Update activity draft' : 'Record activity' }}</h2><p class="mt-1 text-xs text-slate-400">Only active assignments and their effective dates are available.</p></div>
-                    <button v-if="editing.uuid" @click="resetEditor" type="button" class="text-xs text-slate-400 hover:text-white">Cancel editing</button>
+                    <div><h2 class="text-lg font-semibold">{{ editingUuid ? 'Update activity draft' : 'Record activity' }}</h2><p class="mt-1 text-xs text-slate-400">Only active assignments and their effective dates are available.</p></div>
+                    <button v-if="editingUuid" @click="resetEditor" type="button" class="text-xs text-slate-400 hover:text-white">Cancel editing</button>
                 </div>
                 <form class="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3" @submit.prevent="saveActivity">
                     <label class="text-xs text-slate-400 lg:col-span-3">Approved mandate assignment
@@ -134,8 +131,8 @@ function labelStatus(status: string) { return status.replace('_', ' '); }
                     <label class="text-xs text-slate-400">Source type<select v-model="form.source_type" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="broker_statement">Broker statement</option><option value="broker_report">Broker report</option><option value="mt5_export">MT5 export</option><option value="manual_record">Manual record</option><option value="other">Other</option></select></label>
                     <label class="text-xs text-slate-400">Source reference<input v-model="form.source_reference" required maxlength="255" placeholder="Statement ID, report name or reference" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                     <label class="text-xs text-slate-400 md:col-span-2 lg:col-span-3">Source description<textarea v-model="form.source_note" required minlength="8" maxlength="1000" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" placeholder="Describe where the activity details came from and what was reviewed." /></label>
-                    <label v-if="editing.uuid" class="text-xs text-slate-400 md:col-span-2 lg:col-span-3">Draft update reason<textarea v-model="editNote.update_note" required minlength="8" maxlength="500" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
-                    <div class="flex justify-end md:col-span-2 lg:col-span-3"><button :disabled="form.processing" class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{{ editing.uuid ? 'Save draft changes' : 'Save activity draft' }}</button></div>
+                    <label v-if="editing.uuid" class="text-xs text-slate-400 md:col-span-2 lg:col-span-3">Draft update reason<textarea v-model="form.update_note" required minlength="8" maxlength="500" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                    <div class="flex justify-end md:col-span-2 lg:col-span-3"><button :disabled="form.processing" class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{{ editingUuid ? 'Save draft changes' : 'Save activity draft' }}</button></div>
                 </form>
             </section>
             <p v-else-if="permissions.createOwn && profile?.status === 'approved'" class="rounded-lg border border-slate-800 bg-slate-900 p-4 text-sm text-slate-400">No active approved mandate assignment is available for recording activity.</p>
