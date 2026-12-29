@@ -35,7 +35,7 @@ class ComplianceCase extends Model
                 'awaiting_information' => ['in_review', 'resolved'],
             ];
             $progression = in_array($case->status, $allowedTransitions[$original] ?? [], true)
-                && $case->status_changed_by !== null && $case->status_changed_at !== null
+                && $case->status_changed_by !== null && $case->status_changed_by === $case->assigned_to && $case->status_changed_at !== null
                 && strlen(trim((string) $case->status_change_note)) >= 8
                 && count(array_diff($dirty, ['status', 'status_changed_by', 'status_changed_at', 'status_change_note', 'updated_at'])) === 0;
             $closure = $original === 'resolved' && $case->status === 'closed'
