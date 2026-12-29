@@ -450,6 +450,8 @@ class TraderPortalService
 
         return DB::transaction(function () use ($uuid, $reason, $actor, $request): TraderMandateAssignment {
             $assignment = TraderMandateAssignment::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
+            $profile = $assignment->profile()->lockForUpdate()->firstOrFail();
+            $mandate = $assignment->mandate()->lockForUpdate()->firstOrFail();
             abort_unless($assignment->status === 'active', 409, 'Only active assignments can be revoked.');
             abort_unless($assignment->created_by !== $actor->id, 403, 'The assignment maker cannot revoke their own assignment.');
             $assignment->forceFill([
@@ -462,11 +464,11 @@ class TraderPortalService
                 'assignment_uuid' => $assignment->uuid,
                 'reason' => $reason,
             ]);
-            $trader = User::query()->find($assignment->profile()->value('user_id'));
+            $trader = User::query()->find($profile->user_id);
             if ($trader) {
                 app(PlatformNotificationService::class)->send(
                     $trader, 'trading.assignment.revoked', 'Trading mandate assignment revoked',
-                    'Your assignment for mandate '.$assignment->mandate()->value('mandate_code').' has been revoked.',
+                    'Your assignment for mandate '.$mandate->mandate_code.' has been revoked.',
                     '/trading', 'trader_assignment', $assignment->uuid,
                 );
             }
