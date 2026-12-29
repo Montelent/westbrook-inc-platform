@@ -166,7 +166,7 @@ class PlatformNotificationTest extends TestCase
         $actors = $this->actors();
         $service = app(PlatformNotificationService::class);
         $service->send($actors['trader'], 'test.event', 'Test notification', 'A private test notification.', '/trading', 'test', 'TEST-001');
-        $service->send($actors['manager'], 'test.event', 'Other notification', "A different user notification.", '/management', 'test', 'TEST-002');
+        $service->send($actors['manager'], 'test.event', 'Other notification', 'A different user notification.', '/management', 'test', 'TEST-002');
         $notification = $actors['trader']->unreadNotifications()->firstOrFail();
 
         $this->actingAs($actors['trader'])->get('/notifications')->assertOk()
@@ -191,7 +191,7 @@ class PlatformNotificationTest extends TestCase
         $service = app(PlatformNotificationService::class);
         $service->send($actors['trader'], 'test.one', 'First', 'First notification body.', '/trading', 'test', 'REF-1');
         $service->send($actors['trader'], 'test.two', 'Second', 'Second notification body.', '/trading', 'test', 'REF-2');
-        $service->send($actors['manager'], 'test.other', 'Other', "Another user notification.", '/management', 'test', 'REF-3');
+        $service->send($actors['manager'], 'test.other', 'Other', 'Another user notification.', '/management', 'test', 'REF-3');
 
         $this->actingAs($actors['trader'])->post('/notifications/read-all')->assertRedirect();
         $this->assertSame(0, $actors['trader']->unreadNotifications()->count());
