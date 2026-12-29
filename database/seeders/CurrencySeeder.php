@@ -15,7 +15,7 @@ class CurrencySeeder extends Seeder
             'GBP' => ['name' => 'Pound Sterling', 'minor_units' => 2],
             'EUR' => ['name' => 'Euro', 'minor_units' => 2],
         ] as $code => $attributes) {
-            Currency::updateOrCreate(['code' => $code], [...$attributes, 'is_active' => true]);
+            Currency::firstOrCreate(['code' => $code], [...$attributes, 'is_active' => true]);
         }
     }
 }
