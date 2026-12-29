@@ -99,6 +99,9 @@ const statusLabel: Record<InvestorProfile['status'], string> = {
 
                 <div v-if="profile" class="mt-4 text-sm text-slate-400">
                     Investor reference: <span class="font-mono text-slate-200">{{ profile.investor_code }}</span>
+                    <p class="mt-2">Name: <span class="text-slate-200">{{ profile.legal_name }}</span> · Type: <span class="text-slate-200">{{ profile.investor_type }}</span></p>
+                    <p v-if="profile.organisation_name" class="mt-1">Organisation: <span class="text-slate-200">{{ profile.organisation_name }}</span></p>
+                    <p class="mt-1">Country: <span class="text-slate-200">{{ profile.country_code }}</span> · Contact: <span class="text-slate-200">{{ profile.contact_phone }}</span></p>
                     <p v-if="profile.review_note" class="mt-2">Review note: <span class="text-slate-200">{{ profile.review_note }}</span></p>
                     <p v-if="profile.suspension_reason" class="mt-2">Suspension reason: <span class="text-slate-200">{{ profile.suspension_reason }}</span></p>
                 </div>
@@ -145,7 +148,8 @@ const statusLabel: Record<InvestorProfile['status'], string> = {
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h3 class="font-semibold">{{ item.legal_name }}</h3>
-                                <p class="mt-1 text-xs text-slate-400">{{ item.investor_code }} · {{ item.user?.email }} · {{ item.country_code }}</p>
+                                <p class="mt-1 text-xs text-slate-400">{{ item.investor_code }} · {{ item.user?.email }} · {{ item.country_code }} · {{ item.investor_type }}</p>
+                                <p class="mt-1 text-xs text-slate-400">{{ item.organisation_name || item.contact_phone }}</p>
                             </div>
                             <span class="rounded-full bg-slate-800 px-3 py-1 text-xs">{{ statusLabel[item.status] }}</span>
                         </div>
