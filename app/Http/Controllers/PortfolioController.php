@@ -15,6 +15,7 @@ use App\Services\PortfolioValuationReviewService;
 use App\Services\PortfolioValuationAnalyticsService;
 use App\Services\PortfolioExposureAnalyticsService;
 use App\Services\PortfolioRiskLimitAssessmentService;
+use App\Services\PortfolioRiskEscalationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -80,6 +81,7 @@ class PortfolioController
                 'readValuations' => $user->can('portfolio.valuation.read'),
                 'readExposure' => $user->can('portfolio.exposure.read'),
                 'readRiskAssessments' => $user->can('portfolio.risk.assessment.read'),
+                'createRiskObservation' => $user->can('risk.observations.create'),
                 'reviewValuations' => $user->can('portfolio.valuation.review'),
                 'readAll' => $canReadAll,
             ],
@@ -98,6 +100,18 @@ class PortfolioController
         $service->record($request->all(), $portfolio, $request->user(), $request);
 
         return back()->with('success', 'Portfolio position snapshot recorded for independent review.');
+    }
+
+    public function createRiskObservation(Request $request, string $portfolio, PortfolioRiskEscalationService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'metric_key' => ['required', 'in:portfolio.max_single_instrument_weight,portfolio.instrument_hhi'],
+            'severity_label' => ['required', 'in:low,medium,high,critical'],
+            'description' => ['required', 'string', 'min:8', 'max:5000'],
+        ]);
+        $service->createFromBreach($portfolio, $data['metric_key'], $data['severity_label'], $data['description'], $request->user(), $request);
+
+        return back()->with('success', 'Risk observation created from the selected portfolio limit breach.');
     }
 
     public function reviewValuation(Request $request, string $run, PortfolioValuationReviewService $service): RedirectResponse
