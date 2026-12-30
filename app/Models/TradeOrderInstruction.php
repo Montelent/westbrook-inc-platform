@@ -39,7 +39,7 @@ class TradeOrderInstruction extends Model
             $review = $original === 'in_review' && in_array($order->status, ['approved', 'rejected'], true)
                 && $order->reviewed_by !== null && $order->reviewed_by !== $order->created_by
                 && $order->reviewed_at !== null && strlen(trim((string) $order->review_note)) >= 8
-                && ($order->status !== 'approved' || collect($order->review_checklist ?? [])->every(fn ($value): bool => $value === true))
+                && ($order->status !== 'approved' || (is_array($order->review_checklist) && collect(['mandate_scope', 'cash_or_holdings', 'risk_limits', 'market_conditions', 'compliance_screening', 'settlement_readiness'])->every(fn ($key): bool => ($order->review_checklist[$key] ?? false) === true)))
                 && count(array_diff($dirty, ['status', 'reviewed_by', 'reviewed_at', 'review_note', 'review_checklist', 'updated_at'])) === 0;
             $cancel = in_array($original, ['draft', 'in_review', 'approved'], true) && $order->status === 'cancelled'
                 && $order->cancelled_by !== null && $order->cancelled_at !== null
