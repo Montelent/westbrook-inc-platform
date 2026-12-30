@@ -14,6 +14,7 @@ use App\Services\PortfolioValuationService;
 use App\Services\PortfolioValuationReviewService;
 use App\Services\PortfolioValuationAnalyticsService;
 use App\Services\PortfolioExposureAnalyticsService;
+use App\Services\PortfolioRiskLimitAssessmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +22,7 @@ use Inertia\Response;
 
 class PortfolioController
 {
-    public function index(Request $request, PortfolioValuationAnalyticsService $analytics, PortfolioExposureAnalyticsService $exposure): Response
+    public function index(Request $request, PortfolioValuationAnalyticsService $analytics, PortfolioExposureAnalyticsService $exposure, PortfolioRiskLimitAssessmentService $riskAssessment): Response
     {
         $user = $request->user();
         $canReadAll = $user->can('portfolio.read');
@@ -50,8 +51,12 @@ class PortfolioController
             });
         }
         if ($user->can('portfolio.exposure.read')) {
-            $portfolios->getCollection()->each(function (InvestmentPortfolio $portfolio) use ($exposure): void {
-                $portfolio->setAttribute('exposure_analytics', $exposure->forPortfolio($portfolio));
+            $portfolios->getCollection()->each(function (InvestmentPortfolio $portfolio) use ($exposure, $riskAssessment, $user): void {
+                $exposureData = $exposure->forPortfolio($portfolio);
+                $portfolio->setAttribute('exposure_analytics', $exposureData);
+                if ($user->can('portfolio.risk.assessment.read')) {
+                    $portfolio->setAttribute('risk_assessments', $riskAssessment->assess($portfolio, $exposureData));
+                }
             });
         }
 
@@ -74,6 +79,7 @@ class PortfolioController
                 'runValuation' => $user->can('portfolio.valuation.run'),
                 'readValuations' => $user->can('portfolio.valuation.read'),
                 'readExposure' => $user->can('portfolio.exposure.read'),
+                'readRiskAssessments' => $user->can('portfolio.risk.assessment.read'),
                 'reviewValuations' => $user->can('portfolio.valuation.review'),
                 'readAll' => $canReadAll,
             ],
