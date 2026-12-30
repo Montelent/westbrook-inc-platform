@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Management;
 use App\Models\TraderMandateAssignment;
 use App\Models\TraderProfile;
 use App\Models\TradingMandate;
+use App\Models\InvestmentPortfolio;
 use App\Services\TraderPortalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,9 +20,10 @@ class TradingController
         $user = $request->user();
         $profile = TraderProfile::query()->with('reviewer:id,name')->where('user_id', $user->id)->first();
         $assignments = $profile && $profile->status === 'approved'
-            ? TraderMandateAssignment::query()->with('mandate:id,uuid,mandate_code,name,description,strategy_reference,permitted_instruments,effective_from,effective_to,status')
+            ? TraderMandateAssignment::query()->with(['mandate:id,uuid,mandate_code,name,description,strategy_reference,permitted_instruments,effective_from,effective_to,status', 'portfolio:id,uuid,portfolio_code,name,base_currency_code,status'])
                 ->where('trader_profile_id', $profile->id)
                 ->where('status', 'active')
+                ->whereHas('portfolio', fn ($query) => $query->where('status', 'active'))
                 ->whereDate('effective_from', '<=', now()->toDateString())
                 ->where(fn ($query) => $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', now()->toDateString()))
                 ->whereHas('mandate', fn ($query) => $query->where('status', 'approved'))
@@ -36,6 +38,9 @@ class TradingController
             'managementProfiles' => $management
                 ? TraderProfile::query()->with(['user:id,name,email', 'reviewer:id,name'])->orderByDesc('created_at')->get()
                 : [],
+            'portfolios' => $management
+                ? InvestmentPortfolio::query()->where('status', 'active')->orderBy('portfolio_code')->get(['id', 'uuid', 'portfolio_code', 'name', 'base_currency_code'])
+                : [],
             'mandates' => $management
                 ? TradingMandate::query()->with(['creator:id,name', 'reviewer:id,name'])->withCount('assignments')->orderByDesc('created_at')->get()
                 : [],
@@ -44,6 +49,7 @@ class TradingController
                     'profile:id,uuid,trader_code,user_id,status',
                     'profile.user:id,name,email',
                     'mandate:id,uuid,mandate_code,name,status',
+                    'portfolio:id,uuid,portfolio_code,name,base_currency_code,status',
                     'creator:id,name',
                     'reviewer:id,name',
                 ])->orderByDesc('created_at')->get()
