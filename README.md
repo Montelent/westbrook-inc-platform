@@ -49,6 +49,12 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - Hostinger shared-hosting and Supabase PostgreSQL runtime connectivity, private object storage, backups, mail delivery, malware scanning and production operational controls have not yet been validated.
 - No deployment has been performed. Do not use real investor data or live financial balances until legal/regulatory/accounting, security and operational reviews are complete.
 
+### Phase 3 implementation roadmap
+
+- [Step 19 — Provider-neutral market-data foundation](docs/roadmap/step-19-market-data-foundation.md)
+- [Step 20 — Market-data quality and freshness governance](docs/roadmap/step-20-market-data-quality-governance.md)
+- [Step 21 — Provider adapter framework](docs/roadmap/step-21-provider-adapter-framework.md)
+
 ### Phase 2 implementation roadmap
 
 - [Step 10 — Company revenue and expense controls](docs/roadmap/step-10-company-revenue-expense-controls.md)
