@@ -17,6 +17,7 @@ use App\Http\Controllers\Management\TradeExecutionSettlementController;
 use App\Http\Controllers\Management\TradeExecutionStatementMatchController;
 use App\Http\Controllers\Management\TradePostSettlementReconciliationController;
 use App\Http\Controllers\Management\TradingOperationsExceptionController;
+use App\Http\Controllers\Management\TradingAuditExportController;
 use App\Http\Controllers\Management\PortfolioCashController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
@@ -92,6 +93,8 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/trading/exceptions', [TradingOperationsExceptionController::class, 'index'])->middleware('can:trading.exceptions.read')->name('trading.exceptions.index');
         Route::post('/trading/exceptions/{exception}/assign', [TradingOperationsExceptionController::class, 'assign'])->middleware(['can:trading.exceptions.manage', 'throttle:20,1'])->name('trading.exceptions.assign');
         Route::post('/trading/exceptions/{exception}/resolve', [TradingOperationsExceptionController::class, 'resolve'])->middleware(['can:trading.exceptions.manage', 'throttle:20,1'])->name('trading.exceptions.resolve');
+        Route::get('/trading/exports', [TradingAuditExportController::class, 'index'])->middleware('can:trading.exports.read')->name('trading.exports.index');
+        Route::get('/trading/exports/{type}', [TradingAuditExportController::class, 'download'])->middleware(['can:trading.exports.read', 'throttle:10,1'])->name('trading.exports.download');
         Route::get('/trading/activity', [TraderActivityController::class, 'index'])->middleware('can:trading.access')->name('trading.activity.index');
         Route::post('/trading/activity', [TraderActivityController::class, 'create'])->middleware(['can:trading.activity.create.own', 'throttle:20,1'])->name('trading.activity.create');
         Route::put('/trading/activity/{activity}/draft', [TraderActivityController::class, 'updateDraft'])->middleware(['can:trading.activity.create.own', 'throttle:20,1'])->name('trading.activity.draft.update');
