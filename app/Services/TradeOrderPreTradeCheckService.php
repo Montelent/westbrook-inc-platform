@@ -121,11 +121,11 @@ class TradeOrderPreTradeCheckService
 
                     if ($reason === 'passed') {
                         $availableAmount = (string) DB::selectOne(
-                            'SELECT CAST(? AS NUMERIC) - CAST(? AS NUMERIC) AS amount',
+                            'SELECT GREATEST(CAST(? AS NUMERIC) - CAST(? AS NUMERIC), 0) AS amount',
                             [$availableAmount, $reserved],
                         )->amount;
                         $enough = DB::selectOne(
-                            'SELECT CAST(? AS NUMERIC) >= CAST(? AS NUMERIC) AS enough',
+                            'SELECT CASE WHEN CAST(? AS NUMERIC) >= CAST(? AS NUMERIC) THEN 1 ELSE 0 END AS enough',
                             [$availableAmount, $estimatedAmount],
                         )->enough;
                         if (! $enough) {
@@ -182,7 +182,7 @@ class TradeOrderPreTradeCheckService
                         }
 
                         $availableQuantity = (string) DB::selectOne(
-                            'SELECT CAST(? AS NUMERIC) - CAST(? AS NUMERIC) AS amount',
+                            'SELECT GREATEST(CAST(? AS NUMERIC) - CAST(? AS NUMERIC), 0) AS amount',
                             [$availableQuantity, $reserved],
                         )->amount;
                         $enough = DB::selectOne(
