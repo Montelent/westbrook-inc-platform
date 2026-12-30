@@ -11,6 +11,7 @@ use App\Services\PortfolioPositionSnapshotService;
 use App\Services\PortfolioPositionReviewService;
 use App\Services\PortfolioActivationService;
 use App\Services\PortfolioValuationService;
+use App\Services\PortfolioValuationReviewService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,7 +32,7 @@ class PortfolioController
             ->latest();
 
         if ($user->can('portfolio.valuation.read')) {
-            $query->with(['valuations' => fn ($valuations) => $valuations->with(['lines.instrument:id,symbol,name', 'lines.referenceRate:id,base_currency_code,quote_currency_code,rate,effective_at'])->latest('generated_at')->limit(5)]);
+            $query->with(['valuations' => fn ($valuations) => $valuations->with(['lines.instrument:id,symbol,name', 'lines.referenceRate:id,base_currency_code,quote_currency_code,rate,effective_at', 'review'])->latest('generated_at')->limit(5)]);
         }
 
         if (! $canReadAll) {
@@ -60,6 +61,7 @@ class PortfolioController
                 'approve' => $user->can('portfolio.approve'),
                 'runValuation' => $user->can('portfolio.valuation.run'),
                 'readValuations' => $user->can('portfolio.valuation.read'),
+                'reviewValuations' => $user->can('portfolio.valuation.review'),
                 'readAll' => $canReadAll,
             ],
         ]);
@@ -77,6 +79,17 @@ class PortfolioController
         $service->record($request->all(), $portfolio, $request->user(), $request);
 
         return back()->with('success', 'Portfolio position snapshot recorded for independent review.');
+    }
+
+    public function reviewValuation(Request $request, string $run, PortfolioValuationReviewService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:accept,quarantine'],
+            'note' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+        $service->review($run, $data['decision'], $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Indicative valuation review recorded.');
     }
 
     public function runValuation(Request $request, string $portfolio, PortfolioValuationService $service): RedirectResponse
