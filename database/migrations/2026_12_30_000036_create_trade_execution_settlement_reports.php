@@ -52,7 +52,7 @@ ALTER TABLE trade_execution_settlement_reports
     ADD CONSTRAINT westbrook_settlement_source CHECK (source_type IN ('manual','statement')),
     ADD CONSTRAINT westbrook_settlement_hash CHECK (payload_hash ~ '^[a-f0-9]{64}$'),
     ADD CONSTRAINT westbrook_settlement_status_amount CHECK (
-        (status = 'settled' AND settlement_date IS NOT NULL AND net_cash_amount > 0)
+        (status = 'settled' AND settlement_date IS NOT NULL AND net_cash_amount >= 0)
         OR (status = 'failed' AND net_cash_amount = 0)
     );
 
