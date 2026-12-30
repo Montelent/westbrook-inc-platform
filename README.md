@@ -67,6 +67,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 19 — Market-data foundation](docs/roadmap/step-19-market-data-foundation.md)
 - [Step 20 — Market-data quality and freshness governance](docs/roadmap/step-20-market-data-quality-governance.md)
 - [Step 21 — Provider adapter contract and import orchestration](docs/roadmap/step-21-provider-adapter-contract.md)
+- [Step 22 — Market-data freshness controls](docs/roadmap/step-22-market-data-freshness-controls.md)
 
 ## Important financial and regulatory boundary
 
