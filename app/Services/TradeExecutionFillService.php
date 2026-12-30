@@ -91,6 +91,7 @@ class TradeExecutionFillService
         return DB::transaction(function () use ($fillUuid, $decision, $note, $actor, $request): TradeExecutionFillReview {
             $fill = TradeExecutionFillReport::query()->where('uuid', $fillUuid)->firstOrFail();
             $order = TradeOrderInstruction::query()->lockForUpdate()->findOrFail($fill->trade_order_instruction_id);
+            abort_unless($order->status === 'approved', 409, 'Only approved order instructions can receive fill review decisions.');
             $fill = TradeExecutionFillReport::query()->lockForUpdate()->findOrFail($fill->id);
             abort_unless($fill->reported_by !== $actor->id, 403, 'The execution reporter cannot review their own fill report.');
             abort_unless(! $fill->review()->exists(), 409, 'This execution fill report already has a final review.');
