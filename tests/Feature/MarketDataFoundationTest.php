@@ -114,11 +114,11 @@ class MarketDataFoundationTest extends TestCase
                 'payload_hash' => hash('sha256', 'bad-currency'),
             ], $actors['risk'], $this->request());
             $this->fail('Observation quote currency must match the instrument.');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (HttpException $exception) {
             $this->assertSame(422, $exception->getStatusCode());
         }
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
         app(MarketDataObservationService::class)->record([
             'instrument_uuid' => $instrument->uuid, 'provider_code' => 'test-feed',
             'provider_reference' => 'quote-bad-spread', 'quote_currency_code' => 'USD',
