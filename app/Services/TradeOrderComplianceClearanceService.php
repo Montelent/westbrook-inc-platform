@@ -113,7 +113,7 @@ class TradeOrderComplianceClearanceService
                 || $clearance->review?->decision !== 'accepted'
                 || ! $clearance->valid_until
                 || $clearance->valid_until->lte(now())
-                || $clearance->review->reviewed_at->gt(now())) {
+                || $clearance->review->reviewed_at->lt($clearance->assessed_at)) {
                 $missing[] = $label;
             }
         }
