@@ -78,6 +78,9 @@ class InvestorOrganisationService
             $account = InvestorOrganisationAccount::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($account->status === 'in_review' && $account->created_by !== $actor->id, 409);
             $account->forceFill(['status' => $decision === 'approve' ? 'approved' : 'rejected','reviewed_by' => $actor->id,'reviewed_at' => now(),'review_note' => trim($note)])->save();
+            if ($decision === 'approve') {
+                InvestmentPortfolio::query()->where('investor_profile_id', $account->primary_investor_profile_id)->whereNull('organisation_account_id')->update(['organisation_account_id' => $account->id]);
+            }
             $owner = $account->memberships()->where('access_role', 'owner')->where('status', 'in_review')->lockForUpdate()->first();
             if ($owner) {
                 $owner->forceFill(['status' => $decision === 'approve' ? 'approved' : 'rejected','reviewed_by' => $actor->id,'reviewed_at' => now(),'review_note' => trim($note)])->save();
