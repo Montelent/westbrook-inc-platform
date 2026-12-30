@@ -81,7 +81,7 @@ BEGIN
     END IF;
     IF OLD.status = 'building' AND NEW.status IN ('complete','incomplete')
        AND (to_jsonb(NEW) - ARRAY['status','total_market_value','position_count','valued_position_count','exception_count','generated_at','updated_at'])
-         = (to_jsonb(OLD) - ARRAY['status','total_market_value','valued_position_count','exception_count','generated_at','updated_at']) THEN
+         = (to_jsonb(OLD) - ARRAY['status','total_market_value','position_count','valued_position_count','exception_count','generated_at','updated_at']) THEN
         RETURN NEW;
     END IF;
     RAISE EXCEPTION 'Portfolio valuation runs are immutable after finalization';
