@@ -52,7 +52,8 @@ class MarketDataProviderContractTest extends TestCase
     public function test_registry_resolves_registered_adapter_and_rejects_duplicate_codes(): void
     {
         $registry = new MarketDataProviderRegistry;
-        $adapter = new class implements MarketDataProviderAdapter {
+        $adapter = new class implements MarketDataProviderAdapter
+        {
             public function code(): string
             {
                 return 'sample_feed';
