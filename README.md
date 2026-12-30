@@ -96,6 +96,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 49 — Trading operations dashboard](docs/roadmap/step-49-trading-operations-dashboard.md)
 - [Step 50 — Trade compliance clearance](docs/roadmap/step-50-trade-compliance-clearance.md)
 - [Step 51 — Hypothetical investment projection](docs/roadmap/step-51-hypothetical-investment-projection.md)
+- [Step 52 — Financial intelligence foundation](docs/roadmap/step-52-financial-intelligence-foundation.md)
 
 ## Important financial and regulatory boundary
 
