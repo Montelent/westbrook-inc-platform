@@ -126,6 +126,10 @@ class TradeExecutionFillService
                 'decision' => $review->decision,
             ]);
 
+            if ($review->decision === 'quarantined') {
+                app(TradingOperationsExceptionService::class)->open('execution_fill_quarantined', 'high', 'trade_execution_fill_review', $review->uuid, 'External execution fill quarantined', $note, ['fill_uuid' => $fill->uuid, 'order_reference' => $order->order_reference], $actor, $order, $order->portfolio, $request);
+            }
+
             return $review;
         });
     }
