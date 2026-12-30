@@ -49,9 +49,20 @@ class PortfolioController
         }
 
         if (! $canReadAll) {
-            $profile = InvestorProfile::query()->where('user_id', $user->id)->first();
-            abort_unless($profile, 403);
-            $query->where('investor_profile_id', $profile->id);
+            $profile = InvestorProfile::query()->where('user_id', $user->id)->where('status', 'approved')->first();
+            $organisationIds = InvestorOrganisationMembership::query()
+                ->where('user_id', $user->id)
+                ->where('status', 'approved')
+                ->whereHas('organisation', fn ($organisation) => $organisation->where('status', 'approved'))
+                ->pluck('organisation_account_id');
+            abort_unless($profile || $organisationIds->isNotEmpty(), 403);
+            $query->where(function ($scope) use ($profile, $organisationIds): void {
+                if ($profile) $scope->where('investor_profile_id', $profile->id);
+                if ($organisationIds->isNotEmpty()) {
+                    if ($profile) $scope->orWhereIn('organisation_account_id', $organisationIds);
+                    else $scope->whereIn('organisation_account_id', $organisationIds);
+                }
+            });
         }
 
         $portfolios = $query->paginate(25)->withQueryString();
