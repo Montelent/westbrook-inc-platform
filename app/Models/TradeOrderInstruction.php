@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 class TradeOrderInstruction extends Model
@@ -93,5 +94,10 @@ class TradeOrderInstruction extends Model
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function preTradeAssessments(): HasMany
+    {
+        return $this->hasMany(TradeOrderPreTradeAssessment::class, 'trade_order_instruction_id')->latest('assessed_at');
     }
 }
