@@ -22,6 +22,7 @@ return new class extends Migration
             $table->decimal('verified_available_amount', 28, 10)->nullable();
             $table->decimal('verified_available_quantity', 28, 10)->nullable();
             $table->char('currency_code', 3);
+            $table->foreign('currency_code')->references('code')->on('currencies')->restrictOnDelete();
             $table->jsonb('source_evidence');
             $table->foreignId('assessed_by')->constrained('users')->restrictOnDelete();
             $table->timestampTz('assessed_at');
