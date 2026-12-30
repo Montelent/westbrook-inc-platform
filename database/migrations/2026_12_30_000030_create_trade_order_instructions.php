@@ -54,11 +54,12 @@ ALTER TABLE trade_order_instructions
     ADD CONSTRAINT westbrook_trade_order_status CHECK (status IN ('draft','in_review','approved','rejected','cancelled'));
 
 CREATE OR REPLACE FUNCTION westbrook_validate_trade_order_scope() RETURNS trigger AS $fn$
-DECLARE assignment_row trader_mandate_assignments%ROWTYPE;
-DECLARE profile_status varchar(16);
-DECLARE mandate_row trading_mandates%ROWTYPE;
-DECLARE portfolio_status varchar(16);
-DECLARE instrument_row market_instruments%ROWTYPE;
+DECLARE
+    assignment_row trader_mandate_assignments%ROWTYPE;
+    profile_status varchar(16);
+    mandate_row trading_mandates%ROWTYPE;
+    portfolio_status varchar(16);
+    instrument_row market_instruments%ROWTYPE;
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'Trade order instructions are retained for audit and cannot be deleted';
