@@ -51,14 +51,15 @@ class TradeExecutionSettlementService
                 $expectedNet = $order->side === 'buy'
                     ? DB::selectOne('SELECT CAST(? AS NUMERIC) + CAST(? AS NUMERIC) AS amount', [$data['gross_amount'], $fee])->amount
                     : DB::selectOne('SELECT CAST(? AS NUMERIC) - CAST(? AS NUMERIC) AS amount', [$data['gross_amount'], $fee])->amount;
-                abort_unless((float) $expectedNet >= 0, 422, 'Fees cannot exceed sell-side gross settlement proceeds.');
+                $netNonnegative = DB::selectOne('SELECT CASE WHEN CAST(? AS NUMERIC) >= 0 THEN 1 ELSE 0 END AS valid', [(string) $expectedNet])->valid;
+                abort_unless((int) $netNonnegative === 1, 422, 'Fees cannot exceed sell-side gross settlement proceeds.');
                 $netMatches = DB::selectOne(
                     'SELECT CASE WHEN ABS(CAST(? AS NUMERIC) - CAST(? AS NUMERIC)) <= 0.000000000001 THEN 1 ELSE 0 END AS matches',
                     [$data['net_cash_amount'], (string) $expectedNet],
                 )->matches;
                 abort_unless((int) $netMatches === 1, 422, 'Net cash amount does not reconcile to gross amount and same-currency fees.');
             } else {
-                abort_unless((float) $data['net_cash_amount'] === 0.0, 422, 'A failed settlement must report zero net cash movement.');
+                abort_unless((string) $data['net_cash_amount'] === '0' || (float) $data['net_cash_amount'] === 0.0, 422, 'A failed settlement must report zero net cash movement.');
             }
 
             if (! empty($data['settlement_date'])) {
