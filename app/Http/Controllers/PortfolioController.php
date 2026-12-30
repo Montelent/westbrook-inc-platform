@@ -34,11 +34,11 @@ class PortfolioController
         abort_unless($canReadAll || $canReadOwn, 403);
 
         $query = InvestmentPortfolio::query()
-            ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name'])
+            ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'baseCurrency:code,name'])
             ->latest();
 
         if ($canReadAll) {
-            $query->with(['reviewer:id,name'])
+            $query->with(['investorProfile.user:id,name,email', 'reviewer:id,name'])
                 ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(30)]);
         } else {
             $query->where('status', 'active')
