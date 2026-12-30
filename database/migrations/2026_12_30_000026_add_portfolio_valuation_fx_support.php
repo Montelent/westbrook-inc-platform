@@ -35,6 +35,18 @@ ALTER TABLE portfolio_valuation_lines
     ));
 
 ALTER TABLE portfolio_valuation_lines
+    DROP CONSTRAINT IF EXISTS westbrook_valuation_line_status;
+UPDATE portfolio_valuation_lines
+SET status = 'currency_mismatch'
+WHERE status IN ('missing_fx_rate','unverified_fx_rate','rejected_fx_rate','stale_fx_rate','ambiguous_fx_rate');
+ALTER TABLE portfolio_valuation_lines
+    ADD CONSTRAINT westbrook_valuation_line_status CHECK (status IN (
+        'valued','unreviewed_position','quarantined_position','stale_position',
+        'conflicting_position_sources','missing_price','unreviewed_price',
+        'quarantined_price','stale_price','currency_mismatch'
+    ));
+
+ALTER TABLE portfolio_valuation_lines
     DROP CONSTRAINT IF EXISTS westbrook_valuation_line_amount,
     ADD CONSTRAINT westbrook_valuation_line_amount CHECK (
         (
