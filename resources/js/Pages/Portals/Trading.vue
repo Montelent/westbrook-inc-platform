@@ -15,8 +15,9 @@ type Mandate = {
     effective_from: string; effective_to: string | null; status: string;
     assignments_count?: number; creator?: UserSummary; reviewer?: UserSummary | null;
 };
+type PortfolioSummary = { id: number; uuid: string; portfolio_code: string; name: string; base_currency_code: string; status?: string };
 type Assignment = {
-    id: number; uuid: string; effective_from: string; effective_to: string | null; status: string;
+    id: number; uuid: string; effective_from: string; effective_to: string | null; status: string; portfolio?: PortfolioSummary | null;
     profile?: TraderProfile & { user?: UserSummary };
     mandate?: Mandate;
     creator?: UserSummary; reviewer?: UserSummary | null; review_note?: string | null;
@@ -26,6 +27,7 @@ const props = defineProps<{
     myAssignments: Assignment[];
     managementProfiles: TraderProfile[];
     mandates: Mandate[];
+    portfolios: PortfolioSummary[];
     managementAssignments: Assignment[];
     permissions: {
         createProfile: boolean; submitProfile: boolean; managementRead: boolean;
@@ -43,7 +45,7 @@ const mandateForm = useForm({
     mandate_code: '', name: '', description: '', strategy_reference: '',
     permitted_instruments: '', effective_from: '', effective_to: '',
 });
-const assignmentForm = useForm({ profile_uuid: '', mandate_uuid: '', effective_from: '', effective_to: '' });
+const assignmentForm = useForm({ profile_uuid: '', mandate_uuid: '', portfolio_uuid: '', effective_from: '', effective_to: '' });
 
 watch(() => props.profile, (profile) => {
     if (!profile) return;
@@ -117,6 +119,7 @@ function editAssignment(item: Assignment) {
     editingAssignmentUuid.value = item.uuid;
     assignmentForm.profile_uuid = item.profile?.uuid || '';
     assignmentForm.mandate_uuid = item.mandate?.uuid || '';
+    assignmentForm.portfolio_uuid = item.portfolio?.uuid || '';
     assignmentForm.effective_from = item.effective_from.slice(0, 10);
     assignmentForm.effective_to = item.effective_to?.slice(0, 10) || '';
 }
@@ -151,7 +154,7 @@ function revokeAssignment(uuid: string) {
             <header>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">WESTBROOK INC. · Phase 2</p>
                 <h1 class="mt-2 text-3xl font-semibold">Trader portal</h1>
-                <p class="mt-2 max-w-3xl text-sm text-slate-400">Controlled trader identity and mandate access. This workspace does not execute trades, allocate investor capital or calculate performance.</p>
+                <p class="mt-2 max-w-3xl text-sm text-slate-400">Controlled trader identity, portfolio-bound mandate assignments and activity reporting. This workspace does not execute trades, allocate investor capital or calculate performance.</p>
                 <p class="mt-2 text-xs text-amber-300">Traders see only their own profile and active mandate assignments. Management actions require separate permissions and independent review.</p>
                 <div class="mt-4 flex flex-wrap gap-2"><a href="/trading/activity" class="inline-flex rounded border border-emerald-700 px-4 py-2 text-sm text-emerald-300 hover:bg-emerald-950">Open trader activity register →</a><a href="/notifications" class="inline-flex rounded border border-slate-700 px-4 py-2 text-sm text-slate-300">Notifications</a></div>
             </header>
@@ -275,6 +278,7 @@ function revokeAssignment(uuid: string) {
                     <form class="mt-4 grid gap-3 md:grid-cols-2" @submit.prevent="createAssignment">
                         <label class="text-xs text-slate-400">Approved trader profile<select v-model="assignmentForm.profile_uuid" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="">Select trader</option><option v-for="item in managementProfiles.filter((p) => p.status === 'approved')" :key="item.uuid" :value="item.uuid">{{ item.trader_code }} · {{ item.user?.name }}</option></select></label>
                         <label class="text-xs text-slate-400">Approved mandate<select v-model="assignmentForm.mandate_uuid" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="">Select mandate</option><option v-for="item in mandates.filter((m) => m.status === 'approved')" :key="item.uuid" :value="item.uuid">{{ item.mandate_code }} · {{ item.name }}</option></select></label>
+                        <label class="text-xs text-slate-400">Active portfolio<select v-model="assignmentForm.portfolio_uuid" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="">Select portfolio</option><option v-for="item in portfolios" :key="item.uuid" :value="item.uuid">{{ item.portfolio_code }} · {{ item.name }} ({{ item.base_currency_code }})</option></select></label>
                         <label class="text-xs text-slate-400">Assignment starts<input v-model="assignmentForm.effective_from" type="date" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <label class="text-xs text-slate-400">Assignment ends (optional)<input v-model="assignmentForm.effective_to" type="date" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
                         <div class="md:col-span-2 flex justify-end gap-2"><button v-if="editingAssignmentUuid" type="button" @click="editingAssignmentUuid = null; assignmentForm.reset()" class="rounded border border-slate-700 px-4 py-2 text-sm">Cancel edit</button><button class="rounded bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">{{ editingAssignmentUuid ? 'Update assignment draft' : 'Save assignment draft' }}</button></div>
@@ -285,7 +289,7 @@ function revokeAssignment(uuid: string) {
                     <h2 class="text-lg font-semibold">Mandate assignment register</h2>
                     <div class="mt-4 space-y-3">
                         <article v-for="item in managementAssignments" :key="item.uuid" class="rounded-lg border border-slate-800 bg-slate-950 p-4">
-                            <div class="flex flex-wrap justify-between gap-3"><div><p class="font-semibold">{{ item.profile?.trader_code }} · {{ item.profile?.user?.name }}</p><p class="text-xs text-slate-400">{{ item.mandate?.mandate_code }} · {{ item.mandate?.name }}</p></div><span class="rounded-full border border-slate-700 px-3 py-1 text-xs capitalize">{{ item.status.replace('_', ' ') }}</span></div>
+                            <div class="flex flex-wrap justify-between gap-3"><div><p class="font-semibold">{{ item.profile?.trader_code }} · {{ item.profile?.user?.name }}</p><p class="text-xs text-slate-400">{{ item.mandate?.mandate_code }} · {{ item.mandate?.name }}</p><p class="mt-1 text-xs text-cyan-300">Portfolio: {{ item.portfolio?.portfolio_code || 'Not portfolio-bound' }} · {{ item.portfolio?.name || 'Legacy assignment' }}</p></div><span class="rounded-full border border-slate-700 px-3 py-1 text-xs capitalize">{{ item.status.replace('_', ' ') }}</span></div>
                             <p class="mt-1 text-xs text-slate-500">Effective {{ item.effective_from }} to {{ item.effective_to || 'Open-ended' }} · Maker {{ item.creator?.name || '—' }} · Reviewer {{ item.reviewer?.name || '—' }}</p>
                             <p v-if="item.review_note" class="mt-1 text-xs text-slate-400">{{ item.review_note }}</p>
                             <p v-if="item.profile?.status === 'suspended'" class="mt-1 text-xs text-rose-300">Trader profile is suspended; portal access to this assignment is blocked.</p>
