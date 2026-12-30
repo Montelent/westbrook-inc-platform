@@ -70,7 +70,7 @@ class PortfolioValuationService
 
                 $snapshot = $latestSnapshots->first();
                 $positionCount++;
-                $line = $this->valueSnapshot($run, $portfolio, $snapshot, $data['valuation_date']);
+                $line = $this->valueSnapshot($run, $portfolio, $snapshot);
 
                 if ($line->status === 'valued') {
                     $valuedCount++;
@@ -115,7 +115,6 @@ class PortfolioValuationService
         PortfolioValuationRun $run,
         InvestmentPortfolio $portfolio,
         PortfolioPositionSnapshot $snapshot,
-        string $valuationDate,
     ): PortfolioValuationLine {
         if ($snapshot->review?->decision !== 'accepted') {
             $status = $snapshot->review?->decision === 'quarantined' ? 'quarantined_position' : 'unreviewed_position';
@@ -131,7 +130,7 @@ class PortfolioValuationService
         $observation = MarketDataObservation::query()
             ->with(['review', 'instrument'])
             ->where('instrument_id', $snapshot->instrument_id)
-            ->where('observed_at', '<=', now()->endOfDay())
+            ->where('observed_at', '<=', now())
             ->latest('observed_at')
             ->first();
 
