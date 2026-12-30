@@ -115,6 +115,10 @@ class TradeExecutionStatementMatchService
                 'mismatch_reasons' => $match->mismatch_reasons,
             ]);
 
+            if ($match->match_status === 'mismatch') {
+                app(TradingOperationsExceptionService::class)->open('statement_mismatch', 'high', 'trade_execution_statement_match', $match->uuid, 'Official statement line mismatch', 'An official statement line does not match the accepted fill and settlement evidence.', ['mismatch_reasons' => $match->mismatch_reasons, 'statement_reference' => $match->statement_reference, 'line_reference' => $match->statement_line_reference], $actor, $order, $order->portfolio, $request);
+            }
+
             return $match;
         });
     }
@@ -160,6 +164,10 @@ class TradeExecutionStatementMatchService
                 'review_uuid' => $review->uuid,
                 'decision' => $review->decision,
             ]);
+
+            if ($review->decision === 'quarantined') {
+                app(TradingOperationsExceptionService::class)->open('statement_match_quarantined', 'high', 'trade_execution_statement_match_review', $review->uuid, 'Official statement match quarantined', $note, ['statement_match_uuid' => $match->uuid, 'order_reference' => $order->order_reference], $actor, $order, $order->portfolio, $request);
+            }
 
             return $review;
         });

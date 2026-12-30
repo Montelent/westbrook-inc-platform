@@ -100,6 +100,10 @@ class TradeExecutionSettlementService
                 'currency_code' => $settlement->currency_code,
             ]);
 
+            if ($settlement->status === 'failed') {
+                app(TradingOperationsExceptionService::class)->open('settlement_failed', 'critical', 'trade_execution_settlement_report', $settlement->uuid, 'External trade settlement failed', 'An externally reported trade settlement failed and requires operations investigation.', ['fill_uuid' => $fill->uuid, 'settlement_reference' => $settlement->settlement_reference, 'net_cash_amount' => (string) $settlement->net_cash_amount], $actor, $order, $order->portfolio, $request);
+            }
+
             return $settlement;
         });
     }
@@ -136,6 +140,10 @@ class TradeExecutionSettlementService
                 'review_uuid' => $review->uuid,
                 'decision' => $review->decision,
             ]);
+
+            if ($review->decision === 'quarantined') {
+                app(TradingOperationsExceptionService::class)->open('settlement_quarantined', 'high', 'trade_execution_settlement_review', $review->uuid, 'Settlement report quarantined', $note, ['settlement_uuid' => $settlement->uuid, 'order_reference' => $order->order_reference], $actor, $order, $order->portfolio, $request);
+            }
 
             return $review;
         });

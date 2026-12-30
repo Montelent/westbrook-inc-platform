@@ -152,6 +152,10 @@ class TradePostSettlementReconciliationService
                 'decision' => $review->decision,
             ]);
 
+            if ($review->decision === 'quarantined') {
+                app(TradingOperationsExceptionService::class)->open('post_settlement_quarantined', 'high', 'trade_post_settlement_reconciliation_review', $review->uuid, 'Post-settlement portfolio reconciliation quarantined', $note, ['reconciliation_uuid' => $reconciliation->uuid], $actor, $order, $reconciliation->portfolio, $request);
+            }
+
             return $review;
         });
     }
