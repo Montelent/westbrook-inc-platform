@@ -19,5 +19,7 @@ return [
         'cash_max_age_minutes' => (int) env('PORTFOLIO_PRETRADE_CASH_MAX_AGE_MINUTES', 1440),
         'market_data_max_age_minutes' => (int) env('PORTFOLIO_PRETRADE_MARKET_MAX_AGE_MINUTES', 60),
         'position_max_age_days' => (int) env('PORTFOLIO_PRETRADE_POSITION_MAX_AGE_DAYS', 1),
+        'valuation_max_age_days' => (int) env('PORTFOLIO_PRETRADE_VALUATION_MAX_AGE_DAYS', 1),
+        'fx_max_age_hours' => (int) env('PORTFOLIO_PRETRADE_FX_MAX_AGE_HOURS', 24),
     ],
 ];

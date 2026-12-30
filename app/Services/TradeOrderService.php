@@ -106,8 +106,15 @@ class TradeOrderService
                 $this->assertOrderScope($order->assignment()->lockForUpdate()->firstOrFail(), $order->traderProfile, $order->instrument);
                 $assessment = app(TradeOrderPreTradeCheckService::class)->assess($order, $actor, $request);
                 if ($assessment->decision !== 'passed') {
-                    return ['order' => $order, 'assessment' => $assessment];
+                    return ['order' => $order, 'assessment' => $assessment, 'riskAssessment' => null];
                 }
+                $riskAssessment = app(TradeOrderPreTradeRiskCheckService::class)->assess($order, $actor, $request);
+                if ($riskAssessment->decision !== 'passed') {
+                    return ['order' => $order, 'assessment' => $assessment, 'riskAssessment' => $riskAssessment];
+                }
+            } else {
+                $riskAssessment = null;
+                $assessment = null;
             }
 
             $order->forceFill([
@@ -126,11 +133,14 @@ class TradeOrderService
                 'review_checklist' => $order->review_checklist,
             ]);
 
-            return ['order' => $order, 'assessment' => null];
+            return ['order' => $order, 'assessment' => $assessment ?? null, 'riskAssessment' => $riskAssessment ?? null];
         });
 
-        if ($result['assessment'] !== null) {
+        if ($result['assessment'] !== null && $result['assessment']->decision !== 'passed') {
             abort(422, 'Pre-trade approval blocked: '.$result['assessment']->summary.' ('.$result['assessment']->reason_code.').');
+        }
+        if ($result['riskAssessment'] !== null && $result['riskAssessment']->decision !== 'passed') {
+            abort(422, 'Pre-trade risk approval blocked: '.$result['riskAssessment']->summary.' ('.$result['riskAssessment']->reason_code.').');
         }
 
         return $result['order'];

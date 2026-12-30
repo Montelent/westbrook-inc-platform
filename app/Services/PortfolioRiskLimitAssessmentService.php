@@ -106,15 +106,17 @@ class PortfolioRiskLimitAssessmentService
             }
 
             $comparison = DB::selectOne(
-                'SELECT CAST(? AS NUMERIC) <= CAST(? AS NUMERIC) AS within_limit',
+                'SELECT CASE WHEN CAST(? AS NUMERIC) <= CAST(? AS NUMERIC) THEN 1 ELSE 0 END AS within_limit',
                 [(string) $observed, (string) $limit->threshold_value],
             );
+
+            $withinLimit = (int) $comparison->within_limit === 1;
 
             return [
                 'metric_key' => $metric,
                 'label' => $definition['label'],
-                'status' => $comparison->within_limit ? 'within_limit' : 'breach',
-                'reason' => $comparison->within_limit
+                'status' => $withinLimit ? 'within_limit' : 'breach',
+                'reason' => $withinLimit
                     ? 'Observed concentration is at or below the approved maximum.'
                     : 'Observed concentration exceeds the approved maximum.',
                 'observed_value' => (string) $observed,
