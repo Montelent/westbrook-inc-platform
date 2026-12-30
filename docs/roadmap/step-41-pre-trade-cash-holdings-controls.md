@@ -11,7 +11,7 @@ Connect approved source records to the internal trade-order approval workflow so
 - Every latest snapshot must be independently accepted and within the configured freshness window.
 - Market buys require a latest accepted market observation within the configured freshness window and in the instrument's quote currency.
 - Limit buys use the order limit price as a conservative notional estimate.
-- Existing approved buy instructions are treated as outstanding commitments and deducted from available cash before a further buy is approved.
+- Existing approved buy instructions are treated as outstanding commitments and deducted from available cash before a further buy is approved. Limit buys reserve quantity × limit price; approved market buys reserve their stored passed-assessment notional. A legacy approved market buy without an assessment blocks additional buy approval until cancelled or reconciled.
 - An unpriceable outstanding market-buy instruction blocks further buy approval until it is cancelled or reconciled.
 
 ## Sell-side checks
