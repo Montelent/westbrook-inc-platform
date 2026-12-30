@@ -105,7 +105,7 @@ function openStatementMatch(fill: ExecutionFill, order: Order) {
     statementForm.external_execution_reference = fill.external_execution_reference;
     statementForm.side = order.side;
     statementForm.instrument_symbol = order.instrument?.symbol || '';
-    statementForm.executed_at = fill.executed_at;
+    statementForm.executed_at = fill.executed_at.slice(0, 16);
     statementForm.executed_quantity = fill.executed_quantity;
     statementForm.execution_price = fill.execution_price;
     statementForm.currency_code = fill.quote_currency_code;
