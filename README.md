@@ -84,6 +84,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 37 — Portfolio-bound trader mandate assignments](docs/roadmap/step-37-trader-portfolio-binding.md)
 - [Step 38 — Trade order instruction governance](docs/roadmap/step-38-trade-order-instructions.md)
 - [Step 39 — Order review checklist](docs/roadmap/step-39-order-review-checklist.md)
+- [Step 40 — Portfolio cash account foundation](docs/roadmap/step-40-portfolio-cash-foundation.md)
 
 ## Important financial and regulatory boundary
 
