@@ -50,7 +50,7 @@ class InvestorOrganisationService
         abort_unless(in_array($role, ['administrator','finance_contact','viewer'], true), 422);
         return DB::transaction(function () use ($organisationUuid, $email, $role, $actor, $request): InvestorOrganisationMembership {
             $account = InvestorOrganisationAccount::query()->where('uuid', $organisationUuid)->lockForUpdate()->firstOrFail();
-            abort_unless($account->status === 'approved', 409, 'Only an approved organisation can request additional members.');
+            abort_unless($account->status === 'approved' && $account->primaryProfile()->where('status', 'approved')->exists(), 409, 'Only an organisation with an approved institutional profile can request additional members.');
             $actorMembership = $account->memberships()->where('user_id', $actor->id)->where('status', 'approved')->first();
             abort_unless($actorMembership && in_array($actorMembership->access_role, ['owner','administrator'], true), 403);
             $target = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])->where('status', 'active')->firstOrFail();
@@ -99,7 +99,7 @@ class InvestorOrganisationService
         abort_unless(in_array($decision, ['approve','reject'], true) && strlen(trim($note)) >= 8 && strlen($note) <= 500, 422);
         return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): InvestorOrganisationMembership {
             $membership = InvestorOrganisationMembership::query()->with('organisation')->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
-            abort_unless($membership->status === 'in_review' && $membership->organisation->status === 'approved', 409);
+            abort_unless($membership->status === 'in_review' && $membership->organisation->status === 'approved' && $membership->organisation->primaryProfile()->where('status', 'approved')->exists(), 409);
             abort_unless($membership->requested_by !== $actor->id && $membership->user_id !== $actor->id, 403);
             $membership->forceFill(['status' => $decision === 'approve' ? 'approved' : 'rejected','reviewed_by' => $actor->id,'reviewed_at' => now(),'review_note' => trim($note)])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, $membership->user_id, 'investor.organisation.membership.'.$membership->status, 'Organisation membership independently reviewed.', null, [
@@ -118,6 +118,9 @@ class InvestorOrganisationService
             $actorMembership = $membership->organisation->memberships()->where('user_id', $actor->id)->where('status', 'approved')->first();
             abort_unless($actorMembership && in_array($actorMembership->access_role, ['owner','administrator'], true), 403);
             abort_unless($membership->status === 'approved' && $membership->access_role !== 'owner' && $membership->user_id !== $actor->id, 409);
+            if ($actorMembership->access_role === 'administrator') {
+                abort_unless(in_array($membership->access_role, ['finance_contact','viewer'], true), 403, 'Administrators cannot revoke another administrator.');
+            }
             $membership->forceFill(['status' => 'revoked','revoked_by' => $actor->id,'revoked_at' => now(),'revocation_reason' => trim($reason)])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, $membership->user_id, 'investor.organisation.membership.revoked', 'Organisation membership access revoked.', null, [
                 'organisation_uuid' => $membership->organisation->uuid, 'membership_uuid' => $membership->uuid, 'reason' => trim($reason),
