@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 class TradeExecutionFillReport extends Model
@@ -51,6 +52,11 @@ class TradeExecutionFillReport extends Model
     public function settlement(): HasOne
     {
         return $this->hasOne(TradeExecutionSettlementReport::class, 'execution_fill_report_id');
+    }
+
+    public function statementMatches(): HasMany
+    {
+        return $this->hasMany(TradeExecutionStatementMatch::class, 'execution_fill_report_id')->latest();
     }
 
     public function settlement(): HasOne
