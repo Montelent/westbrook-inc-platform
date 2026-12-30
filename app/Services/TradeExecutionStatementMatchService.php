@@ -61,7 +61,7 @@ class TradeExecutionStatementMatchService
                 ['statement_quantity', $data['executed_quantity'], (string) $fill->executed_quantity, '0.0000000001'],
                 ['statement_price', $data['execution_price'], (string) $fill->execution_price, '0.000000000001'],
                 ['statement_gross', $data['gross_amount'], (string) DB::selectOne('SELECT CAST(? AS NUMERIC) * CAST(? AS NUMERIC) AS amount', [(string) $fill->executed_quantity, (string) $fill->execution_price])->amount, '0.000000000001'],
-                ['statement_fee', $data['fee_amount'] ?? '0', (string) ($fill->fee_amount ?? '0'), '0.000000000001'],
+                ['statement_fee', $data['fee_amount'] ?? '0', (string) $settlement->fee_amount, '0.000000000001'],
                 ['statement_net_cash', $data['net_cash_amount'], (string) $settlement->net_cash_amount, '0.000000000001'],
             ] as [$label, $actual, $expected, $tolerance]) {
                 $matches = DB::selectOne(
@@ -125,11 +125,11 @@ class TradeExecutionStatementMatchService
 
         return DB::transaction(function () use ($matchUuid, $decision, $note, $actor, $request): TradeExecutionStatementMatchReview {
             $match = TradeExecutionStatementMatch::query()->where('uuid', $matchUuid)->firstOrFail();
-            $fill = TradeExecutionFillReport::query()->with('review')->findOrFail($match->execution_fill_report_id);
+            $fill = TradeExecutionFillReport::query()->with(['review', 'settlement.review'])->findOrFail($match->execution_fill_report_id);
             $order = TradeOrderInstruction::query()->lockForUpdate()->findOrFail($fill->trade_order_instruction_id);
             $match = TradeExecutionStatementMatch::query()->lockForUpdate()->findOrFail($match->id);
             abort_unless($actor->status === 'active', 403);
-            abort_unless($fill->review?->decision === 'accepted' && $order->status === 'approved', 409);
+            abort_unless($fill->review?->decision === 'accepted' && $fill->settlement?->review?->decision === 'accepted' && $order->status === 'approved', 409);
             abort_unless($match->reported_by !== $actor->id, 403, 'The statement matcher cannot review their own match.');
             abort_unless(! $match->review()->exists(), 409, 'This statement match already has a final review.');
 
