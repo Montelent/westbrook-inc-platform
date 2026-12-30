@@ -7,13 +7,14 @@ type Portfolio = {
     base_currency: { code: string; name: string };
     investor_profile: { investor_code: string; legal_name: string; user?: { name: string; email: string } };
     positions: Array<{ uuid: string; as_of_date: string; quantity: string; quality_status: string; review: { decision: string; note: string; reviewed_at: string } | null; instrument: Instrument }>;
+    valuations?: Array<{ uuid: string; valuation_date: string; status: string; base_currency_code: string; total_market_value: string | null; position_count: number; valued_position_count: number; exception_count: number; generated_at: string }>;
 };
 const props = defineProps<{
     portfolios: { data: Portfolio[]; links: Array<{ url: string | null; label: string; active: boolean }> };
     investorProfiles: Array<{ uuid: string; investor_code: string; legal_name: string }>;
     instruments: Instrument[];
     currencies: Array<{ code: string; name: string }>;
-    permissions: { manage: boolean; recordPositions: boolean; reviewPositions: boolean; approve: boolean; readAll: boolean };
+    permissions: { manage: boolean; recordPositions: boolean; reviewPositions: boolean; approve: boolean; runValuation: boolean; readValuations: boolean; readAll: boolean };
 }>();
 const portfolioForm = useForm({ investor_profile_uuid: '', name: '', mandate_type: 'discretionary', base_currency_code: 'USD' });
 const positionForm = useForm({
@@ -25,6 +26,10 @@ function recordPosition(uuid: string) {
     positionForm.post('/portfolios/' + uuid + '/positions', { preserveScroll: true });
 }
 const governanceForm = useForm({ decision: 'approve', note: '' });
+const valuationForm = useForm({ valuation_date: new Date().toISOString().slice(0, 10) });
+function runValuation(uuid: string) {
+    valuationForm.post('/portfolios/' + uuid + '/valuations', { preserveScroll: true });
+}
 function submitPortfolio(uuid: string) {
     governanceForm.post('/portfolios/' + uuid + '/submit', { preserveScroll: true });
 }
@@ -81,6 +86,7 @@ function reviewPosition(uuid: string, decision: 'accept' | 'quarantine') {
 
                     <div v-if="permissions.manage && ['draft', 'rejected'].includes(portfolio.status)" class="mt-4"><button :disabled="governanceForm.processing" @click="submitPortfolio(portfolio.uuid)" class="rounded-lg border border-indigo-700 px-3 py-2 text-sm text-indigo-300 disabled:opacity-50">Submit for independent approval</button></div>
                     <div v-if="permissions.approve && portfolio.status === 'in_review'" class="mt-4 space-y-3"><textarea v-model="governanceForm.note" minlength="8" maxlength="1000" rows="2" placeholder="Independent approval rationale (minimum 8 characters)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"></textarea><div class="flex flex-wrap gap-2"><button :disabled="governanceForm.processing" @click="reviewPortfolio(portfolio.uuid, 'approve')" class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold disabled:opacity-50">Approve and activate</button><button :disabled="governanceForm.processing" @click="reviewPortfolio(portfolio.uuid, 'reject')" class="rounded-lg bg-rose-800 px-3 py-2 text-sm font-semibold disabled:opacity-50">Reject portfolio</button></div></div>
+                    <section v-if="permissions.readValuations" class="mt-5 rounded-lg border border-slate-800 bg-slate-950 p-4"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold">Indicative valuation history</h3><button v-if="permissions.runValuation && portfolio.status === 'active'" :disabled="valuationForm.processing" @click="runValuation(portfolio.uuid)" class="rounded-lg border border-cyan-700 px-3 py-2 text-xs font-semibold text-cyan-300 disabled:opacity-50">Generate today's indicative valuation</button></div><p class="mt-1 text-xs text-slate-500">This is recorded-position market value only, not NAV or an official valuation. Runs with exceptions do not publish a total.</p><div v-for="valuation in (portfolio.valuations ?? [])" :key="valuation.uuid" class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3 text-sm"><div><span class="font-medium">{{ valuation.valuation_date }}</span><span class="ml-2 text-xs text-slate-400">{{ valuation.status }}</span><p class="mt-1 text-xs text-slate-500">{{ valuation.valued_position_count }}/{{ valuation.position_count }} positions valued · {{ valuation.exception_count }} exceptions</p></div><div class="text-right font-mono">{{ valuation.total_market_value ?? '—' }} {{ valuation.base_currency_code }}</div></div><p v-if="!(portfolio.valuations ?? []).length" class="mt-3 text-xs text-slate-500">No valuation runs have been generated.</p></section>
                     <div class="mt-5 overflow-x-auto">
                         <h3 class="mb-2 text-sm font-semibold">Latest position snapshots</h3>
                         <table class="w-full min-w-[560px] text-left text-sm">
