@@ -45,6 +45,8 @@ class TradeExecutionStatementMatchService
             $settlement = TradeExecutionSettlementReport::query()->with('review')->where('execution_fill_report_id', $fill->id)->lockForUpdate()->firstOrFail();
             abort_unless($order->status === 'approved' && $fill->review?->decision === 'accepted' && $settlement->review?->decision === 'accepted', 422, 'Official statement matching requires an independently accepted execution fill and settlement report.');
             abort_unless($fill->reported_by === $actor->id || $actor->can('trading.orders.management.read') || $actor->hasRole('super-admin'), 403);
+            $acceptedMatchExists = TradeExecutionStatementMatch::query()->where('execution_fill_report_id', $fill->id)->whereHas('review', fn ($query) => $query->where('decision', 'accepted'))->exists();
+            abort_unless(! $acceptedMatchExists, 409, 'An official statement line has already been accepted for this execution fill.');
 
             $reasons = [];
             if (strcasecmp(trim($data['venue']), $fill->venue) !== 0) $reasons[] = 'venue_mismatch';
