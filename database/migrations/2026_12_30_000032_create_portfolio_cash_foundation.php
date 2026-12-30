@@ -58,7 +58,52 @@ return new class extends Migration
 ALTER TABLE portfolio_cash_accounts
     ADD CONSTRAINT westbrook_cash_account_type CHECK (account_type IN ('operating','settlement','reserve')),
     ADD CONSTRAINT westbrook_cash_account_status CHECK (status IN ('active','inactive')),
-    ADD CONSTRAINT westbrook_cash_account_masked_ref CHECK (account_reference_masked ~ '^[*Xx0-9A-Za-z-]{3,64}$');
+    ADD CONSTRAINT westbrook_cash_account_masked_ref CHECK (account_reference_masked ~ '^[*Xx0-9A-Za-z-]{3,64}
+
+ALTER TABLE portfolio_cash_balance_snapshots
+    ADD CONSTRAINT westbrook_cash_available_balance CHECK (available_balance >= 0),
+    ADD CONSTRAINT westbrook_cash_source_type CHECK (source_type IN ('manual','provider','statement')),
+    ADD CONSTRAINT westbrook_cash_payload_hash CHECK (payload_hash ~ '^[a-f0-9]{64}$');
+
+ALTER TABLE portfolio_cash_balance_reviews
+    ADD CONSTRAINT westbrook_cash_review_decision CHECK (decision IN ('accepted','quarantined')),
+    ADD CONSTRAINT westbrook_cash_review_note CHECK (length(trim(note)) >= 8);
+
+CREATE OR REPLACE FUNCTION westbrook_guard_portfolio_cash_snapshot() RETURNS trigger AS $fn$
+BEGIN
+    RAISE EXCEPTION 'Portfolio cash balance snapshots are immutable; record a corrected source snapshot instead';
+END;
+$fn$ LANGUAGE plpgsql;
+
+CREATE TRIGGER westbrook_portfolio_cash_snapshot_guard
+BEFORE UPDATE OR DELETE ON portfolio_cash_balance_snapshots
+FOR EACH ROW EXECUTE FUNCTION westbrook_guard_portfolio_cash_snapshot();
+
+CREATE OR REPLACE FUNCTION westbrook_guard_portfolio_cash_review() RETURNS trigger AS $fn$
+BEGIN
+    RAISE EXCEPTION 'Portfolio cash balance reviews are immutable and retained for audit';
+END;
+$fn$ LANGUAGE plpgsql;
+
+CREATE TRIGGER westbrook_portfolio_cash_review_guard
+BEFORE UPDATE OR DELETE ON portfolio_cash_balance_reviews
+FOR EACH ROW EXECUTE FUNCTION westbrook_guard_portfolio_cash_review();
+SQL);
+        }
+    }
+
+    public function down(): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS westbrook_portfolio_cash_review_guard ON portfolio_cash_balance_reviews; DROP FUNCTION IF EXISTS westbrook_guard_portfolio_cash_review(); DROP TRIGGER IF EXISTS westbrook_portfolio_cash_snapshot_guard ON portfolio_cash_balance_snapshots; DROP FUNCTION IF EXISTS westbrook_guard_portfolio_cash_snapshot();');
+        }
+
+        Schema::dropIfExists('portfolio_cash_balance_reviews');
+        Schema::dropIfExists('portfolio_cash_balance_snapshots');
+        Schema::dropIfExists('portfolio_cash_accounts');
+    }
+};
+ AND account_reference_masked ~ '[*Xx]');
 
 ALTER TABLE portfolio_cash_balance_snapshots
     ADD CONSTRAINT westbrook_cash_available_balance CHECK (available_balance >= 0),
