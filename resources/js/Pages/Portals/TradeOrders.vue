@@ -32,7 +32,15 @@ const orderForm = useForm({
     assignment_uuid: '', instrument_uuid: '', side: 'buy', order_type: 'market',
     quantity: '', limit_price: '', validity: 'day',
 });
-const reviewForm = useForm({ decision: 'approve', note: '' });
+const reviewForm = useForm({ decision: 'approve', note: '', review_checklist: { mandate_scope: false, cash_or_holdings: false, risk_limits: false, market_conditions: false, compliance_screening: false, settlement_readiness: false } });
+const reviewChecks = [
+    { key: 'mandate_scope', label: 'Mandate and portfolio scope confirmed' },
+    { key: 'cash_or_holdings', label: 'Cash availability / sell holdings checked' },
+    { key: 'risk_limits', label: 'Applicable risk limits reviewed' },
+    { key: 'market_conditions', label: 'Market conditions and price basis reviewed' },
+    { key: 'compliance_screening', label: 'Compliance and sanctions checks completed' },
+    { key: 'settlement_readiness', label: 'Settlement and custody readiness confirmed' },
+];
 const selectedAssignment = computed(() => props.assignments.find((item) => item.uuid === orderForm.assignment_uuid) || null);
 const aliases: Record<string, string[]> = {
     equity: ['equities'], fund: ['funds'], bond: ['bonds', 'fixed_income', 'fixed income'],
@@ -56,9 +64,14 @@ function createOrder() {
 function submitOrder(uuid: string) { router.post('/trading/orders/' + uuid + '/submit', {}, { preserveScroll: true }); }
 function reviewOrder(uuid: string, decision: 'approve' | 'reject') {
     reviewForm.decision = decision;
-    const note = window.prompt('Enter the independent order review note (minimum 8 characters):');
-    if (!note || note.trim().length < 8) return;
-    reviewForm.note = note;
+    if (reviewForm.note.trim().length < 8) {
+        window.alert('Enter an independent review note of at least 8 characters.');
+        return;
+    }
+    if (decision === 'approve' && Object.values(reviewForm.review_checklist).some((checked) => checked !== true)) {
+        window.alert('Confirm every checklist item before approving this instruction.');
+        return;
+    }
     reviewForm.post('/trading/management/orders/' + uuid + '/review', { preserveScroll: true });
 }
 function cancelOrder(uuid: string) {
@@ -114,7 +127,7 @@ function cancelOrder(uuid: string) {
                     <article v-for="order in managementOrders" :key="order.uuid" class="rounded-lg border border-slate-800 bg-slate-950 p-4">
                         <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="font-mono text-xs text-indigo-300">{{ order.order_reference }}</p><p class="mt-1 font-semibold">{{ order.trader_profile?.trader_code }} · {{ order.trader_profile?.user?.name }} · {{ order.side.toUpperCase() }} {{ order.quantity }} {{ order.instrument?.symbol }}</p><p class="mt-1 text-xs text-slate-400">{{ order.portfolio?.portfolio_code }} · {{ order.mandate?.mandate_code }} · {{ order.order_type }} {{ order.limit_price ? '@ ' + order.limit_price : '' }} {{ order.currency_code }}</p></div><span class="rounded-full border border-slate-700 px-3 py-1 text-xs capitalize">{{ order.status.replace('_', ' ') }}</span></div>
                         <p v-if="order.review_note" class="mt-2 text-xs text-slate-400">Review: {{ order.review_note }}</p>
-                        <div v-if="permissions.approve && order.status === 'in_review'" class="mt-3 flex flex-wrap gap-2"><button @click="reviewOrder(order.uuid, 'approve')" class="rounded bg-emerald-700 px-3 py-1.5 text-xs">Approve instruction</button><button @click="reviewOrder(order.uuid, 'reject')" class="rounded bg-rose-800 px-3 py-1.5 text-xs">Reject instruction</button></div>
+                        <div v-if="permissions.approve && order.status === 'in_review'" class="mt-3 space-y-3 border-t border-slate-800 pt-3"><p class="text-xs font-semibold text-slate-300">Independent approval checklist</p><div class="grid gap-2 sm:grid-cols-2"><label v-for="check in reviewChecks" :key="check.key" class="flex items-start gap-2 text-xs text-slate-400"><input v-model="reviewForm.review_checklist[check.key]" type="checkbox" class="mt-0.5" />{{ check.label }}</label></div><textarea v-model="reviewForm.note" rows="2" maxlength="1000" placeholder="Independent review rationale (8+ characters)" class="w-full rounded border border-slate-700 bg-slate-950 p-2 text-xs"></textarea><div class="flex flex-wrap gap-2"><button @click="reviewOrder(order.uuid, 'approve')" class="rounded bg-emerald-700 px-3 py-1.5 text-xs">Approve instruction</button><button @click="reviewOrder(order.uuid, 'reject')" class="rounded bg-rose-800 px-3 py-1.5 text-xs">Reject instruction</button></div></div>
                         <button v-if="permissions.approve && ['draft','in_review','approved'].includes(order.status)" @click="cancelOrder(order.uuid)" class="mt-2 rounded border border-slate-700 px-3 py-1.5 text-xs">Cancel instruction</button>
                     </article>
                     <p v-if="!managementOrders.length" class="text-sm text-slate-500">No trade order instructions are recorded.</p>
