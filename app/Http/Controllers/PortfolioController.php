@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Currency;
 use App\Models\InvestmentPortfolio;
 use App\Models\InvestorProfile;
+use App\Models\InvestorOrganisationMembership;
 use App\Models\MarketInstrument;
 use App\Services\InvestmentPortfolioService;
 use App\Services\PortfolioPositionSnapshotService;
@@ -33,11 +34,11 @@ class PortfolioController
         abort_unless($canReadAll || $canReadOwn, 403);
 
         $query = InvestmentPortfolio::query()
-            ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name'])
+            ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'baseCurrency:code,name'])
             ->latest();
 
         if ($canReadAll) {
-            $query->with(['reviewer:id,name'])
+            $query->with(['investorProfile.user:id,name,email', 'reviewer:id,name'])
                 ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(30)]);
         } else {
             $query->where('status', 'active')
@@ -49,9 +50,20 @@ class PortfolioController
         }
 
         if (! $canReadAll) {
-            $profile = InvestorProfile::query()->where('user_id', $user->id)->first();
-            abort_unless($profile, 403);
-            $query->where('investor_profile_id', $profile->id);
+            $profile = InvestorProfile::query()->where('user_id', $user->id)->where('status', 'approved')->first();
+            $organisationIds = InvestorOrganisationMembership::query()
+                ->where('user_id', $user->id)
+                ->where('status', 'approved')
+                ->whereHas('organisation', fn ($organisation) => $organisation->where('status', 'approved')->whereHas('primaryProfile', fn ($profileQuery) => $profileQuery->where('status', 'approved')))
+                ->pluck('organisation_account_id');
+            abort_unless($profile || $organisationIds->isNotEmpty(), 403);
+            $query->where(function ($scope) use ($profile, $organisationIds): void {
+                if ($profile) $scope->where('investor_profile_id', $profile->id);
+                if ($organisationIds->isNotEmpty()) {
+                    if ($profile) $scope->orWhereIn('organisation_account_id', $organisationIds);
+                    else $scope->whereIn('organisation_account_id', $organisationIds);
+                }
+            });
         }
 
         $portfolios = $query->paginate(25)->withQueryString();

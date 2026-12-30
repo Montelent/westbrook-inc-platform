@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class InvestmentPortfolio extends Model
 {
     protected $fillable = [
-        'uuid', 'portfolio_code', 'investor_profile_id', 'name', 'mandate_type',
+        'uuid', 'portfolio_code', 'investor_profile_id', 'organisation_account_id', 'name', 'mandate_type',
         'base_currency_code', 'status', 'created_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
     ];
+
+    public function organisationAccount(): BelongsTo { return $this->belongsTo(InvestorOrganisationAccount::class, 'organisation_account_id'); }
 
     public function investorProfile(): BelongsTo
     {

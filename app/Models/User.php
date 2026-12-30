@@ -6,6 +6,8 @@ use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -22,6 +24,10 @@ class User extends Authenticatable implements MustVerifyEmailContract
     {
         return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'last_login_at' => 'datetime', 'two_factor_confirmed_at' => 'datetime'];
     }
+
+    public function investorProfile(): HasOne { return $this->hasOne(InvestorProfile::class); }
+
+    public function organisationMemberships(): HasMany { return $this->hasMany(InvestorOrganisationMembership::class); }
 
     public function roles(): BelongsToMany
     {

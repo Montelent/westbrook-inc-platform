@@ -151,6 +151,12 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/risk/observations/{observation}/review', [RiskController::class, 'reviewObservation'])->middleware('can:risk.observations.review')->name('risk.observations.review');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', [InvestorAccountController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.home');
+        Route::get('/investor/organisations', [InvestorOrganisationController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisations.index');
+        Route::post('/investor/organisations', [InvestorOrganisationController::class, 'create'])->middleware(['can:investor.organisations.manage.own', 'throttle:5,1'])->name('investor.organisations.create');
+        Route::post('/investor/organisations/{organisation}/members', [InvestorOrganisationController::class, 'requestMember'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.organisations.members.create');
+        Route::post('/investor/organisations/memberships/{membership}/revoke', [InvestorOrganisationController::class, 'revokeMember'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.organisations.members.revoke');
+        Route::post('/investor/management/organisations/{organisation}/review', [InvestorOrganisationController::class, 'reviewOrganisation'])->middleware(['can:investor.organisations.review', 'throttle:10,1'])->name('investor.organisations.review');
+        Route::post('/investor/management/organisation-memberships/{membership}/review', [InvestorOrganisationController::class, 'reviewMembership'])->middleware(['can:investor.organisations.review', 'throttle:10,1'])->name('investor.organisations.members.review');
         Route::post('/investor/profile', [InvestorAccountController::class, 'create'])->middleware(['can:investor.profile.create.own', 'throttle:10,1'])->name('investor.profile.create');
         Route::put('/investor/profile/{profile}', [InvestorAccountController::class, 'update'])->middleware(['can:investor.profile.create.own', 'throttle:10,1'])->name('investor.profile.update');
         Route::post('/investor/profile/{profile}/submit', [InvestorAccountController::class, 'submit'])->middleware(['can:investor.profile.submit.own', 'throttle:10,1'])->name('investor.profile.submit');
