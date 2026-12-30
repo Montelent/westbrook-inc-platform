@@ -53,6 +53,16 @@ class InvestorOrganisationController
         return back()->with('success', 'Organisation membership review recorded.');
     }
 
+    public function recertify(Request $request, string $membership, InvestorOrganisationService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required','in:retain,revoke'],
+            'note' => ['required','string','min:8','max:500'],
+        ]);
+        $service->recertify($membership, $data['decision'], $data['note'], $request->user(), $request);
+        return back()->with('success', 'Organisation membership access review recorded.');
+    }
+
     public function revokeMember(Request $request, string $membership, InvestorOrganisationService $service): RedirectResponse
     {
         $data = $request->validate(['reason' => ['required','string','min:8','max:500']]);
