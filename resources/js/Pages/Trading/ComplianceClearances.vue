@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 type Clearance = { uuid: string; screening_type: string; decision: string; source_type: string; source_reference: string; findings_summary: string; valid_until: string | null; assessor?: { name: string }; review?: { decision: string; note: string; reviewer?: { name: string } } | null };
 type Order = { uuid: string; order_reference: string; status: string; creator?: { name: string }; portfolio?: { portfolio_code: string; name: string }; instrument?: { symbol: string; name: string }; compliance_clearances: Clearance[] };
