@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Currency;
-use App\Models\MarketDataObservation;
 use App\Models\MarketInstrument;
 use App\Models\Role;
 use App\Models\User;
@@ -17,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class MarketDataFoundationTest extends TestCase
@@ -92,7 +91,7 @@ class MarketDataFoundationTest extends TestCase
     {
         $actors = $this->actors();
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
         app(MarketInstrumentService::class)->create([
             'symbol' => 'MSFT', 'name' => 'Microsoft', 'asset_class' => 'equity',
             'quote_currency_code' => 'USD',
