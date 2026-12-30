@@ -54,7 +54,7 @@ class PortfolioController
             $organisationIds = InvestorOrganisationMembership::query()
                 ->where('user_id', $user->id)
                 ->where('status', 'approved')
-                ->whereHas('organisation', fn ($organisation) => $organisation->where('status', 'approved'))
+                ->whereHas('organisation', fn ($organisation) => $organisation->where('status', 'approved')->whereHas('primaryProfile', fn ($profileQuery) => $profileQuery->where('status', 'approved')))
                 ->pluck('organisation_account_id');
             abort_unless($profile || $organisationIds->isNotEmpty(), 403);
             $query->where(function ($scope) use ($profile, $organisationIds): void {
