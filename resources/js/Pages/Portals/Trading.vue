@@ -294,9 +294,9 @@ function revokeAssignment(uuid: string) {
                             <p v-if="item.review_note" class="mt-1 text-xs text-slate-400">{{ item.review_note }}</p>
                             <p v-if="item.profile?.status === 'suspended'" class="mt-1 text-xs text-rose-300">Trader profile is suspended; portal access to this assignment is blocked.</p>
                             <div class="mt-3 flex flex-wrap gap-2">
-                                <button v-if="permissions.assignmentManage && item.status === 'draft'" @click="editAssignment(item)" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Edit draft</button>
+                                <button v-if="permissions.assignmentManage && item.status === 'draft' && item.portfolio" @click="editAssignment(item)" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Edit draft</button>
                                 <button v-if="permissions.assignmentManage && item.status === 'draft'" @click="submitAssignment(item.uuid)" class="rounded border border-amber-700 px-3 py-1.5 text-xs text-amber-300">Submit for review</button>
-                                <button v-if="permissions.assignmentReview && item.status === 'in_review'" @click="reviewAssignment(item.uuid, 'approve')" class="rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Approve</button>
+                                <button v-if="permissions.assignmentReview && item.status === 'in_review' && item.portfolio" @click="reviewAssignment(item.uuid, 'approve')" class="rounded border border-emerald-700 px-3 py-1.5 text-xs text-emerald-300">Approve</button>
                                 <button v-if="permissions.assignmentReview && item.status === 'in_review'" @click="reviewAssignment(item.uuid, 'reject')" class="rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300">Reject</button>
                                 <button v-if="permissions.assignmentManage && item.status === 'active'" @click="revokeAssignment(item.uuid)" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Revoke</button>
                             </div>
