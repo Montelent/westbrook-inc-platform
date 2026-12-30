@@ -20,9 +20,9 @@ class TradeOrderPreTradeRiskAssessment extends Model
     {
         return [
             'reference_price' => 'decimal:12',
-            'order_notional_amount' => 'decimal:10',
-            'converted_order_notional_amount' => 'decimal:10',
-            'projected_total_market_value' => 'decimal:10',
+            'order_notional_amount' => 'decimal:12',
+            'converted_order_notional_amount' => 'decimal:12',
+            'projected_total_market_value' => 'decimal:12',
             'projected_max_single_instrument_weight' => 'decimal:8',
             'projected_instrument_hhi' => 'decimal:8',
             'risk_limit_results' => 'array',
