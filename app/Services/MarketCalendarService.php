@@ -7,6 +7,7 @@ use App\Models\MarketCalendarEventReview;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
 class MarketCalendarService
@@ -19,7 +20,7 @@ class MarketCalendarService
             'title' => ['required', 'string', 'min:3', 'max:180'],
             'description' => ['required', 'string', 'min:8', 'max:1000'],
             'country_code' => ['nullable', 'string', 'size:2', 'regex:/^[A-Z]{2}$/'],
-            'currency_code' => ['nullable', 'string', 'size:3', 'exists:currencies,code'],
+            'currency_code' => ['nullable', 'string', 'size:3', Rule::exists('currencies', 'code')->where('is_active', true)],
             'scheduled_at' => ['required', 'date'],
             'is_all_day' => ['required', 'boolean'],
             'impact' => ['required', 'in:low,medium,high,critical'],
