@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\MarketDataObservation;
 use App\Models\MarketObservationReview;
 use App\Models\Role;
 use App\Models\User;
@@ -54,7 +55,7 @@ class MarketObservationReviewTest extends TestCase
         ];
     }
 
-    private function observation(User $recorder): \App\Models\MarketDataObservation
+    private function observation(User $recorder): MarketDataObservation
     {
         $instrument = app(MarketInstrumentService::class)->create([
             'symbol' => 'NVDA', 'name' => 'NVIDIA Corporation', 'asset_class' => 'equity',
