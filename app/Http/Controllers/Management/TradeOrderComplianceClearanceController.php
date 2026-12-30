@@ -16,6 +16,7 @@ class TradeOrderComplianceClearanceController
         abort_unless($request->user()->can('trading.compliance.clearance.read'), 403);
 
         return Inertia::render('Trading/ComplianceClearances', [
+            'currentUserId' => $request->user()->id,
             'orders' => TradeOrderInstruction::query()
                 ->with([
                     'portfolio:id,portfolio_code,name',
