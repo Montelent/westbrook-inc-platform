@@ -321,6 +321,7 @@ class TraderPortalService
         $data = validator($input, [
             'profile_uuid' => ['required', 'uuid', 'exists:trader_profiles,uuid'],
             'mandate_uuid' => ['required', 'uuid', 'exists:trading_mandates,uuid'],
+            'portfolio_uuid' => ['required', 'uuid', 'exists:investment_portfolios,uuid'],
             'effective_from' => ['required', 'date_format:Y-m-d'],
             'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
         ])->validate();
@@ -328,6 +329,8 @@ class TraderPortalService
         return DB::transaction(function () use ($data, $actor, $request): TraderMandateAssignment {
             $profile = TraderProfile::query()->lockForUpdate()->where('uuid', $data['profile_uuid'])->firstOrFail();
             $mandate = TradingMandate::query()->lockForUpdate()->where('uuid', $data['mandate_uuid'])->firstOrFail();
+            $portfolio = InvestmentPortfolio::query()->lockForUpdate()->where('uuid', $data['portfolio_uuid'])->firstOrFail();
+            abort_unless($portfolio->status === 'active', 422, 'Trader assignments require an active investment portfolio.');
             abort_unless($profile->status === 'approved', 422, 'Only approved trader profiles may receive mandates.');
             abort_unless($mandate->status === 'approved', 422, 'Only approved mandates may be assigned.');
             $this->assertAssignmentDates($data['effective_from'], $data['effective_to'] ?? null, $mandate);
@@ -336,6 +339,7 @@ class TraderPortalService
                 'uuid' => (string) Str::uuid(),
                 'trader_profile_id' => $profile->id,
                 'trading_mandate_id' => $mandate->id,
+                'portfolio_id' => $portfolio->id,
                 'effective_from' => $data['effective_from'],
                 'effective_to' => $data['effective_to'] ?? null,
                 'status' => 'draft',
@@ -345,6 +349,7 @@ class TraderPortalService
                 'assignment_uuid' => $assignment->uuid,
                 'profile_uuid' => $profile->uuid,
                 'mandate_uuid' => $mandate->uuid,
+                'portfolio_uuid' => $portfolio->uuid,
             ]);
 
             return $assignment;
@@ -367,7 +372,9 @@ class TraderPortalService
             abort_unless($assignment->created_by === $actor->id && $assignment->status === 'draft', 403, 'Only the assignment maker may update their draft.');
             $profile = TraderProfile::query()->lockForUpdate()->where('uuid', $data['profile_uuid'])->firstOrFail();
             $mandate = TradingMandate::query()->lockForUpdate()->where('uuid', $data['mandate_uuid'])->firstOrFail();
-            abort_unless($profile->status === 'approved' && $mandate->status === 'approved', 422, 'An assignment requires an approved trader profile and mandate.');
+            $portfolio = InvestmentPortfolio::query()->lockForUpdate()->where('uuid', $data['portfolio_uuid'])->firstOrFail();
+            abort_unless($portfolio->status === 'active' && $portfolio->id === $assignment->portfolio_id, 422, 'A draft assignment remains bound to its original active portfolio; create a new assignment to change portfolio.');
+            abort_unless($profile->status === 'approved' && $mandate->status === 'approved' && $portfolio->status === 'active', 422, 'An assignment requires an approved trader profile and mandate plus an active portfolio.');
             $this->assertAssignmentDates($data['effective_from'], $data['effective_to'] ?? null, $mandate);
             $assignment->forceFill([
                 'trader_profile_id' => $profile->id,
@@ -410,6 +417,7 @@ class TraderPortalService
             $assignment = TraderMandateAssignment::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             $profile = $assignment->profile()->lockForUpdate()->firstOrFail();
             $mandate = $assignment->mandate()->lockForUpdate()->firstOrFail();
+            $portfolio = $assignment->portfolio()->lockForUpdate()->firstOrFail();
             abort_unless($assignment->status === 'in_review', 409, 'Only assignments awaiting review can be reviewed.');
             abort_unless($assignment->created_by !== $actor->id, 403, 'The assignment maker cannot approve their own assignment.');
 
@@ -427,6 +435,7 @@ class TraderPortalService
             ])->save();
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'trading.assignment.'.$assignment->status, 'Independent trader mandate assignment review recorded.', null, [
                 'assignment_uuid' => $assignment->uuid,
+                'portfolio_uuid' => $portfolio->uuid,
                 'review_note' => $note,
             ]);
             $trader = User::query()->find($profile->user_id);
