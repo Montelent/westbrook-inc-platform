@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\InvestorOrganisationAccount;
 use App\Models\InvestorOrganisationMembership;
 use App\Models\InvestorProfile;
+use App\Models\InvestmentPortfolio;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
