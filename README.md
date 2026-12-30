@@ -89,6 +89,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 42 — Pre-trade risk-limit and concentration checks](docs/roadmap/step-42-pre-trade-risk-limit-controls.md)
 - [Step 43 — Manual execution fill register](docs/roadmap/step-43-manual-execution-fill-register.md)
 - [Step 44 — Settlement reconciliation register](docs/roadmap/step-44-settlement-reconciliation-register.md)
+- [Step 45 — Official statement trade matching](docs/roadmap/step-45-official-statement-trade-matching.md)
 
 ## Important financial and regulatory boundary
 
