@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/portfolios/{portfolio}/submit', [PortfolioController::class, 'submitPortfolio'])->middleware(['can:portfolio.manage', 'throttle:10,1'])->name('portfolios.submit');
         Route::post('/portfolios/{portfolio}/review', [PortfolioController::class, 'reviewPortfolio'])->middleware(['can:portfolio.approve', 'throttle:10,1'])->name('portfolios.review');
         Route::post('/portfolios/{portfolio}/valuations', [PortfolioController::class, 'runValuation'])->middleware(['can:portfolio.valuation.run', 'throttle:5,1'])->name('portfolios.valuations.run');
+        Route::get('/portfolios/{portfolio}/valuations/{run}/export', [PortfolioController::class, 'exportValuation'])->middleware(['can:portfolio.reports.export', 'throttle:10,1'])->name('portfolios.valuations.export');
         Route::post('/portfolios/{portfolio}/risk-observations', [PortfolioController::class, 'createRiskObservation'])->middleware(['can:risk.observations.create', 'throttle:10,1'])->name('portfolios.risk-observations.create');
         Route::post('/portfolio-valuation-runs/{run}/review', [PortfolioController::class, 'reviewValuation'])->middleware(['can:portfolio.valuation.review', 'throttle:10,1'])->name('portfolios.valuations.review');
         Route::post('/portfolios/{portfolio}/positions', [PortfolioController::class, 'recordPosition'])->middleware(['can:portfolio.positions.record', 'throttle:30,1'])->name('portfolios.positions.create');
