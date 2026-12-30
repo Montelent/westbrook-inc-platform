@@ -10,6 +10,7 @@ use App\Services\InvestmentPortfolioService;
 use App\Services\PortfolioPositionSnapshotService;
 use App\Services\PortfolioPositionReviewService;
 use App\Services\PortfolioActivationService;
+use App\Services\PortfolioValuationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,6 +28,7 @@ class PortfolioController
         $query = InvestmentPortfolio::query()
             ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name', 'reviewer:id,name'])
             ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(30)])
+            ->with(['valuations' => fn ($valuations) => $valuations->latest('generated_at')->limit(5)])
             ->latest();
 
         if (! $canReadAll) {
@@ -53,6 +55,7 @@ class PortfolioController
                 'recordPositions' => $user->can('portfolio.positions.record'),
                 'reviewPositions' => $user->can('portfolio.positions.review'),
                 'approve' => $user->can('portfolio.approve'),
+                'runValuation' => $user->can('portfolio.valuation.run'),
                 'readAll' => $canReadAll,
             ],
         ]);
@@ -70,6 +73,13 @@ class PortfolioController
         $service->record($request->all(), $portfolio, $request->user(), $request);
 
         return back()->with('success', 'Portfolio position snapshot recorded for independent review.');
+    }
+
+    public function runValuation(Request $request, string $portfolio, PortfolioValuationService $service): RedirectResponse
+    {
+        $service->run($portfolio, $request->all(), $request->user(), $request);
+
+        return back()->with('success', 'Indicative portfolio valuation run generated. Review all exceptions before relying on the result.');
     }
 
     public function submitPortfolio(Request $request, string $portfolio, PortfolioActivationService $service): RedirectResponse
