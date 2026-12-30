@@ -86,7 +86,7 @@ function recordExecutionFill(order: Order) {
 }
 function recordSettlement(fill: ExecutionFill) {
     settlementForm.currency_code = fill.quote_currency_code;
-    settlementForm.gross_amount = (Number(fill.executed_quantity) * Number(fill.execution_price)).toFixed(8);
+    settlementForm.gross_amount = '';
     settlementForm.fee_amount = fill.fee_amount || '0';
     settlementForm.post('/trading/execution-fills/' + fill.uuid + '/settlement-reports', { preserveScroll: true, onSuccess: () => settlementForm.reset() });
 }
