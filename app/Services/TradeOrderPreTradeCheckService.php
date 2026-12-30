@@ -70,7 +70,7 @@ class TradeOrderPreTradeCheckService
                             ->lockForUpdate()
                             ->first();
 
-                        if (! $snapshot || $snapshot->review?->decision !== 'accepted') {
+                        if (! $snapshot || $snapshot->review?->decision !== 'accepted' || $snapshot->review->reviewed_at->gt($now)) {
                             [$reason, $summary] = ['cash_snapshot_not_accepted', 'Every active cash account in the order currency must have a latest independently accepted balance snapshot.'];
                             break;
                         }
@@ -153,7 +153,7 @@ class TradeOrderPreTradeCheckService
 
                 if ($latest->count() !== 1) {
                     [$reason, $summary] = ['conflicting_position_snapshots', 'Multiple source position snapshots exist for the latest date; reconcile them before approving a sell.'];
-                } elseif ($snapshot->review?->decision !== 'accepted') {
+                } elseif ($snapshot->review?->decision !== 'accepted' || $snapshot->review->reviewed_at->gt($now)) {
                     [$reason, $summary] = ['position_not_accepted', 'The latest position snapshot has not been independently accepted.'];
                 } else {
                     $maxAgeDays = max(0, (int) config('portfolio.pre_trade.position_max_age_days', 1));
@@ -235,7 +235,7 @@ class TradeOrderPreTradeCheckService
             ->orderByDesc('observed_at')
             ->first();
 
-        if (! $observation || $observation->review?->decision !== 'accepted') {
+        if (! $observation || $observation->review?->decision !== 'accepted' || $observation->review->reviewed_at->gt($now)) {
             return null;
         }
 
