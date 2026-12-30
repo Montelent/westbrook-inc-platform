@@ -9,7 +9,7 @@ use LogicException;
 class TraderMandateAssignment extends Model
 {
     protected $fillable = [
-        'uuid', 'trader_profile_id', 'trading_mandate_id', 'effective_from', 'effective_to', 'status',
+        'uuid', 'trader_profile_id', 'trading_mandate_id', 'portfolio_id', 'effective_from', 'effective_to', 'status',
         'created_by', 'updated_by', 'update_note', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
         'revoked_by', 'revoked_at', 'revocation_reason',
     ];
@@ -48,7 +48,8 @@ class TraderMandateAssignment extends Model
             if ($review && $assignment->status === 'active') {
                 $profile = TraderProfile::query()->find($assignment->trader_profile_id);
                 $mandate = TradingMandate::query()->find($assignment->trading_mandate_id);
-                if ($profile?->status !== 'approved' || $mandate?->status !== 'approved'
+                $portfolio = InvestmentPortfolio::query()->find($assignment->portfolio_id);
+                if ($profile?->status !== 'approved' || $mandate?->status !== 'approved' || $portfolio?->status !== 'active'
                     || $assignment->effective_from->lt($mandate->effective_from)
                     || ($mandate->effective_to !== null && ($assignment->effective_to === null || $assignment->effective_to->gt($mandate->effective_to)))) {
                     throw new LogicException('An active assignment requires an approved trader profile and mandate within the mandate dates.');
@@ -82,6 +83,11 @@ class TraderMandateAssignment extends Model
     public function mandate(): BelongsTo
     {
         return $this->belongsTo(TradingMandate::class, 'trading_mandate_id');
+    }
+
+    public function portfolio(): BelongsTo
+    {
+        return $this->belongsTo(InvestmentPortfolio::class, 'portfolio_id');
     }
 
     public function creator(): BelongsTo
