@@ -12,6 +12,7 @@ use App\Services\PortfolioPositionReviewService;
 use App\Services\PortfolioActivationService;
 use App\Services\PortfolioValuationService;
 use App\Services\PortfolioValuationReviewService;
+use App\Services\PortfolioValuationAnalyticsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +20,7 @@ use Inertia\Response;
 
 class PortfolioController
 {
-    public function index(Request $request): Response
+    public function index(Request $request, PortfolioValuationAnalyticsService $analytics): Response
     {
         $user = $request->user();
         $canReadAll = $user->can('portfolio.read');
@@ -42,6 +43,11 @@ class PortfolioController
         }
 
         $portfolios = $query->paginate(25)->withQueryString();
+        if ($user->can('portfolio.valuation.read')) {
+            $portfolios->getCollection()->each(function (InvestmentPortfolio $portfolio) use ($analytics): void {
+                $portfolio->setAttribute('valuation_analytics', $analytics->forPortfolio($portfolio));
+            });
+        }
 
         return Inertia::render('Portfolios/Index', [
             'portfolios' => $portfolios,
