@@ -16,6 +16,8 @@ use App\Services\PortfolioValuationAnalyticsService;
 use App\Services\PortfolioExposureAnalyticsService;
 use App\Services\PortfolioRiskLimitAssessmentService;
 use App\Services\PortfolioRiskEscalationService;
+use App\Services\PortfolioValuationExportService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -126,6 +128,7 @@ class PortfolioController
                 'readExposure' => $user->can('portfolio.exposure.read'),
                 'readRiskAssessments' => $user->can('portfolio.risk.assessment.read'),
                 'createRiskObservation' => $user->can('risk.observations.create'),
+                'exportValuations' => $user->can('portfolio.reports.export'),
                 'reviewValuations' => $user->can('portfolio.valuation.review'),
                 'readAll' => $canReadAll,
             ],
@@ -144,6 +147,11 @@ class PortfolioController
         $service->record($request->all(), $portfolio, $request->user(), $request);
 
         return back()->with('success', 'Portfolio position snapshot recorded for independent review.');
+    }
+
+    public function exportValuation(Request $request, string $portfolio, string $run, PortfolioValuationExportService $service): StreamedResponse
+    {
+        return $service->download($portfolio, $run, $request->user(), $request);
     }
 
     public function createRiskObservation(Request $request, string $portfolio, PortfolioRiskEscalationService $service): RedirectResponse
