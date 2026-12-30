@@ -8,12 +8,21 @@ use Carbon\CarbonImmutable;
 final class MarketDataFreshnessService
 {
     /**
-     * Classify an observation for display only. This never accepts, rejects,
-     * values or otherwise changes the underlying observation.
+     * Classify an observation against the current time for operational display.
      *
      * @return array{status: string, age_seconds: int, threshold_minutes: int}
      */
     public function classify(MarketDataObservation $observation): array
+    {
+        return $this->classifyAt($observation, CarbonImmutable::now());
+    }
+
+    /**
+     * Classify an observation against a supplied as-of time for historical runs.
+     *
+     * @return array{status: string, age_seconds: int, threshold_minutes: int}
+     */
+    public function classifyAt(MarketDataObservation $observation, CarbonImmutable $referenceTime): array
     {
         $assetClass = $observation->instrument?->asset_class ?? 'other';
         $threshold = (int) config(
@@ -22,7 +31,7 @@ final class MarketDataFreshnessService
         );
         $threshold = max(1, $threshold);
         $observedAt = CarbonImmutable::instance($observation->observed_at);
-        $ageSeconds = max(0, $observedAt->diffInSeconds(CarbonImmutable::now()));
+        $ageSeconds = max(0, $observedAt->diffInSeconds($referenceTime));
 
         return [
             'status' => $ageSeconds <= $threshold * 60 ? 'fresh' : 'stale',
