@@ -23,6 +23,10 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'last_login_at' => 'datetime', 'two_factor_confirmed_at' => 'datetime'];
     }
 
+    public function investorProfile(): HasOne { return $this->hasOne(InvestorProfile::class); }
+
+    public function organisationMemberships(): HasMany { return $this->hasMany(InvestorOrganisationMembership::class); }
+
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class)->withTimestamps();
