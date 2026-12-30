@@ -13,12 +13,13 @@ type Draft = {
     source_snapshot: { current_valuation_date: string; currency_code: string; current_total_market_value: string; open_operations_exceptions: number; critical_operations_exceptions: number };
     source_hash: string;
     status: string;
+    generated_by: number;
     generated_at: string;
     portfolio?: Portfolio;
     generator?: { name: string };
     review?: { decision: string; note: string; reviewer?: { name: string } } | null;
 };
-defineProps<{ portfolios: Portfolio[]; drafts: Draft[]; providerCodes: string[]; externalAiEnabled: boolean }>();
+const props = defineProps<{ portfolios: Portfolio[]; drafts: Draft[]; providerCodes: string[]; externalAiEnabled: boolean; currentUserId: number }>();
 function generate(portfolio: Portfolio) {
     router.post('/financial-intelligence/portfolios/' + portfolio.uuid + '/summary', {}, { preserveScroll: true });
 }
@@ -55,7 +56,7 @@ function review(draft: Draft, decision: 'approve' | 'reject') {
                     <p class="mt-4 whitespace-pre-line text-sm leading-6 text-slate-300">{{ draft.content }}</p>
                     <div class="mt-4 rounded border border-slate-800 p-3 text-xs text-slate-500"><p>Generated {{ draft.generated_at }} by {{ draft.generator?.name }} · Prompt {{ draft.prompt_version }}</p><p class="mt-1 break-all">Source SHA-256: {{ draft.source_hash }}</p><p class="mt-1">Valuation: {{ draft.source_snapshot.current_valuation_date }} · {{ draft.source_snapshot.currency_code }} {{ draft.source_snapshot.current_total_market_value }} · Open exceptions: {{ draft.source_snapshot.open_operations_exceptions }} · Critical: {{ draft.source_snapshot.critical_operations_exceptions }}</p></div>
                     <p v-if="draft.review?.note" class="mt-3 text-xs text-slate-400">Review: {{ draft.review.note }} · {{ draft.review.reviewer?.name }}</p>
-                    <div v-if="draft.status === 'draft'" class="mt-3 flex gap-2"><button @click="review(draft, 'approve')" class="rounded bg-emerald-700 px-3 py-2 text-xs">Approve draft</button><button @click="review(draft, 'reject')" class="rounded bg-rose-800 px-3 py-2 text-xs">Reject draft</button></div>
+                    <div v-if="draft.status === 'draft' && draft.generated_by !== props.currentUserId" class="mt-3 flex gap-2"><button @click="review(draft, 'approve')" class="rounded bg-emerald-700 px-3 py-2 text-xs">Approve draft</button><button @click="review(draft, 'reject')" class="rounded bg-rose-800 px-3 py-2 text-xs">Reject draft</button></div>
                 </article>
                 <p v-if="!drafts.length" class="rounded-xl border border-slate-800 p-5 text-sm text-slate-500">No financial insight drafts have been generated.</p>
             </section>
