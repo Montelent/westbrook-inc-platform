@@ -63,7 +63,7 @@ function reviewPosition(uuid: string, decision: 'accept' | 'quarantine') {
     <main class="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-8">
         <div class="mx-auto max-w-7xl space-y-8">
             <header>
-                <a href="/management" class="text-sm text-emerald-300">← Management workspace</a>
+                <a v-if="permissions.readAll" href="/management" class="text-sm text-emerald-300">← Management workspace</a>
                 <h1 class="mt-4 text-3xl font-semibold">Investment portfolios</h1>
                 <p class="mt-2 max-w-3xl text-sm text-slate-400">Portfolio registry and dated position snapshots. Quantities and book-cost inputs are source records only; this screen does not calculate market value, NAV, performance, exposure or investment recommendations.</p>
             </header>
@@ -108,7 +108,7 @@ function reviewPosition(uuid: string, decision: 'accept' | 'quarantine') {
                             <thead class="text-xs text-slate-400"><tr><th class="p-2">Instrument</th><th class="p-2">As of</th><th class="p-2">Quantity</th><th class="p-2">Record state</th><th class="p-2">Independent review</th></tr></thead>
                             <tbody>
                                 <tr v-for="position in portfolio.positions" :key="position.uuid" class="border-t border-slate-800">
-                                    <td class="p-2">{{ position.instrument.symbol }} · {{ position.instrument.name }}</td><td class="p-2">{{ position.as_of_date }}</td><td class="p-2">{{ position.quantity }}</td><td class="p-2">{{ position.quality_status }}</td><td class="p-2"><div v-if="!position.review && permissions.reviewPositions" class="flex min-w-52 flex-col gap-2"><input v-model="reviewForm.note" maxlength="1000" placeholder="Review reason (8+ chars)" class="rounded border border-slate-700 bg-slate-950 px-2 py-1" /><div class="flex gap-2"><button type="button" @click="reviewPosition(position.uuid, 'accept')" class="rounded bg-emerald-700 px-2 py-1 text-xs">Accept</button><button type="button" @click="reviewPosition(position.uuid, 'quarantine')" class="rounded bg-rose-800 px-2 py-1 text-xs">Quarantine</button></div></div><span v-else>{{ position.review?.decision ?? 'Pending' }}</span></td>
+                                    <td class="p-2">{{ position.instrument.symbol }} · {{ position.instrument.name }}</td><td class="p-2">{{ position.as_of_date }}</td><td class="p-2">{{ position.quantity }}</td><td class="p-2">{{ position.review?.decision ?? position.quality_status }}</td><td class="p-2"><div v-if="!position.review && permissions.reviewPositions" class="flex min-w-52 flex-col gap-2"><input v-model="reviewForm.note" maxlength="1000" placeholder="Review reason (8+ chars)" class="rounded border border-slate-700 bg-slate-950 px-2 py-1" /><div class="flex gap-2"><button type="button" @click="reviewPosition(position.uuid, 'accept')" class="rounded bg-emerald-700 px-2 py-1 text-xs">Accept</button><button type="button" @click="reviewPosition(position.uuid, 'quarantine')" class="rounded bg-rose-800 px-2 py-1 text-xs">Quarantine</button></div></div><span v-else>{{ position.review?.decision ?? 'Pending' }}</span></td>
                                 </tr>
                                 <tr v-if="!portfolio.positions.length"><td colspan="5" class="p-3 text-slate-400">No position snapshots recorded.</td></tr>
                             </tbody>
