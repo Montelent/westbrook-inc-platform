@@ -53,6 +53,7 @@ class ComplianceController
                 'manage' => $user->can('compliance.cases.manage'),
                 'note' => $user->can('compliance.cases.note'),
                 'close' => $user->can('compliance.cases.close'),
+                'tradeClearance' => $user->can('trading.compliance.clearance.read'),
             ],
         ]);
     }
