@@ -74,6 +74,7 @@ BEGIN
         IF assignment_row.status <> 'active'
             OR assignment_row.trader_profile_id <> NEW.trader_profile_id
             OR assignment_row.trading_mandate_id <> NEW.trading_mandate_id
+            OR assignment_row.portfolio_id IS NULL
             OR assignment_row.portfolio_id <> NEW.portfolio_id
             OR assignment_row.effective_from > CURRENT_DATE
             OR (assignment_row.effective_to IS NOT NULL AND assignment_row.effective_to < CURRENT_DATE)
