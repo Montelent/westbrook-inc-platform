@@ -33,6 +33,11 @@ class InvestmentPortfolio extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    public function valuations(): HasMany
+    {
+        return $this->hasMany(PortfolioValuationRun::class, 'portfolio_id');
+    }
+
     public function positions(): HasMany
     {
         return $this->hasMany(PortfolioPositionSnapshot::class, 'portfolio_id');
