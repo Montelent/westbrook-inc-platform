@@ -22,6 +22,7 @@ use App\Http\Controllers\Management\TradingAuditExportController;
 use App\Http\Controllers\Management\TradingOperationsDashboardController;
 use App\Http\Controllers\Management\TradeOrderComplianceClearanceController;
 use App\Http\Controllers\Management\FinancialInsightController;
+use App\Http\Controllers\Management\MarketCalendarController;
 use App\Http\Controllers\Management\PortfolioCashController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
@@ -100,6 +101,10 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/trading/exceptions/{exception}/assign', [TradingOperationsExceptionController::class, 'assign'])->middleware(['can:trading.exceptions.manage', 'throttle:20,1'])->name('trading.exceptions.assign');
         Route::post('/trading/exceptions/{exception}/resolve', [TradingOperationsExceptionController::class, 'resolve'])->middleware(['can:trading.exceptions.manage', 'throttle:20,1'])->name('trading.exceptions.resolve');
         Route::get('/trading/operations', [TradingOperationsDashboardController::class, 'index'])->middleware('can:trading.orders.management.read')->name('trading.operations.dashboard');
+        Route::get('/market-calendar', [MarketCalendarController::class, 'index'])->middleware('can:market.calendar.read')->name('market-calendar.index');
+        Route::post('/market-calendar', [MarketCalendarController::class, 'create'])->middleware(['can:market.calendar.manage', 'throttle:20,1'])->name('market-calendar.create');
+        Route::post('/market-calendar/{event}/review', [MarketCalendarController::class, 'review'])->middleware(['can:market.calendar.review', 'throttle:20,1'])->name('market-calendar.review');
+        Route::post('/market-calendar/{event}/cancel', [MarketCalendarController::class, 'cancel'])->middleware(['can:market.calendar.manage', 'throttle:20,1'])->name('market-calendar.cancel');
         Route::get('/financial-intelligence', [FinancialInsightController::class, 'index'])->middleware('can:financial.insights.read')->name('financial-intelligence.index');
         Route::post('/financial-intelligence/portfolios/{portfolio}/summary', [FinancialInsightController::class, 'generateSummary'])->middleware(['can:financial.insights.generate', 'throttle:10,1'])->name('financial-intelligence.summary.create');
         Route::post('/financial-intelligence/{insight}/review', [FinancialInsightController::class, 'review'])->middleware(['can:financial.insights.review', 'throttle:20,1'])->name('financial-intelligence.review');
