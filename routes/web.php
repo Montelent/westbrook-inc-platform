@@ -21,6 +21,7 @@ use App\Http\Controllers\Management\TradingOperationsExceptionController;
 use App\Http\Controllers\Management\TradingAuditExportController;
 use App\Http\Controllers\Management\TradingOperationsDashboardController;
 use App\Http\Controllers\Management\TradeOrderComplianceClearanceController;
+use App\Http\Controllers\Management\FinancialInsightController;
 use App\Http\Controllers\Management\PortfolioCashController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
@@ -99,6 +100,9 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/trading/exceptions/{exception}/assign', [TradingOperationsExceptionController::class, 'assign'])->middleware(['can:trading.exceptions.manage', 'throttle:20,1'])->name('trading.exceptions.assign');
         Route::post('/trading/exceptions/{exception}/resolve', [TradingOperationsExceptionController::class, 'resolve'])->middleware(['can:trading.exceptions.manage', 'throttle:20,1'])->name('trading.exceptions.resolve');
         Route::get('/trading/operations', [TradingOperationsDashboardController::class, 'index'])->middleware('can:trading.orders.management.read')->name('trading.operations.dashboard');
+        Route::get('/financial-intelligence', [FinancialInsightController::class, 'index'])->middleware('can:financial.insights.read')->name('financial-intelligence.index');
+        Route::post('/financial-intelligence/portfolios/{portfolio}/summary', [FinancialInsightController::class, 'generateSummary'])->middleware(['can:financial.insights.generate', 'throttle:10,1'])->name('financial-intelligence.summary.create');
+        Route::post('/financial-intelligence/{insight}/review', [FinancialInsightController::class, 'review'])->middleware(['can:financial.insights.review', 'throttle:20,1'])->name('financial-intelligence.review');
         Route::get('/trading/compliance-clearances', [TradeOrderComplianceClearanceController::class, 'index'])->middleware('can:trading.compliance.clearance.read')->name('trading.compliance-clearances.index');
         Route::post('/trading/orders/{order}/compliance-clearances', [TradeOrderComplianceClearanceController::class, 'record'])->middleware(['can:trading.compliance.clearance.record', 'throttle:20,1'])->name('trading.orders.compliance-clearances.create');
         Route::post('/trading/compliance-clearances/{clearance}/review', [TradeOrderComplianceClearanceController::class, 'review'])->middleware(['can:trading.compliance.clearance.review', 'throttle:20,1'])->name('trading.compliance-clearances.review');
