@@ -92,6 +92,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 45 — Official statement trade matching](docs/roadmap/step-45-official-statement-trade-matching.md)
 - [Step 46 — Post-settlement portfolio reconciliation](docs/roadmap/step-46-post-settlement-portfolio-reconciliation.md)
 - [Step 47 — Trading operations exceptions](docs/roadmap/step-47-trading-operations-exceptions.md)
+- [Step 48 — Trading audit exports](docs/roadmap/step-48-trading-audit-exports.md)
 
 ## Important financial and regulatory boundary
 
