@@ -18,6 +18,7 @@ class FinancialInsightController
 
         return Inertia::render('FinancialIntelligence/Index', [
             'currentUserId' => $request->user()->id,
+            'currentUserId' => $request->user()->id,
             'portfolios' => InvestmentPortfolio::query()->where('status', 'active')->orderBy('portfolio_code')->get(['uuid', 'portfolio_code', 'name', 'base_currency_code']),
             'drafts' => FinancialInsightDraft::query()
                 ->with(['portfolio:id,uuid,portfolio_code,name', 'generator:id,name', 'review.reviewer:id,name'])
