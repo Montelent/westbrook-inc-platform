@@ -159,12 +159,10 @@ class TradeOrderService
         abort_unless($assignment->mandate?->status === 'approved', 403);
         abort_unless($assignment->portfolio?->status === 'active', 403);
         abort_unless($instrument->is_active, 422, 'The selected instrument is inactive.');
-        abort_unless($instrument->quote_currency_code === $assignment->portfolio->base_currency_code
-            || $instrument->quote_currency_code !== '', 422);
-        abort_unless($instrument->quote_currency_code !== '', 422);
+        abort_unless(strlen($instrument->quote_currency_code) === 3, 422, 'The instrument quote currency is invalid.');
 
         $permitted = collect($assignment->mandate->permitted_instruments ?? [])
-            ->map(fn ($value): string => strtolower(trim((string) $value));
+            ->map(fn ($value): string => strtolower(trim((string) $value)));
         $assetClass = strtolower($instrument->asset_class);
         $symbol = strtolower($instrument->symbol);
         $aliases = [
