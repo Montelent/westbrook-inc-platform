@@ -26,6 +26,7 @@ class TradeOrderPreTradeCheckService
             'order_reference' => $order->order_reference,
             'cash_snapshot_uuids' => [],
             'outstanding_buy_order_references' => [],
+            'outstanding_buy_assessments' => [],
             'outstanding_sell_order_references' => [],
             'market_observations' => [],
         ];
@@ -102,17 +103,25 @@ class TradeOrderPreTradeCheckService
                         ->get();
 
                     foreach ($openBuys as $openOrder) {
-                        $openPrice = $openOrder->order_type === 'limit'
-                            ? (string) $openOrder->limit_price
-                            : $this->acceptedFreshPrice($openOrder, $now, $evidence);
-                        if ($openPrice === null) {
-                            [$reason, $summary] = ['unpriced_approved_buy', 'An existing approved market-buy instruction cannot be valued; cancel or reconcile it before approving another buy.'];
-                            break;
+                        if ($openOrder->order_type === 'limit') {
+                            $commitment = (string) DB::selectOne(
+                                'SELECT CAST(? AS NUMERIC) * CAST(? AS NUMERIC) AS amount',
+                                [(string) $openOrder->quantity, (string) $openOrder->limit_price],
+                            )->amount;
+                        } else {
+                            $priorAssessment = TradeOrderPreTradeAssessment::query()
+                                ->where('trade_order_instruction_id', $openOrder->id)
+                                ->where('decision', 'passed')
+                                ->latest('assessed_at')
+                                ->first();
+                            if (! $priorAssessment || $priorAssessment->estimated_order_amount === null) {
+                                [$reason, $summary] = ['unassessed_approved_buy', 'An existing approved market-buy instruction has no recorded pre-trade amount; cancel or reconcile it before approving another buy.'];
+                                break;
+                            }
+                            $commitment = (string) $priorAssessment->estimated_order_amount;
+                            $evidence['outstanding_buy_assessments'][$openOrder->order_reference] = $priorAssessment->uuid;
                         }
-                        $commitment = (string) DB::selectOne(
-                            'SELECT CAST(? AS NUMERIC) * CAST(? AS NUMERIC) AS amount',
-                            [(string) $openOrder->quantity, $openPrice],
-                        )->amount;
+
                         $reserved = (string) DB::selectOne(
                             'SELECT CAST(? AS NUMERIC) + CAST(? AS NUMERIC) AS amount',
                             [$reserved, $commitment],
