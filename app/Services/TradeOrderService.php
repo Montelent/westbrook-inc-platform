@@ -156,6 +156,10 @@ class TradeOrderService
             $order = TradeOrderInstruction::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless(in_array($order->status, ['draft', 'in_review', 'approved'], true), 409, 'This order instruction cannot be cancelled.');
             abort_unless($order->created_by === $actor->id || $actor->hasPermissionTo('trading.orders.approve') || $actor->hasRole('super-admin'), 403);
+            if ($order->status === 'approved') {
+                $hasOpenFillReport = $order->executionFills()->whereDoesntHave('review', fn ($query) => $query->where('decision', 'quarantined'))->exists();
+                abort_unless(! $hasOpenFillReport, 409, 'An approved order with accepted or pending external fill reports cannot be cancelled. Reconcile the execution reports first.');
+            }
 
             $order->forceFill([
                 'status' => 'cancelled',
