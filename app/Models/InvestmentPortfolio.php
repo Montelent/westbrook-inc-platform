@@ -13,6 +13,8 @@ class InvestmentPortfolio extends Model
         'base_currency_code', 'status', 'created_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
     ];
 
+    public function organisationAccount(): BelongsTo { return $this->belongsTo(InvestorOrganisationAccount::class, 'organisation_account_id'); }
+
     public function investorProfile(): BelongsTo
     {
         return $this->belongsTo(InvestorProfile::class);
