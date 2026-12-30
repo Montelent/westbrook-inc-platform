@@ -12,6 +12,7 @@ use App\Http\Controllers\Management\StaffInvitationController;
 use App\Http\Controllers\Management\TraderActivityController;
 use App\Http\Controllers\Management\TradingController;
 use App\Http\Controllers\Management\TradeOrderController;
+use App\Http\Controllers\Management\PortfolioCashController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
 use App\Http\Controllers\NotificationController;
@@ -31,6 +32,10 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->middleware('throttle:10,1')->name('notifications.read-all');
     Route::middleware('privileged.mfa')->group(function (): void {
         Route::get('/management', fn () => Inertia::render('Portals/Management'))->middleware('can:management.access')->name('management.home');
+        Route::get('/portfolio-cash', [PortfolioCashController::class, 'index'])->middleware('can:portfolio.cash.read')->name('portfolio-cash.index');
+        Route::post('/portfolio-cash/accounts', [PortfolioCashController::class, 'createAccount'])->middleware(['can:portfolio.cash.manage', 'throttle:10,1'])->name('portfolio-cash.accounts.create');
+        Route::post('/portfolio-cash/accounts/{account}/snapshots', [PortfolioCashController::class, 'recordSnapshot'])->middleware(['can:portfolio.cash.record', 'throttle:20,1'])->name('portfolio-cash.snapshots.create');
+        Route::post('/portfolio-cash/snapshots/{snapshot}/review', [PortfolioCashController::class, 'reviewSnapshot'])->middleware(['can:portfolio.cash.review', 'throttle:20,1'])->name('portfolio-cash.snapshots.review');
         Route::get('/portfolios', [PortfolioController::class, 'index'])->name('portfolios.index');
         Route::get('/benchmarks', [BenchmarkController::class, 'index'])->middleware('can:benchmark.read')->name('benchmarks.index');
         Route::post('/benchmarks', [BenchmarkController::class, 'create'])->middleware(['can:benchmark.manage', 'throttle:10,1'])->name('benchmarks.create');
