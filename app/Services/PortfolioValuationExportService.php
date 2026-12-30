@@ -5,11 +5,12 @@ namespace App\Services;
 use App\Models\InvestmentPortfolio;
 use App\Models\PortfolioValuationRun;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PortfolioValuationExportService
 {
-    public function download(string $portfolioUuid, string $runUuid, User $actor): StreamedResponse
+    public function download(string $portfolioUuid, string $runUuid, User $actor, Request $request): StreamedResponse
     {
         abort_unless($actor->hasPermissionTo('portfolio.reports.export') || $actor->hasRole('super-admin'), 403);
 
@@ -19,8 +20,15 @@ class PortfolioValuationExportService
             ->where('portfolio_id', $portfolio->id)
             ->where('status', 'complete')
             ->whereHas('review', fn ($query) => $query->where('decision', 'accepted'))
-            ->with(['review.reviewer', 'lines.instrument', 'lines.marketObservation', 'lines.referenceRate'])
+            ->with(['review.reviewer', 'lines.instrument', 'lines.positionSnapshot', 'lines.marketObservation', 'lines.referenceRate'])
             ->firstOrFail();
+
+        app(GovernanceAudit::class)->record($request, $actor->id, null, 'portfolio.valuation.exported', 'Accepted indicative valuation exported for audit.', null, [
+            'portfolio_uuid' => $portfolio->uuid,
+            'valuation_run_uuid' => $run->uuid,
+            'valuation_date' => $run->valuation_date->toDateString(),
+            'line_count' => $run->lines()->count(),
+        ]);
 
         $filename = 'portfolio-'.$portfolio->portfolio_code.'-valuation-'.$run->valuation_date->toDateString().'.csv';
 
