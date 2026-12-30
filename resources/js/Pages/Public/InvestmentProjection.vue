@@ -37,7 +37,8 @@ function calculate() {
     form.post('/investment-projection/calculate', { preserveScroll: true });
 }
 function formatMoney(value: number, currencyCode: string) {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currencyCode, maximumFractionDigits: 2 }).format(value);
+    const currency = props.currencies.find((item) => item.code === currencyCode);
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currencyCode, minimumFractionDigits: currency?.minor_units ?? 2, maximumFractionDigits: currency?.minor_units ?? 2 }).format(value);
 }
 </script>
 
