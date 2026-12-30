@@ -59,6 +59,10 @@ class TradeOrderComplianceClearanceService
                 'source_reference' => $clearance->source_reference,
             ]);
 
+            if ($clearance->decision !== 'clear') {
+                app(TradingOperationsExceptionService::class)->open('compliance_clearance_'.$clearance->decision, 'high', 'trade_order_compliance_clearance', $clearance->uuid, 'Trade order compliance screening requires attention', $clearance->findings_summary, ['screening_type' => $clearance->screening_type, 'decision' => $clearance->decision], $actor, $order, $order->portfolio, $request);
+            }
+
             return $clearance;
         });
     }
@@ -92,6 +96,10 @@ class TradeOrderComplianceClearanceService
                 'review_uuid' => $review->uuid,
                 'decision' => $review->decision,
             ]);
+
+            if ($review->decision === 'quarantined') {
+                app(TradingOperationsExceptionService::class)->open('compliance_clearance_quarantined', 'high', 'trade_order_compliance_clearance_review', $review->uuid, 'Trade order compliance evidence quarantined', $note, ['clearance_uuid' => $clearance->uuid, 'screening_type' => $clearance->screening_type], $actor, $order, $order->portfolio, $request);
+            }
 
             return $review;
         });
