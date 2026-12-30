@@ -16,20 +16,20 @@ return new class extends Migration
             DB::unprepared(<<<'SQL'
 ALTER TABLE trade_order_instructions
     ADD CONSTRAINT westbrook_trade_order_review_checklist CHECK (
-        review_checklist IS NULL
+        (
+            status <> 'approved'
+            AND (review_checklist IS NULL OR jsonb_typeof(review_checklist) = 'object')
+        )
         OR (
-            jsonb_typeof(review_checklist) = 'object'
-            AND (
-                status <> 'approved'
-                OR (
-                    review_checklist->>'mandate_scope' = 'true'
-                    AND review_checklist->>'cash_or_holdings' = 'true'
-                    AND review_checklist->>'risk_limits' = 'true'
-                    AND review_checklist->>'market_conditions' = 'true'
-                    AND review_checklist->>'compliance_screening' = 'true'
-                    AND review_checklist->>'settlement_readiness' = 'true'
-                )
-            )
+            status = 'approved'
+            AND review_checklist IS NOT NULL
+            AND jsonb_typeof(review_checklist) = 'object'
+            AND review_checklist->>'mandate_scope' = 'true'
+            AND review_checklist->>'cash_or_holdings' = 'true'
+            AND review_checklist->>'risk_limits' = 'true'
+            AND review_checklist->>'market_conditions' = 'true'
+            AND review_checklist->>'compliance_screening' = 'true'
+            AND review_checklist->>'settlement_readiness' = 'true'
         )
     );
 SQL);
