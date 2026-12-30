@@ -43,7 +43,7 @@ class PortfolioValuationLine extends Model
         return $this->belongsTo(MarketDataObservation::class, 'market_observation_id');
     }
 
-    public function fxRate(): BelongsTo
+    public function referenceRate(): BelongsTo
     {
         return $this->belongsTo(CurrencyExchangeRate::class, 'fx_rate_id');
     }
