@@ -8,6 +8,7 @@ use App\Models\TradeExecutionSettlementReport;
 use App\Models\TradeExecutionStatementMatch;
 use App\Models\TradePostSettlementReconciliation;
 use App\Models\TradePostSettlementReconciliationReview;
+use App\Models\TradeOrderInstruction;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ class TradePostSettlementReconciliationService
             'cash_as_of_at' => ['required', 'date', 'before_or_equal:now'],
             'ledger_balance' => ['required', 'numeric', 'decimal:0,10'],
             'available_balance' => ['required', 'numeric', 'gte:0', 'decimal:0,10'],
-            'source_reference' => ['required', 'string', 'min:2', 'max:180'],
+            'source_reference' => ['required', 'string', 'min:2', 'max:160'],
             'position_payload_hash' => ['required', 'regex:/^[a-f0-9]{64}$/'],
             'cash_payload_hash' => ['required', 'regex:/^[a-f0-9]{64}$/'],
         ])->validate();
@@ -46,7 +47,7 @@ class TradePostSettlementReconciliationService
             $order = $fill->order()->lockForUpdate()->firstOrFail();
             $settlement = TradeExecutionSettlementReport::query()->with('review')->lockForUpdate()->findOrFail($match->settlement_report_id);
             $match = TradeExecutionStatementMatch::query()->with('review')->lockForUpdate()->findOrFail($match->id);
-            abort_unless($order->status === 'approved' && $fill->review?->decision === 'accepted' && $settlement->review?->decision === 'accepted' && $match->match_status === 'matched' && $match->review?->decision === 'accepted', 422, 'Post-settlement reconciliation requires an accepted fill, settlement and official statement match.');
+            abort_unless($order->status === 'approved' && $fill->review?->decision === 'accepted' && $settlement->status === 'settled' && $settlement->review?->decision === 'accepted' && $match->match_status === 'matched' && $match->review?->decision === 'accepted', 422, 'Post-settlement reconciliation requires an accepted fill, settlement and official statement match.');
             abort_unless($fill->reported_by === $actor->id || $actor->can('trading.orders.management.read') || $actor->hasRole('super-admin'), 403);
             abort_unless(! TradePostSettlementReconciliation::query()->where('statement_match_id', $match->id)->exists(), 409, 'This accepted statement match already has a portfolio reconciliation record.');
 
