@@ -11,7 +11,8 @@ type Assignment = {
 type PreTradeAssessment = { uuid: string; decision: 'passed' | 'blocked'; reason_code: string; summary: string; currency_code: string; estimated_order_amount: string | null; verified_available_amount: string | null; verified_available_quantity: string | null; assessed_at: string };
 type PreTradeRiskAssessment = { uuid: string; decision: 'passed' | 'blocked'; reason_code: string; summary: string; base_currency_code: string; projected_total_market_value: string | null; projected_max_single_instrument_weight: string | null; projected_instrument_hhi: string | null; risk_limit_results: Array<{ label: string; status: string; observed_value: string | null; threshold_value: string | null; unit: string }>; assessed_at: string };
 type SettlementReport = { uuid: string; settlement_reference: string; status: string; settlement_date: string | null; cash_movement_direction: string; gross_amount: string; fee_amount: string; net_cash_amount: string; currency_code: string; reporter?: { name: string }; review?: { decision: string; note: string; reviewer?: { name: string } } | null };
-type StatementMatch = { uuid: string; source_institution: string; statement_reference: string; statement_line_reference: string; match_status: string; mismatch_reasons: string[]; review?: { decision: string; note: string; reviewer?: { name: string } } | null };
+type PostSettlementReconciliation = { uuid: string; source_reference: string; reporter?: { name: string }; review?: { decision: string; note: string; reviewer?: { name: string } } | null; position_snapshot?: { uuid: string; as_of_date: string; quantity: string; review?: { decision: string } | null }; cash_balance_snapshot?: { uuid: string; as_of_at: string; ledger_balance: string; available_balance: string; review?: { decision: string } | null } };
+type StatementMatch = { uuid: string; source_institution: string; statement_reference: string; statement_line_reference: string; match_status: string; mismatch_reasons: string[]; review?: { decision: string; note: string; reviewer?: { name: string } } | null; post_settlement_reconciliations?: PostSettlementReconciliation[] };
 type ExecutionFill = { uuid: string; venue: string; external_execution_reference: string; executed_quantity: string; execution_price: string; quote_currency_code: string; fee_amount: string | null; fee_currency_code: string | null; executed_at: string; settlement_date: string | null; source_type: string; source_reference: string; reporter?: { name: string }; review?: { decision: string; note: string; reviewer?: { name: string } } | null; settlement?: SettlementReport | null; statement_matches?: StatementMatch[] };
 type Order = {
     uuid: string; order_reference: string; side: string; order_type: string; quantity: string;
@@ -30,7 +31,8 @@ const props = defineProps<{
     instruments: Instrument[];
     orders: Order[];
     managementOrders: Order[];
-    permissions: { create: boolean; managementRead: boolean; approve: boolean; cancel: boolean; executionRead: boolean; executionRecord: boolean; executionReview: boolean; settlementRead: boolean; settlementRecord: boolean; settlementReview: boolean; statementRead: boolean; statementRecord: boolean; statementReview: boolean };
+    cashAccounts: Array<{ uuid: string; currency_code: string; account_reference_masked: string; portfolio?: { portfolio_code: string; name: string } }>;
+    permissions: { create: boolean; managementRead: boolean; approve: boolean; cancel: boolean; executionRead: boolean; executionRecord: boolean; executionReview: boolean; settlementRead: boolean; settlementRecord: boolean; settlementReview: boolean; statementRead: boolean; statementRecord: boolean; statementReview: boolean; postSettlementRead: boolean; postSettlementRecord: boolean; postSettlementReview: boolean };
 }>();
 
 const orderForm = useForm({
@@ -40,6 +42,8 @@ const orderForm = useForm({
 const fillForm = useForm({ venue: '', external_execution_reference: '', executed_quantity: '', execution_price: '', quote_currency_code: '', fee_amount: '', fee_currency_code: '', executed_at: new Date().toISOString().slice(0, 16), settlement_date: '', source_type: 'manual', source_reference: '', payload_hash: '' });
 const settlementForm = useForm({ settlement_reference: '', status: 'settled', settlement_date: new Date().toISOString().slice(0, 10), gross_amount: '', fee_amount: '', net_cash_amount: '', currency_code: '', source_type: 'statement', source_reference: '', payload_hash: '' });
 const activeStatementFillUuid = ref('');
+const activePostSettlementMatchUuid = ref('');
+const postSettlementForm = useForm({ cash_account_uuid: '', position_as_of_date: new Date().toISOString().slice(0, 10), position_quantity: '', book_cost_amount: '', book_cost_currency_code: '', cash_as_of_at: new Date().toISOString(), ledger_balance: '', available_balance: '', source_reference: '', position_payload_hash: '', cash_payload_hash: '' });
 const statementForm = useForm({ source_institution: '', masked_account_reference: '', statement_reference: '', statement_line_reference: '', venue: '', external_execution_reference: '', side: 'buy', instrument_symbol: '', executed_at: '', executed_quantity: '', execution_price: '', currency_code: '', gross_amount: '', fee_amount: '', net_cash_amount: '', settlement_status: 'settled', settlement_date: '', payload_hash: '' });
 const reviewForm = useForm({ decision: 'approve', note: '', review_checklist: { mandate_scope: false, cash_or_holdings: false, risk_limits: false, market_conditions: false, compliance_screening: false, settlement_readiness: false } });
 const reviewChecks = [
