@@ -89,8 +89,9 @@ class TradeOrderController
         $data = $request->validate([
             'decision' => ['required', 'in:approve,reject'],
             'note' => ['required', 'string', 'min:8', 'max:1000'],
+            'review_checklist' => ['nullable', 'array'],
         ]);
-        $service->reviewOrder($order, $data['decision'], $data['note'], $request->user(), $request);
+        $service->reviewOrder($order, $data['decision'], $data['note'], $data['review_checklist'] ?? [], $request->user(), $request);
 
         return back()->with('success', 'Trade order instruction review recorded. No external order was transmitted.');
     }
