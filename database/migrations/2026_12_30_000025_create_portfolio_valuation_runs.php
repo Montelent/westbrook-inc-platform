@@ -40,6 +40,7 @@ return new class extends Migration
             $table->decimal('quantity', 28, 10);
             $table->decimal('unit_price', 24, 12)->nullable();
             $table->char('quote_currency_code', 3)->nullable();
+            $table->foreign('quote_currency_code')->references('code')->on('currencies')->restrictOnDelete();
             $table->decimal('market_value_amount', 52, 22)->nullable();
             $table->string('status', 40);
             $table->text('reason')->nullable();
@@ -79,7 +80,7 @@ BEGIN
         RAISE EXCEPTION 'Portfolio valuation runs are retained for audit and cannot be deleted';
     END IF;
     IF OLD.status = 'building' AND NEW.status IN ('complete','incomplete')
-       AND (to_jsonb(NEW) - ARRAY['status','total_market_value','valued_position_count','exception_count','generated_at','updated_at'])
+       AND (to_jsonb(NEW) - ARRAY['status','total_market_value','position_count','valued_position_count','exception_count','generated_at','updated_at'])
          = (to_jsonb(OLD) - ARRAY['status','total_market_value','valued_position_count','exception_count','generated_at','updated_at']) THEN
         RETURN NEW;
     END IF;
