@@ -27,7 +27,7 @@ final class MarketDataImportService
         abort_unless(strtoupper($quote->quoteCurrencyCode) === strtoupper($instrument->quote_currency_code), 422, 'Provider quote currency does not match the instrument.');
 
         return DB::transaction(fn (): MarketDataObservation => $this->observations->record(
-            $quote->toObservationInput($instrument->uuid, $adapter->code()),
+            $quote->toObservationInput($instrument->uuid, strtolower($adapter->code())),
             $actor,
             $request,
         ));
