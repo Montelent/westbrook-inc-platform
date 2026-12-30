@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InvestorAccountController;
+use App\Http\Controllers\InvestmentProjectionController;
 use App\Http\Controllers\MarketDataController;
 use App\Http\Controllers\Management\AuditLogController;
 use App\Http\Controllers\Management\ComplianceController;
@@ -30,6 +31,8 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Welcome'))->name('home');
+Route::get('/investment-projection', [InvestmentProjectionController::class, 'index'])->name('investment-projection.index');
+Route::post('/investment-projection/calculate', [InvestmentProjectionController::class, 'calculate'])->middleware('throttle:30,1')->name('investment-projection.calculate');
 Route::get('/invitations/{invitation}', [StaffInvitationController::class, 'show'])->middleware('throttle:10,1')->name('invitations.show');
 Route::post('/invitations/{invitation}/accept', [StaffInvitationController::class, 'accept'])->middleware('throttle:5,1')->name('invitations.accept');
 Route::middleware(['auth', 'verified', 'account.active'])->group(function (): void {
