@@ -57,6 +57,11 @@ class TradeOrderPreTradeRiskCheckService
             $maxAgeDays = max(0, (int) config('portfolio.pre_trade.valuation_max_age_days', 1));
             if ($run->valuation_date->lt($now->copy()->startOfDay()->subDays($maxAgeDays))) {
                 [$reason, $summary] = ['stale_accepted_valuation', 'The latest accepted complete valuation is outside the configured freshness window.'];
+            } elseif (\App\Models\PortfolioPositionSnapshot::query()
+                ->where('portfolio_id', $portfolio->id)
+                ->whereDate('as_of_date', '>', $run->valuation_date)
+                ->exists()) {
+                [$reason, $summary] = ['valuation_behind_position_data', 'A portfolio position snapshot is newer than the accepted valuation; generate and accept a refreshed valuation before approving an order.'];
             } else {
                 $price = $order->order_type === 'limit'
                     ? (string) $order->limit_price
