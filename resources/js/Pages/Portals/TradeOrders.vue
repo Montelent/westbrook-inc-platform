@@ -130,7 +130,7 @@ function openPostSettlement(match: StatementMatch, fill: ExecutionFill, order: O
     postSettlementForm.position_as_of_date = new Date().toISOString().slice(0, 10);
     postSettlementForm.position_quantity = '';
     postSettlementForm.book_cost_amount = '';
-    postSettlementForm.book_cost_currency_code = match.currency_code;
+    postSettlementForm.book_cost_currency_code = '';
     postSettlementForm.cash_as_of_at = new Date().toISOString();
     postSettlementForm.ledger_balance = '';
     postSettlementForm.available_balance = '';
