@@ -76,6 +76,7 @@ class TradeOrderService
             $order = TradeOrderInstruction::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($order->created_by === $actor->id && $order->status === 'draft', 403, 'Only the order maker may submit their draft.');
             $this->assertOrderScope($order->assignment()->lockForUpdate()->firstOrFail(), $order->traderProfile, $order->instrument);
+            app(TradeOrderComplianceClearanceService::class)->assertReady($order);
             $order->forceFill(['status' => 'in_review', 'submitted_at' => now()])->save();
 
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'trading.order.submitted', 'Trade order instruction submitted for independent review.', null, [
@@ -104,6 +105,7 @@ class TradeOrderService
                     abort_unless(($checklist[$check] ?? false) === true, 422, 'All independent review checklist items must be confirmed before approval.');
                 }
                 $this->assertOrderScope($order->assignment()->lockForUpdate()->firstOrFail(), $order->traderProfile, $order->instrument);
+                app(TradeOrderComplianceClearanceService::class)->assertReady($order);
                 $assessment = app(TradeOrderPreTradeCheckService::class)->assess($order, $actor, $request);
                 if ($assessment->decision !== 'passed') {
                     return ['order' => $order, 'assessment' => $assessment, 'riskAssessment' => null];
