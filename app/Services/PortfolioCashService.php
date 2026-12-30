@@ -21,7 +21,7 @@ class PortfolioCashService
             'portfolio_uuid' => ['required', 'uuid', 'exists:investment_portfolios,uuid'],
             'currency_code' => ['required', 'string', 'size:3', 'exists:currencies,code'],
             'custodian_name' => ['required', 'string', 'min:2', 'max:180'],
-            'account_reference_masked' => ['required', 'string', 'min:3', 'max:64', 'regex:/^[*Xx0-9A-Za-z-]+$/'],
+            'account_reference_masked' => ['required', 'string', 'min:3', 'max:64', 'regex:/^[*Xx0-9A-Za-z-]+$/', 'regex:/[*Xx]/'],
             'account_type' => ['required', 'in:operating,settlement,reserve'],
         ])->validate();
 
