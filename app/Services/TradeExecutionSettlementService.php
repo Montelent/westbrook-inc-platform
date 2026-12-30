@@ -36,6 +36,11 @@ class TradeExecutionSettlementService
             abort_unless($order->status === 'approved' && $fill->review?->decision === 'accepted', 422, 'Only independently accepted fills for approved orders can be reconciled.');
             abort_unless($fill->reported_by === $actor->id || $actor->can('trading.orders.management.read') || $actor->hasRole('super-admin'), 403);
             abort_unless($data['currency_code'] === $fill->quote_currency_code, 422, 'Settlement currency must match the accepted execution fill currency.');
+            abort_unless($fill->fee_currency_code === null || $fill->fee_currency_code === $fill->quote_currency_code, 422, 'Cross-currency execution fees require a separate FX reconciliation and cannot be included in this settlement calculation.');
+            if ($fill->fee_amount !== null && $data['status'] === 'settled') {
+                $feeMatches = DB::selectOne('SELECT CASE WHEN ABS(CAST(? AS NUMERIC) - CAST(? AS NUMERIC)) <= 0.000000000001 THEN 1 ELSE 0 END AS matches', [$data['fee_amount'] ?? '0', (string) $fill->fee_amount])->matches;
+                abort_unless((int) $feeMatches === 1, 422, 'Settlement fee must match the accepted fill report fee.');
+            }
             abort_unless(! $fill->settlement()->exists(), 409, 'This execution fill already has a settlement report.');
 
             $fee = (string) ($data['fee_amount'] ?? '0');
