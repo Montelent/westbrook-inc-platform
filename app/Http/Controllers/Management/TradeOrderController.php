@@ -44,6 +44,7 @@ class TradeOrderController
             'creator:id,name',
             'reviewer:id,name',
             'canceller:id,name',
+            'preTradeAssessments',
         ])->latest();
 
         $ownOrders = $profile
