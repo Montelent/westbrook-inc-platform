@@ -87,6 +87,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 40 — Portfolio cash account foundation](docs/roadmap/step-40-portfolio-cash-foundation.md)
 - [Step 41 — Pre-trade cash and holdings verification](docs/roadmap/step-41-pre-trade-cash-holdings-controls.md)
 - [Step 42 — Pre-trade risk-limit and concentration checks](docs/roadmap/step-42-pre-trade-risk-limit-controls.md)
+- [Step 43 — Manual execution fill register](docs/roadmap/step-43-manual-execution-fill-register.md)
 
 ## Important financial and regulatory boundary
 
