@@ -204,6 +204,10 @@ SQL,
             'valuation_run_uuid' => $run?->uuid,
         ]);
 
+        if ($decision === 'blocked') {
+            app(TradingOperationsExceptionService::class)->open('pre_trade_risk_block', 'high', 'trade_order_pre_trade_risk_assessment', $assessment->uuid, 'Pre-trade risk-limit check blocked', $summary, ['reason_code' => $reason, 'order_reference' => $order->order_reference], $actor, $order, $portfolio, $request);
+        }
+
         return $assessment;
     }
 
