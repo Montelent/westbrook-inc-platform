@@ -87,19 +87,22 @@ class TradeOrderService
         });
     }
 
-    public function reviewOrder(string $uuid, string $decision, string $note, User $actor, Request $request): TradeOrderInstruction
+    public function reviewOrder(string $uuid, string $decision, string $note, array $checklist, User $actor, Request $request): TradeOrderInstruction
     {
         $this->authorize($actor, 'trading.orders.approve');
         abort_unless($actor->status === 'active', 403);
         abort_unless(in_array($decision, ['approve', 'reject'], true), 422);
         abort_unless(strlen(trim($note)) >= 8 && strlen($note) <= 1000, 422, 'A review note of at least 8 characters is required.');
 
-        return DB::transaction(function () use ($uuid, $decision, $note, $actor, $request): TradeOrderInstruction {
+        return DB::transaction(function () use ($uuid, $decision, $note, $checklist, $actor, $request): TradeOrderInstruction {
             $order = TradeOrderInstruction::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($order->status === 'in_review', 409, 'Only submitted order instructions can be reviewed.');
             abort_unless($order->created_by !== $actor->id, 403, 'The order maker cannot approve their own instruction.');
 
             if ($decision === 'approve') {
+                foreach (['mandate_scope', 'cash_or_holdings', 'risk_limits', 'market_conditions', 'compliance_screening', 'settlement_readiness'] as $check) {
+                    abort_unless(($checklist[$check] ?? false) === true, 422, 'All independent review checklist items must be confirmed before approval.');
+                }
                 $this->assertOrderScope($order->assignment()->lockForUpdate()->firstOrFail(), $order->traderProfile, $order->instrument);
             }
 
@@ -108,6 +111,7 @@ class TradeOrderService
                 'reviewed_by' => $actor->id,
                 'reviewed_at' => now(),
                 'review_note' => $note,
+                'review_checklist' => $decision === 'approve' ? $checklist : null,
             ])->save();
 
             app(GovernanceAudit::class)->record($request, $actor->id, null, 'trading.order.'.$order->status, 'Independent trade order instruction review recorded; no external order was transmitted.', null, [
@@ -115,6 +119,7 @@ class TradeOrderService
                 'order_reference' => $order->order_reference,
                 'decision' => $order->status,
                 'review_note' => $note,
+                'review_checklist' => $order->review_checklist,
             ]);
 
             return $order;
