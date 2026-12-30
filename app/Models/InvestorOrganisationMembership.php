@@ -33,4 +33,5 @@ class InvestorOrganisationMembership extends Model
     public function organisation(): BelongsTo { return $this->belongsTo(InvestorOrganisationAccount::class, 'organisation_account_id'); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
+    public function requestedBy(): BelongsTo { return $this->belongsTo(User::class, 'requested_by'); }
 }
