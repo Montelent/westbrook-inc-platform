@@ -34,6 +34,7 @@ class FinancialInsightService
         abort_unless(config('financial-intelligence.allow_external_ai') === true, 403, 'External AI insight generation is disabled until the organisation approves a provider and data-processing configuration.');
 
         $portfolio = InvestmentPortfolio::query()->where('uuid', $portfolioUuid)->firstOrFail();
+        abort_unless($portfolio->status === 'active', 422, 'Financial insight generation requires an active portfolio.');
         $context = $this->portfolioContext($portfolio);
         $prompt = new FinancialInsightPrompt(
             'Summarise only the supplied verified portfolio facts. Do not invent figures, predict returns, recommend transactions or change financial records. Clearly distinguish valuation movement from investment performance.',
