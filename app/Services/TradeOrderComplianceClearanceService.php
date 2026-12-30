@@ -105,7 +105,8 @@ class TradeOrderComplianceClearanceService
                 ->with('review')
                 ->where('trade_order_instruction_id', $order->id)
                 ->where('screening_type', $type)
-                ->latest('assessed_at')
+                ->orderByDesc('assessed_at')
+                ->orderByDesc('id')
                 ->first();
 
             if (! $clearance
