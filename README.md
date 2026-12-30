@@ -90,6 +90,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 43 — Manual execution fill register](docs/roadmap/step-43-manual-execution-fill-register.md)
 - [Step 44 — Settlement reconciliation register](docs/roadmap/step-44-settlement-reconciliation-register.md)
 - [Step 45 — Official statement trade matching](docs/roadmap/step-45-official-statement-trade-matching.md)
+- [Step 46 — Post-settlement portfolio reconciliation](docs/roadmap/step-46-post-settlement-portfolio-reconciliation.md)
 
 ## Important financial and regulatory boundary
 

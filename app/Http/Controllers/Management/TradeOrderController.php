@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Management;
 
 use App\Models\MarketInstrument;
+use App\Models\PortfolioCashAccount;
 use App\Models\TradeOrderInstruction;
 use App\Models\TraderMandateAssignment;
 use App\Models\TraderProfile;
@@ -55,6 +56,11 @@ class TradeOrderController
             'executionFills.statementMatches.review',
             'executionFills.statementMatches.reporter:id,name',
             'executionFills.statementMatches.review.reviewer:id,name',
+            'executionFills.statementMatches.postSettlementReconciliations.review',
+            'executionFills.statementMatches.postSettlementReconciliations.positionSnapshot.review',
+            'executionFills.statementMatches.postSettlementReconciliations.cashBalanceSnapshot.review',
+            'executionFills.statementMatches.postSettlementReconciliations.reporter:id,name',
+            'executionFills.statementMatches.postSettlementReconciliations.review.reviewer:id,name',
         ])->latest();
 
         $ownOrders = $profile
@@ -72,6 +78,9 @@ class TradeOrderController
             ]),
             'orders' => $ownOrders,
             'managementOrders' => $managementOrders,
+            'cashAccounts' => $user->can('trading.post_settlement.record')
+                ? PortfolioCashAccount::query()->with('portfolio:id,uuid,portfolio_code,name')->where('status', 'active')->get(['id', 'uuid', 'portfolio_id', 'currency_code', 'account_reference_masked'])
+                : [],
             'permissions' => [
                 'create' => $user->can('trading.orders.create'),
                 'managementRead' => $management,
@@ -86,6 +95,9 @@ class TradeOrderController
                 'statementRead' => $user->can('trading.statements.read') || $management,
                 'statementRecord' => $user->can('trading.statements.record'),
                 'statementReview' => $user->can('trading.statements.review'),
+                'postSettlementRead' => $user->can('trading.post_settlement.read'),
+                'postSettlementRecord' => $user->can('trading.post_settlement.record'),
+                'postSettlementReview' => $user->can('trading.post_settlement.review'),
             ],
         ]);
     }

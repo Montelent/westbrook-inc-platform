@@ -15,6 +15,7 @@ use App\Http\Controllers\Management\TradeOrderController;
 use App\Http\Controllers\Management\TradeExecutionFillController;
 use App\Http\Controllers\Management\TradeExecutionSettlementController;
 use App\Http\Controllers\Management\TradeExecutionStatementMatchController;
+use App\Http\Controllers\Management\TradePostSettlementReconciliationController;
 use App\Http\Controllers\Management\PortfolioCashController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
@@ -85,6 +86,8 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/trading/settlement-reports/{settlement}/review', [TradeExecutionSettlementController::class, 'review'])->middleware(['can:trading.settlements.review', 'throttle:20,1'])->name('trading.settlements.review');
         Route::post('/trading/execution-fills/{fill}/statement-matches', [TradeExecutionStatementMatchController::class, 'record'])->middleware(['can:trading.statements.record', 'throttle:20,1'])->name('trading.execution-fills.statement-matches.create');
         Route::post('/trading/statement-matches/{match}/review', [TradeExecutionStatementMatchController::class, 'review'])->middleware(['can:trading.statements.review', 'throttle:20,1'])->name('trading.statement-matches.review');
+        Route::post('/trading/statement-matches/{statementMatch}/post-settlement-reconciliations', [TradePostSettlementReconciliationController::class, 'record'])->middleware(['can:trading.post_settlement.record', 'throttle:10,1'])->name('trading.statement-matches.post-settlement.create');
+        Route::post('/trading/post-settlement-reconciliations/{reconciliation}/review', [TradePostSettlementReconciliationController::class, 'review'])->middleware(['can:trading.post_settlement.review', 'throttle:10,1'])->name('trading.post-settlement.review');
         Route::get('/trading/activity', [TraderActivityController::class, 'index'])->middleware('can:trading.access')->name('trading.activity.index');
         Route::post('/trading/activity', [TraderActivityController::class, 'create'])->middleware(['can:trading.activity.create.own', 'throttle:20,1'])->name('trading.activity.create');
         Route::put('/trading/activity/{activity}/draft', [TraderActivityController::class, 'updateDraft'])->middleware(['can:trading.activity.create.own', 'throttle:20,1'])->name('trading.activity.draft.update');
