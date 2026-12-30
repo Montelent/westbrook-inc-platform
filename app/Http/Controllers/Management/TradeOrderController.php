@@ -46,6 +46,9 @@ class TradeOrderController
             'canceller:id,name',
             'preTradeAssessments',
             'preTradeRiskAssessments',
+            'executionFills.review',
+            'executionFills.reporter:id,name',
+            'executionFills.review.reviewer:id,name',
         ])->latest();
 
         $ownOrders = $profile
@@ -68,6 +71,9 @@ class TradeOrderController
                 'managementRead' => $management,
                 'approve' => $user->can('trading.orders.approve'),
                 'cancel' => $user->can('trading.orders.cancel'),
+                'executionRead' => $user->can('trading.executions.read') || $management,
+                'executionRecord' => $user->can('trading.executions.record'),
+                'executionReview' => $user->can('trading.executions.review'),
             ],
         ]);
     }
