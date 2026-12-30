@@ -233,6 +233,10 @@ class TradeOrderPreTradeCheckService
             'currency_code' => $order->currency_code,
         ]);
 
+        if ($decision === 'blocked') {
+            app(TradingOperationsExceptionService::class)->open('pre_trade_cash_holdings_block', 'high', 'trade_order_pre_trade_assessment', $assessment->uuid, 'Pre-trade cash or holdings check blocked', $summary, ['reason_code' => $reason, 'order_reference' => $order->order_reference], $actor, $order, $portfolio, $request);
+        }
+
         return $assessment;
     }
 
