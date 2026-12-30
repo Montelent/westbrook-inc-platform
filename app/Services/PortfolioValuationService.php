@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CurrencyExchangeRate;
 use App\Models\InvestmentPortfolio;
 use App\Models\MarketDataObservation;
 use App\Models\PortfolioPositionSnapshot;
@@ -36,8 +37,8 @@ class PortfolioValuationService
                 'portfolio_id' => $portfolio->id,
                 'valuation_date' => $data['valuation_date'],
                 'base_currency_code' => $portfolio->base_currency_code,
-                'methodology_code' => 'accepted-last-price',
-                'methodology_version' => '1.0.0',
+                'methodology_code' => 'accepted-last-price-direct-fx',
+                'methodology_version' => '1.1.0',
                 'status' => 'building',
                 'created_by' => $actor->id,
             ]);
@@ -81,7 +82,7 @@ class PortfolioValuationService
             $total = null;
             if ($positionCount > 0 && $exceptionCount === 0) {
                 $aggregate = DB::selectOne(
-                    'SELECT SUM(market_value_amount) AS total FROM portfolio_valuation_lines WHERE valuation_run_id = ?',
+                    'SELECT SUM(converted_market_value_amount) AS total FROM portfolio_valuation_lines WHERE valuation_run_id = ?',
                     [$run->id],
                 );
                 $total = (string) ($aggregate->total ?? '0');
@@ -105,6 +106,7 @@ class PortfolioValuationService
                 'valued_position_count' => $valuedCount,
                 'exception_count' => $exceptionCount,
                 'base_currency_code' => $run->base_currency_code,
+                'methodology_version' => $run->methodology_version,
             ]);
 
             return $run;
@@ -144,10 +146,6 @@ class PortfolioValuationService
             return $this->recordException($run, $snapshot, $status, 'The latest market observation has not been independently accepted.');
         }
 
-        if ($observation->quote_currency_code !== $portfolio->base_currency_code) {
-            return $this->recordException($run, $snapshot, 'currency_mismatch', 'The instrument quote currency differs from the portfolio base currency; no FX conversion is performed.');
-        }
-
         if ($this->freshness->classify($observation)['status'] !== 'fresh') {
             return $this->recordException($run, $snapshot, 'stale_price', 'The latest accepted market observation is outside its configured freshness window.');
         }
@@ -156,10 +154,20 @@ class PortfolioValuationService
             return $this->recordException($run, $snapshot, 'missing_price', 'The accepted market observation does not contain a last-traded price.');
         }
 
-        $calculation = DB::selectOne(
+        $marketValue = (string) DB::selectOne(
             'SELECT CAST(? AS NUMERIC) * CAST(? AS NUMERIC) AS amount',
             [$snapshot->quantity, $observation->last_price],
+        )->amount;
+
+        $conversion = $this->convertToPortfolioCurrency(
+            $marketValue,
+            $observation->quote_currency_code,
+            $portfolio->base_currency_code,
         );
+
+        if (! $conversion['success']) {
+            return $this->recordException($run, $snapshot, $conversion['status'], $conversion['reason']);
+        }
 
         return PortfolioValuationLine::create([
             'uuid' => (string) Str::uuid(),
@@ -170,9 +178,104 @@ class PortfolioValuationService
             'quantity' => $snapshot->quantity,
             'unit_price' => $observation->last_price,
             'quote_currency_code' => $observation->quote_currency_code,
-            'market_value_amount' => (string) $calculation->amount,
+            'market_value_amount' => $marketValue,
+            'fx_rate_id' => $conversion['fx_rate_id'],
+            'fx_rate' => $conversion['fx_rate'],
+            'fx_effective_at' => $conversion['fx_effective_at'],
+            'converted_market_value_amount' => $conversion['converted_amount'],
             'status' => 'valued',
         ]);
+    }
+
+    /**
+     * Convert using one directly verified currency-pair observation.
+     * The stored convention is one base-currency unit = rate quote-currency units.
+     *
+     * @return array{success: bool, status: ?string, reason: ?string, converted_amount: ?string, fx_rate_id: ?int, fx_rate: ?string, fx_effective_at: mixed}
+     */
+    private function convertToPortfolioCurrency(string $amount, string $sourceCurrency, string $targetCurrency): array
+    {
+        if ($sourceCurrency === $targetCurrency) {
+            return [
+                'success' => true,
+                'status' => null,
+                'reason' => null,
+                'converted_amount' => $amount,
+                'fx_rate_id' => null,
+                'fx_rate' => null,
+                'fx_effective_at' => null,
+            ];
+        }
+
+        $rates = CurrencyExchangeRate::query()
+            ->where(function ($query) use ($sourceCurrency, $targetCurrency): void {
+                $query->where(function ($pair) use ($sourceCurrency, $targetCurrency): void {
+                    $pair->where('base_currency_code', $targetCurrency)->where('quote_currency_code', $sourceCurrency);
+                })->orWhere(function ($pair) use ($sourceCurrency, $targetCurrency): void {
+                    $pair->where('base_currency_code', $sourceCurrency)->where('quote_currency_code', $targetCurrency);
+                });
+            })
+            ->where('effective_at', '<=', now())
+            ->orderByDesc('effective_at')
+            ->orderByDesc('created_at')
+            ->get();
+
+        if ($rates->isEmpty()) {
+            return $this->fxException('missing_fx_rate', 'No directly matching FX reference rate exists for this currency pair.');
+        }
+
+        $latestEffectiveAt = $rates->first()->effective_at;
+        $latestRates = $rates->filter(fn (CurrencyExchangeRate $rate): bool => $rate->effective_at->equalTo($latestEffectiveAt));
+        if ($latestRates->count() !== 1) {
+            return $this->fxException('ambiguous_fx_rate', 'Multiple FX reference rates share the latest effective timestamp for this pair.');
+        }
+
+        $rate = $latestRates->first();
+        if ($rate->status !== 'verified') {
+            $status = $rate->status === 'rejected' ? 'rejected_fx_rate' : 'unverified_fx_rate';
+
+            return $this->fxException($status, 'The latest FX reference rate for this pair has not been verified.');
+        }
+
+        $maxAgeHours = max(1, (int) config('portfolio.valuation.fx_max_age_hours', 24));
+        if ($rate->effective_at->lt(now()->subHours($maxAgeHours))) {
+            return $this->fxException('stale_fx_rate', 'The latest verified FX reference rate is outside the configured age window.');
+        }
+
+        if ($rate->base_currency_code === $targetCurrency && $rate->quote_currency_code === $sourceCurrency) {
+            $converted = DB::selectOne(
+                'SELECT CAST(? AS NUMERIC) / CAST(? AS NUMERIC) AS amount',
+                [$amount, $rate->rate],
+            )->amount;
+        } else {
+            $converted = DB::selectOne(
+                'SELECT CAST(? AS NUMERIC) * CAST(? AS NUMERIC) AS amount',
+                [$amount, $rate->rate],
+            )->amount;
+        }
+
+        return [
+            'success' => true,
+            'status' => null,
+            'reason' => null,
+            'converted_amount' => (string) $converted,
+            'fx_rate_id' => $rate->id,
+            'fx_rate' => (string) $rate->rate,
+            'fx_effective_at' => $rate->effective_at,
+        ];
+    }
+
+    private function fxException(string $status, string $reason): array
+    {
+        return [
+            'success' => false,
+            'status' => $status,
+            'reason' => $reason,
+            'converted_amount' => null,
+            'fx_rate_id' => null,
+            'fx_rate' => null,
+            'fx_effective_at' => null,
+        ];
     }
 
     private function recordException(

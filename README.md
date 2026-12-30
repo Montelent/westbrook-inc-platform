@@ -45,7 +45,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - The architecture, Laravel foundation, authentication/MFA, governance, secure staff invitations, double-entry ledger, finance controls, treasury statement ingestion/reconciliation, company revenue and expense controls, financial analytics, risk management, trader portal/activity reporting, compliance case management, in-app notifications, FX reference-rate governance and investor profile onboarding are implemented in the consolidated Phase 2 integration.
 - The Phase 2 implementation was consolidated into `main` through [PR #28](https://github.com/Montelent/westbrook-inc-platform/pull/28) on 29 December 2026 after PHP 8.3/8.6, Pint, TypeScript, production build and PostgreSQL 18 checks passed.
 - Phase 2 foundations do not enable real-money operations. Investor funding, deposits/withdrawals, subscriptions/redemptions, trade execution, FX conversion, automated valuation, fee/tax calculations and settlement remain excluded.
-- Phase 3 is in progress. Market-data foundations (Steps 19–22) the institutional portfolio registry/position snapshot foundation (Step 23), independent position-review governance (Step 24), portfolio mandate approval/activation controls (Step 25), and the provenance-backed indicative portfolio valuation foundation (Step 26) are implemented on the Phase 3 integration branches; review and merge of the stacked work remains outstanding. MT5/exchange connectivity, AI financial intelligence, valuation, performance and risk analytics remain future work.
+- Phase 3 is in progress. Market-data foundations (Steps 19–22) the institutional portfolio registry/position snapshot foundation (Step 23), independent position-review governance (Step 24), portfolio mandate approval/activation controls (Step 25), the provenance-backed indicative portfolio valuation foundation (Step 26), and direct verified-FX conversion for valuation runs (Step 27) are implemented on the Phase 3 integration branches; review and merge of the stacked work remains outstanding. MT5/exchange connectivity, AI financial intelligence, valuation, performance and risk analytics remain future work.
 - Hostinger shared-hosting and Supabase PostgreSQL runtime connectivity, private object storage, backups, mail delivery, malware scanning and production operational controls have not yet been validated.
 - No deployment has been performed. Do not use real investor data or live financial balances until legal/regulatory/accounting, security and operational reviews are complete.
 
@@ -71,6 +71,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 24 — Portfolio position review governance](docs/roadmap/step-24-portfolio-position-governance.md)
 - [Step 25 — Portfolio activation governance](docs/roadmap/step-25-portfolio-activation-governance.md)
 - [Step 26 — Indicative portfolio valuation runs](docs/roadmap/step-26-indicative-portfolio-valuation.md)
+- [Step 27 — Verified FX conversion for portfolio valuation](docs/roadmap/step-27-portfolio-fx-valuation.md)
 
 ## Important financial and regulatory boundary
 

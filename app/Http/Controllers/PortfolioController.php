@@ -31,7 +31,7 @@ class PortfolioController
             ->latest();
 
         if ($user->can('portfolio.valuation.read')) {
-            $query->with(['valuations' => fn ($valuations) => $valuations->latest('generated_at')->limit(5)]);
+            $query->with(['valuations' => fn ($valuations) => $valuations->with(['lines.instrument:id,symbol,name', 'lines.referenceRate:id,base_currency_code,quote_currency_code,rate,effective_at'])->latest('generated_at')->limit(5)]);
         }
 
         if (! $canReadAll) {

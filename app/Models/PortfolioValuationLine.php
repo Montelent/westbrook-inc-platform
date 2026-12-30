@@ -10,7 +10,7 @@ class PortfolioValuationLine extends Model
 {
     protected $fillable = [
         'uuid', 'valuation_run_id', 'position_snapshot_id', 'instrument_id', 'market_observation_id',
-        'quantity', 'unit_price', 'quote_currency_code', 'market_value_amount', 'status', 'reason',
+        'quantity', 'unit_price', 'quote_currency_code', 'market_value_amount', 'fx_rate_id', 'fx_rate', 'fx_effective_at', 'converted_market_value_amount', 'status', 'reason',
     ];
 
     protected function casts(): array
@@ -18,7 +18,7 @@ class PortfolioValuationLine extends Model
         return [
             'quantity' => 'decimal:10',
             'unit_price' => 'decimal:12',
-            'market_value_amount' => 'decimal:22',
+            'market_value_amount' => 'decimal:22', 'fx_rate' => 'decimal:12', 'fx_effective_at' => 'datetime', 'converted_market_value_amount' => 'decimal:22',
         ];
     }
 
@@ -41,6 +41,11 @@ class PortfolioValuationLine extends Model
     public function marketObservation(): BelongsTo
     {
         return $this->belongsTo(MarketDataObservation::class, 'market_observation_id');
+    }
+
+    public function referenceRate(): BelongsTo
+    {
+        return $this->belongsTo(CurrencyExchangeRate::class, 'fx_rate_id');
     }
 
     public function instrument(): BelongsTo
