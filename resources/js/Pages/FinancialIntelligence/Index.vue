@@ -10,7 +10,7 @@ type Draft = {
     model_name: string;
     prompt_version: string;
     content: string;
-    source_snapshot: Record<string, unknown>;
+    source_snapshot: { current_valuation_date: string; currency_code: string; current_total_market_value: string; open_operations_exceptions: number; critical_operations_exceptions: number };
     source_hash: string;
     status: string;
     generated_at: string;
