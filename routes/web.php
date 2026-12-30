@@ -14,6 +14,7 @@ use App\Http\Controllers\Management\TradingController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PortfolioController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
