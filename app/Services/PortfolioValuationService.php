@@ -9,6 +9,7 @@ use App\Models\PortfolioPositionSnapshot;
 use App\Models\PortfolioValuationLine;
 use App\Models\PortfolioValuationRun;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,10 +26,11 @@ class PortfolioValuationService
         abort_unless($actor->status === 'active', 403);
 
         $data = validator($input, [
-            'valuation_date' => ['required', 'date_format:Y-m-d', 'date_equals:today'],
+            'valuation_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
         ])->validate();
+        $valuationCutoff = CarbonImmutable::parse($data['valuation_date'])->endOfDay();
 
-        return DB::transaction(function () use ($portfolioUuid, $data, $actor, $request): PortfolioValuationRun {
+        return DB::transaction(function () use ($portfolioUuid, $data, $valuationCutoff, $actor, $request): PortfolioValuationRun {
             $portfolio = InvestmentPortfolio::query()->lockForUpdate()->where('uuid', $portfolioUuid)->firstOrFail();
             abort_unless($portfolio->status === 'active', 422, 'Only independently approved active portfolios can be valued.');
 
@@ -38,7 +40,7 @@ class PortfolioValuationService
                 'valuation_date' => $data['valuation_date'],
                 'base_currency_code' => $portfolio->base_currency_code,
                 'methodology_code' => 'accepted-last-price-direct-fx',
-                'methodology_version' => '1.1.0',
+                'methodology_version' => '1.2.0',
                 'status' => 'building',
                 'created_by' => $actor->id,
             ]);
@@ -71,7 +73,7 @@ class PortfolioValuationService
 
                 $snapshot = $latestSnapshots->first();
                 $positionCount++;
-                $line = $this->valueSnapshot($run, $portfolio, $snapshot);
+                $line = $this->valueSnapshot($run, $portfolio, $snapshot, $valuationCutoff);
 
                 if ($line->status === 'valued') {
                     $valuedCount++;
@@ -117,37 +119,38 @@ class PortfolioValuationService
         PortfolioValuationRun $run,
         InvestmentPortfolio $portfolio,
         PortfolioPositionSnapshot $snapshot,
+        CarbonImmutable $valuationCutoff,
     ): PortfolioValuationLine {
-        if ($snapshot->review?->decision !== 'accepted') {
+        if ($snapshot->review?->decision !== 'accepted' || $snapshot->review->reviewed_at->gt($valuationCutoff)) {
             $status = $snapshot->review?->decision === 'quarantined' ? 'quarantined_position' : 'unreviewed_position';
 
-            return $this->recordException($run, $snapshot, $status, 'The latest position snapshot has not been independently accepted.');
+            return $this->recordException($run, $snapshot, $status, 'The latest position snapshot was not independently accepted by the valuation cut-off.');
         }
 
         $maxAgeDays = max(0, (int) config('portfolio.valuation.position_max_age_days', 1));
-        if ($snapshot->as_of_date->lt(now()->startOfDay()->subDays($maxAgeDays))) {
-            return $this->recordException($run, $snapshot, 'stale_position', 'The latest accepted position snapshot is outside the configured age window.');
+        if ($snapshot->as_of_date->lt($valuationCutoff->startOfDay()->subDays($maxAgeDays))) {
+            return $this->recordException($run, $snapshot, 'stale_position', 'The latest accepted position snapshot is outside the configured age window at the valuation cut-off.');
         }
 
         $observation = MarketDataObservation::query()
             ->with(['review', 'instrument'])
             ->where('instrument_id', $snapshot->instrument_id)
-            ->where('observed_at', '<=', now())
+            ->where('observed_at', '<=', $valuationCutoff)
             ->latest('observed_at')
             ->first();
 
         if (! $observation) {
-            return $this->recordException($run, $snapshot, 'missing_price', 'No market observation is available for this instrument.');
+            return $this->recordException($run, $snapshot, 'missing_price', 'No market observation is available on or before the valuation cut-off.');
         }
 
-        if ($observation->review?->decision !== 'accepted') {
+        if ($observation->review?->decision !== 'accepted' || $observation->review->reviewed_at->gt($valuationCutoff)) {
             $status = $observation->review?->decision === 'quarantined' ? 'quarantined_price' : 'unreviewed_price';
 
-            return $this->recordException($run, $snapshot, $status, 'The latest market observation has not been independently accepted.');
+            return $this->recordException($run, $snapshot, $status, 'The latest market observation was not independently accepted by the valuation cut-off.');
         }
 
-        if ($this->freshness->classify($observation)['status'] !== 'fresh') {
-            return $this->recordException($run, $snapshot, 'stale_price', 'The latest accepted market observation is outside its configured freshness window.');
+        if ($this->freshness->classifyAt($observation, $valuationCutoff)['status'] !== 'fresh') {
+            return $this->recordException($run, $snapshot, 'stale_price', 'The latest accepted market observation is outside its configured freshness window at the valuation cut-off.');
         }
 
         if ($observation->last_price === null) {
@@ -163,6 +166,7 @@ class PortfolioValuationService
             $marketValue,
             $observation->quote_currency_code,
             $portfolio->base_currency_code,
+            $valuationCutoff,
         );
 
         if (! $conversion['success']) {
@@ -193,8 +197,12 @@ class PortfolioValuationService
      *
      * @return array{success: bool, status: ?string, reason: ?string, converted_amount: ?string, fx_rate_id: ?int, fx_rate: ?string, fx_effective_at: mixed}
      */
-    private function convertToPortfolioCurrency(string $amount, string $sourceCurrency, string $targetCurrency): array
-    {
+    private function convertToPortfolioCurrency(
+        string $amount,
+        string $sourceCurrency,
+        string $targetCurrency,
+        CarbonImmutable $valuationCutoff,
+    ): array {
         if ($sourceCurrency === $targetCurrency) {
             return [
                 'success' => true,
@@ -215,13 +223,13 @@ class PortfolioValuationService
                     $pair->where('base_currency_code', $sourceCurrency)->where('quote_currency_code', $targetCurrency);
                 });
             })
-            ->where('effective_at', '<=', now())
+            ->where('effective_at', '<=', $valuationCutoff)
             ->orderByDesc('effective_at')
             ->orderByDesc('created_at')
             ->get();
 
         if ($rates->isEmpty()) {
-            return $this->fxException('missing_fx_rate', 'No directly matching FX reference rate exists for this currency pair.');
+            return $this->fxException('missing_fx_rate', 'No directly matching FX reference rate exists for this currency pair by the valuation cut-off.');
         }
 
         $latestEffectiveAt = $rates->first()->effective_at;
@@ -231,15 +239,15 @@ class PortfolioValuationService
         }
 
         $rate = $latestRates->first();
-        if ($rate->status !== 'verified') {
+        if ($rate->status !== 'verified' || $rate->reviewed_at === null || $rate->reviewed_at->gt($valuationCutoff)) {
             $status = $rate->status === 'rejected' ? 'rejected_fx_rate' : 'unverified_fx_rate';
 
-            return $this->fxException($status, 'The latest FX reference rate for this pair has not been verified.');
+            return $this->fxException($status, 'The latest FX reference rate was not independently verified by the valuation cut-off.');
         }
 
         $maxAgeHours = max(1, (int) config('portfolio.valuation.fx_max_age_hours', 24));
-        if ($rate->effective_at->lt(now()->subHours($maxAgeHours))) {
-            return $this->fxException('stale_fx_rate', 'The latest verified FX reference rate is outside the configured age window.');
+        if ($rate->effective_at->lt($valuationCutoff->subHours($maxAgeHours))) {
+            return $this->fxException('stale_fx_rate', 'The latest verified FX reference rate is outside the configured age window at the valuation cut-off.');
         }
 
         if ($rate->base_currency_code === $targetCurrency && $rate->quote_currency_code === $sourceCurrency) {
