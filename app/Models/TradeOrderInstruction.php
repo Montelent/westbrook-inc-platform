@@ -12,7 +12,7 @@ class TradeOrderInstruction extends Model
         'uuid', 'order_reference', 'trader_profile_id', 'trader_mandate_assignment_id',
         'trading_mandate_id', 'portfolio_id', 'instrument_id', 'side', 'order_type',
         'quantity', 'limit_price', 'currency_code', 'validity', 'status', 'created_by',
-        'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
+        'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'review_checklist',
         'cancelled_by', 'cancelled_at', 'cancellation_reason',
     ];
 
@@ -24,6 +24,7 @@ class TradeOrderInstruction extends Model
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'review_checklist' => 'array',
         ];
     }
 
@@ -38,7 +39,8 @@ class TradeOrderInstruction extends Model
             $review = $original === 'in_review' && in_array($order->status, ['approved', 'rejected'], true)
                 && $order->reviewed_by !== null && $order->reviewed_by !== $order->created_by
                 && $order->reviewed_at !== null && strlen(trim((string) $order->review_note)) >= 8
-                && count(array_diff($dirty, ['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at'])) === 0;
+                && ($order->status !== 'approved' || collect($order->review_checklist ?? [])->every(fn ($value): bool => $value === true))
+                && count(array_diff($dirty, ['status', 'reviewed_by', 'reviewed_at', 'review_note', 'review_checklist', 'updated_at'])) === 0;
             $cancel = in_array($original, ['draft', 'in_review', 'approved'], true) && $order->status === 'cancelled'
                 && $order->cancelled_by !== null && $order->cancelled_at !== null
                 && strlen(trim((string) $order->cancellation_reason)) >= 8
