@@ -212,7 +212,7 @@ function revokeAssignment(uuid: string) {
                 <div class="mt-4 grid gap-3 md:grid-cols-2">
                     <article v-for="assignment in myAssignments" :key="assignment.uuid" class="rounded-lg border border-slate-800 bg-slate-950 p-4">
                         <p class="font-semibold">{{ assignment.mandate?.name }}</p>
-                        <p class="mt-1 text-xs text-emerald-300">{{ assignment.mandate?.mandate_code }}</p>
+                        <p class="mt-1 text-xs text-emerald-300">{{ assignment.mandate?.mandate_code }}</p><p class="mt-1 text-xs text-cyan-300">Portfolio: {{ assignment.portfolio?.portfolio_code }} · {{ assignment.portfolio?.name }}</p>
                         <p class="mt-2 text-sm text-slate-300">{{ assignment.mandate?.description }}</p>
                         <p class="mt-2 text-xs text-slate-400">Permitted instruments: {{ assignment.mandate?.permitted_instruments.join(', ') }}</p>
                         <p class="mt-1 text-xs text-slate-500">Assignment period: {{ assignment.effective_from }} to {{ assignment.effective_to || 'Open-ended' }}</p>
