@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 class InvestorOrganisationMembership extends Model
@@ -33,5 +34,6 @@ class InvestorOrganisationMembership extends Model
     public function organisation(): BelongsTo { return $this->belongsTo(InvestorOrganisationAccount::class, 'organisation_account_id'); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
+    public function accessReviews(): HasMany { return $this->hasMany(InvestorOrganisationAccessReview::class, 'organisation_membership_id'); }
     public function requestedBy(): BelongsTo { return $this->belongsTo(User::class, 'requested_by'); }
 }
