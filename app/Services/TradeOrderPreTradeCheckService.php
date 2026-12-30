@@ -27,6 +27,7 @@ class TradeOrderPreTradeCheckService
             'cash_snapshot_uuids' => [],
             'outstanding_buy_order_references' => [],
             'outstanding_sell_order_references' => [],
+            'market_observations' => [],
         ];
         $price = null;
         $estimatedAmount = null;
@@ -244,7 +245,7 @@ class TradeOrderPreTradeCheckService
             return null;
         }
 
-        $evidence['market_observation_uuid'] = $observation->uuid;
+        $evidence['market_observations'][$order->order_reference] = $observation->uuid;
 
         return (string) $observation->last_price;
     }
