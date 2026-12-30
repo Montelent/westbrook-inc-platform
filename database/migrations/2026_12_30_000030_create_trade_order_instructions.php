@@ -57,6 +57,7 @@ CREATE OR REPLACE FUNCTION westbrook_validate_trade_order_scope() RETURNS trigge
 DECLARE
     assignment_row trader_mandate_assignments%ROWTYPE;
     profile_status varchar(16);
+    profile_user_id bigint;
     mandate_row trading_mandates%ROWTYPE;
     portfolio_status varchar(16);
     instrument_row market_instruments%ROWTYPE;
@@ -67,7 +68,7 @@ BEGIN
 
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.status IN ('in_review','approved')) THEN
         SELECT * INTO assignment_row FROM trader_mandate_assignments WHERE id = NEW.trader_mandate_assignment_id FOR UPDATE;
-        SELECT status INTO profile_status FROM trader_profiles WHERE id = NEW.trader_profile_id FOR UPDATE;
+        SELECT status, user_id INTO profile_status, profile_user_id FROM trader_profiles WHERE id = NEW.trader_profile_id FOR UPDATE;
         SELECT * INTO mandate_row FROM trading_mandates WHERE id = NEW.trading_mandate_id FOR UPDATE;
         SELECT status INTO portfolio_status FROM investment_portfolios WHERE id = NEW.portfolio_id FOR UPDATE;
         SELECT * INTO instrument_row FROM market_instruments WHERE id = NEW.instrument_id FOR UPDATE;
@@ -80,6 +81,7 @@ BEGIN
             OR assignment_row.effective_from > CURRENT_DATE
             OR (assignment_row.effective_to IS NOT NULL AND assignment_row.effective_to < CURRENT_DATE)
             OR profile_status <> 'approved'
+            OR profile_user_id <> NEW.created_by
             OR mandate_row.status <> 'approved'
             OR portfolio_status <> 'active'
             OR NOT instrument_row.is_active
