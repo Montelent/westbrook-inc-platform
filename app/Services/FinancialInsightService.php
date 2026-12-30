@@ -136,21 +136,12 @@ class FinancialInsightService
     private function deterministicSummary(array $context): string
     {
         $currency = $context['currency_code'];
-        $current = number_format((float) $context['current_total_market_value'], 2, '.', ',');
+        $current = (string) $context['current_total_market_value'];
         $summary = 'As of '.$context['current_valuation_date'].', the latest independently accepted portfolio valuation for '.$context['portfolio_code'].' is '.$currency.' '.$current.'. ';
 
         if ($context['previous_total_market_value'] !== null) {
-            $previous = (float) $context['previous_total_market_value'];
-            $currentValue = (float) $context['current_total_market_value'];
-            $difference = $currentValue - $previous;
-            $percentage = $previous != 0.0 ? ($difference / abs($previous)) * 100 : null;
-            $summary .= 'The prior accepted valuation dated '.$context['previous_valuation_date'].' was '.$currency.' '.number_format($previous, 2, '.', ',').'. The valuation movement is '.$currency.' '.number_format($difference, 2, '.', ',');
-            if ($percentage !== null) {
-                $summary .= ' ('.number_format($percentage, 2, '.', ',').'%). ';
-            } else {
-                $summary .= '. ';
-            }
-            $summary .= 'This is a change in reported asset value, not a time-weighted or money-weighted investment return; it may include cash flows, market price changes, FX movements and other adjustments. ';
+            $previous = (string) $context['previous_total_market_value'];
+            $summary .= 'The prior accepted valuation dated '.$context['previous_valuation_date'].' was '.$currency.' '.$previous.'. This comparison shows movement between reported asset values only; no investment return is calculated because cash flows, market price changes, FX movements and other adjustments may affect the values. ';
         } else {
             $summary .= 'No earlier accepted valuation is available for comparison, so no valuation movement is calculated. ';
         }
