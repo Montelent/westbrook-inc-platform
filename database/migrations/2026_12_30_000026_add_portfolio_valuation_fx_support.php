@@ -26,6 +26,15 @@ WHERE line.valuation_run_id = run.id
   AND line.quote_currency_code = run.base_currency_code;
 
 ALTER TABLE portfolio_valuation_lines
+    DROP CONSTRAINT IF EXISTS westbrook_valuation_line_status,
+    ADD CONSTRAINT westbrook_valuation_line_status CHECK (status IN (
+        'valued','unreviewed_position','quarantined_position','stale_position',
+        'conflicting_position_sources','missing_price','unreviewed_price',
+        'quarantined_price','stale_price','currency_mismatch','missing_fx_rate',
+        'unverified_fx_rate','rejected_fx_rate','stale_fx_rate','ambiguous_fx_rate'
+    ));
+
+ALTER TABLE portfolio_valuation_lines
     DROP CONSTRAINT IF EXISTS westbrook_valuation_line_amount,
     ADD CONSTRAINT westbrook_valuation_line_amount CHECK (
         (
