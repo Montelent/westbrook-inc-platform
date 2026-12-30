@@ -95,7 +95,7 @@ class TradeOrderPreTradeCheckService
                         ->where('currency_code', $order->currency_code)
                         ->where('side', 'buy')
                         ->where('status', 'approved')
-                        ->whereKeyNot($order->id)
+                        ->where('id', '<>', $order->id)
                         ->orderBy('id')
                         ->lockForUpdate()
                         ->get();
