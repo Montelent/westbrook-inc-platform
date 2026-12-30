@@ -363,6 +363,7 @@ class TraderPortalService
         $data = validator($input, [
             'profile_uuid' => ['required', 'uuid', 'exists:trader_profiles,uuid'],
             'mandate_uuid' => ['required', 'uuid', 'exists:trading_mandates,uuid'],
+            'portfolio_uuid' => ['required', 'uuid', 'exists:investment_portfolios,uuid'],
             'effective_from' => ['required', 'date_format:Y-m-d'],
             'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
         ])->validate();
@@ -423,7 +424,7 @@ class TraderPortalService
             abort_unless($assignment->created_by !== $actor->id, 403, 'The assignment maker cannot approve their own assignment.');
 
             if ($decision === 'approve') {
-                abort_unless($profile->status === 'approved' && $mandate->status === 'approved', 422, 'An assignment requires an approved trader profile and mandate.');
+                abort_unless($profile->status === 'approved' && $mandate->status === 'approved' && $portfolio->status === 'active', 422, 'An assignment requires an approved trader profile and mandate plus an active portfolio.');
                 $this->assertAssignmentDates($assignment->effective_from->toDateString(), $assignment->effective_to?->toDateString(), $mandate);
                 abort_unless($this->hasOverlappingActiveAssignment($assignment) === false, 409, 'An overlapping active assignment already exists for this trader and mandate.');
             }
