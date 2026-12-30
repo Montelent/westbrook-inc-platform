@@ -94,7 +94,7 @@ class TradeOrderService
         abort_unless(in_array($decision, ['approve', 'reject'], true), 422);
         abort_unless(strlen(trim($note)) >= 8 && strlen($note) <= 1000, 422, 'A review note of at least 8 characters is required.');
 
-        return DB::transaction(function () use ($uuid, $decision, $note, $checklist, $actor, $request): TradeOrderInstruction {
+        $result = DB::transaction(function () use ($uuid, $decision, $note, $checklist, $actor, $request): array {
             $order = TradeOrderInstruction::query()->lockForUpdate()->where('uuid', $uuid)->firstOrFail();
             abort_unless($order->status === 'in_review', 409, 'Only submitted order instructions can be reviewed.');
             abort_unless($order->created_by !== $actor->id, 403, 'The order maker cannot approve their own instruction.');
@@ -104,6 +104,10 @@ class TradeOrderService
                     abort_unless(($checklist[$check] ?? false) === true, 422, 'All independent review checklist items must be confirmed before approval.');
                 }
                 $this->assertOrderScope($order->assignment()->lockForUpdate()->firstOrFail(), $order->traderProfile, $order->instrument);
+                $assessment = app(TradeOrderPreTradeCheckService::class)->assess($order, $actor, $request);
+                if ($assessment->decision !== 'passed') {
+                    return ['order' => $order, 'assessment' => $assessment];
+                }
             }
 
             $order->forceFill([
@@ -122,8 +126,14 @@ class TradeOrderService
                 'review_checklist' => $order->review_checklist,
             ]);
 
-            return $order;
+            return ['order' => $order, 'assessment' => null];
         });
+
+        if ($result['assessment'] !== null) {
+            abort(422, 'Pre-trade approval blocked: '.$result['assessment']->summary.' ('.$result['assessment']->reason_code.').');
+        }
+
+        return $result['order'];
     }
 
     public function cancelOrder(string $uuid, string $reason, User $actor, Request $request): TradeOrderInstruction
