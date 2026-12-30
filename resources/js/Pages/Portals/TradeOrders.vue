@@ -1,0 +1,125 @@
+<script setup lang="ts">
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, watch } from 'vue';
+
+type Instrument = { id: number; uuid: string; symbol: string; name: string; asset_class: string; quote_currency_code: string };
+type Assignment = {
+    uuid: string; effective_from: string; effective_to: string | null;
+    mandate: { mandate_code: string; name: string; permitted_instruments: string[] };
+    portfolio: { portfolio_code: string; name: string; base_currency_code: string };
+};
+type Order = {
+    uuid: string; order_reference: string; side: string; order_type: string; quantity: string;
+    limit_price: string | null; currency_code: string; validity: string; status: string;
+    review_note: string | null; cancellation_reason: string | null; created_at: string;
+    trader_profile?: { trader_code: string; user?: { name: string } };
+    portfolio?: { portfolio_code: string; name: string };
+    mandate?: { mandate_code: string; name: string };
+    instrument?: Instrument;
+    creator?: { name: string };
+    reviewer?: { name: string } | null;
+};
+const props = defineProps<{
+    profile: { uuid: string; trader_code: string; status: string } | null;
+    assignments: Assignment[];
+    instruments: Instrument[];
+    orders: Order[];
+    managementOrders: Order[];
+    permissions: { create: boolean; managementRead: boolean; approve: boolean; cancel: boolean };
+}>();
+
+const orderForm = useForm({
+    assignment_uuid: '', instrument_uuid: '', side: 'buy', order_type: 'market',
+    quantity: '', limit_price: '', validity: 'day',
+});
+const reviewForm = useForm({ decision: 'approve', note: '' });
+const selectedAssignment = computed(() => props.assignments.find((item) => item.uuid === orderForm.assignment_uuid) || null);
+const aliases: Record<string, string[]> = {
+    equity: ['equities'], fund: ['funds'], bond: ['bonds', 'fixed_income', 'fixed income'],
+    index: ['indices', 'indexes'], fx_pair: ['fx', 'fx_pairs', 'currency_pairs'],
+    commodity: ['commodities'], crypto: ['cryptocurrencies', 'digital_assets'],
+};
+const permittedInstruments = computed(() => {
+    if (!selectedAssignment.value) return [];
+    const allowed = selectedAssignment.value.mandate.permitted_instruments.map((item) => item.trim().toLowerCase());
+    return props.instruments.filter((instrument) => {
+        const assetClass = instrument.asset_class.toLowerCase();
+        return allowed.includes(assetClass)
+            || allowed.includes(instrument.symbol.toLowerCase())
+            || (aliases[assetClass] || []).some((alias) => allowed.includes(alias));
+    });
+});
+watch(() => orderForm.assignment_uuid, () => { orderForm.instrument_uuid = ''; });
+function createOrder() {
+    orderForm.post('/trading/orders', { preserveScroll: true, onSuccess: () => orderForm.reset() });
+}
+function submitOrder(uuid: string) { router.post('/trading/orders/' + uuid + '/submit', {}, { preserveScroll: true }); }
+function reviewOrder(uuid: string, decision: 'approve' | 'reject') {
+    reviewForm.decision = decision;
+    const note = window.prompt('Enter the independent order review note (minimum 8 characters):');
+    if (!note || note.trim().length < 8) return;
+    reviewForm.note = note;
+    reviewForm.post('/trading/management/orders/' + uuid + '/review', { preserveScroll: true });
+}
+function cancelOrder(uuid: string) {
+    const reason = window.prompt('Enter the cancellation reason (minimum 8 characters):');
+    if (!reason || reason.trim().length < 8) return;
+    router.post('/trading/orders/' + uuid + '/cancel', { reason }, { preserveScroll: true });
+}
+</script>
+
+<template>
+    <Head title="Trade order instructions" />
+    <main class="min-h-screen bg-slate-950 p-4 text-slate-100 sm:p-8">
+        <div class="mx-auto max-w-7xl space-y-8">
+            <header>
+                <div class="flex flex-wrap gap-3 text-sm"><a href="/trading" class="text-emerald-300">← Trader portal</a><a href="/notifications" class="text-slate-400">Notifications</a></div>
+                <p class="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">WESTBROOK INC. · Trading controls</p>
+                <h1 class="mt-2 text-3xl font-semibold">Trade order instructions</h1>
+                <p class="mt-2 max-w-3xl text-sm text-slate-400">Create, submit and review internal trade instructions against portfolio-bound mandates. Approval does not transmit an order to a broker or exchange.</p>
+                <p class="mt-2 text-xs text-amber-300">No execution, routing, settlement, custody movement or investor-capital allocation is connected.</p>
+            </header>
+
+            <section v-if="permissions.create && profile?.status === 'approved'" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+                <h2 class="text-lg font-semibold">Create order instruction</h2>
+                <p class="mt-1 text-xs text-slate-400">Only active portfolio-bound assignments and mandate-permitted instruments are selectable.</p>
+                <form class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" @submit.prevent="createOrder">
+                    <label class="text-xs text-slate-400">Mandate / portfolio<select v-model="orderForm.assignment_uuid" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="">Select assignment</option><option v-for="assignment in assignments" :key="assignment.uuid" :value="assignment.uuid">{{ assignment.mandate.mandate_code }} · {{ assignment.portfolio.portfolio_code }}</option></select></label>
+                    <label class="text-xs text-slate-400">Instrument<select v-model="orderForm.instrument_uuid" required :disabled="!selectedAssignment" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="">Select permitted instrument</option><option v-for="instrument in permittedInstruments" :key="instrument.uuid" :value="instrument.uuid">{{ instrument.symbol }} · {{ instrument.name }} ({{ instrument.quote_currency_code }})</option></select></label>
+                    <label class="text-xs text-slate-400">Side<select v-model="orderForm.side" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+                    <label class="text-xs text-slate-400">Order type<select v-model="orderForm.order_type" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="market">Market instruction</option><option value="limit">Limit instruction</option></select></label>
+                    <label class="text-xs text-slate-400">Quantity<input v-model="orderForm.quantity" type="number" min="0.0000000001" step="0.0000000001" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                    <label v-if="orderForm.order_type === 'limit'" class="text-xs text-slate-400">Limit price<input v-model="orderForm.limit_price" type="number" min="0.000000000001" step="0.000000000001" required class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm" /></label>
+                    <label class="text-xs text-slate-400">Validity<select v-model="orderForm.validity" class="mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm"><option value="day">Day</option><option value="gtc">Good till cancelled</option></select></label>
+                    <div class="sm:col-span-2 lg:col-span-3 flex justify-end"><button :disabled="orderForm.processing || !assignments.length || !permittedInstruments.length" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">Save draft instruction</button></div>
+                </form>
+            </section>
+
+            <section class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+                <h2 class="text-lg font-semibold">My order instructions</h2>
+                <div class="mt-4 space-y-3">
+                    <article v-for="order in orders" :key="order.uuid" class="rounded-lg border border-slate-800 bg-slate-950 p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="font-mono text-xs text-indigo-300">{{ order.order_reference }}</p><p class="mt-1 font-semibold">{{ order.side.toUpperCase() }} {{ order.quantity }} {{ order.instrument?.symbol }}</p><p class="mt-1 text-xs text-slate-400">{{ order.portfolio?.portfolio_code }} · {{ order.mandate?.mandate_code }} · {{ order.order_type }} {{ order.limit_price ? '@ ' + order.limit_price : '' }} {{ order.currency_code }}</p></div><span class="rounded-full border border-slate-700 px-3 py-1 text-xs capitalize">{{ order.status.replace('_', ' ') }}</span></div>
+                        <p v-if="order.review_note" class="mt-2 text-xs text-slate-400">Review: {{ order.review_note }}</p>
+                        <p v-if="order.cancellation_reason" class="mt-2 text-xs text-rose-300">Cancellation: {{ order.cancellation_reason }}</p>
+                        <div class="mt-3 flex flex-wrap gap-2"><button v-if="order.status === 'draft'" @click="submitOrder(order.uuid)" class="rounded border border-amber-700 px-3 py-1.5 text-xs text-amber-300">Submit for review</button><button v-if="['draft','in_review','approved'].includes(order.status) && (permissions.cancel || order.status !== 'approved')" @click="cancelOrder(order.uuid)" class="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300">Cancel instruction</button></div>
+                    </article>
+                    <p v-if="!orders.length" class="text-sm text-slate-500">No order instructions have been created.</p>
+                </div>
+            </section>
+
+            <section v-if="permissions.managementRead" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+                <h2 class="text-lg font-semibold">Management order review register</h2>
+                <div class="mt-4 space-y-3">
+                    <article v-for="order in managementOrders" :key="order.uuid" class="rounded-lg border border-slate-800 bg-slate-950 p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="font-mono text-xs text-indigo-300">{{ order.order_reference }}</p><p class="mt-1 font-semibold">{{ order.trader_profile?.trader_code }} · {{ order.trader_profile?.user?.name }} · {{ order.side.toUpperCase() }} {{ order.quantity }} {{ order.instrument?.symbol }}</p><p class="mt-1 text-xs text-slate-400">{{ order.portfolio?.portfolio_code }} · {{ order.mandate?.mandate_code }} · {{ order.order_type }} {{ order.limit_price ? '@ ' + order.limit_price : '' }} {{ order.currency_code }}</p></div><span class="rounded-full border border-slate-700 px-3 py-1 text-xs capitalize">{{ order.status.replace('_', ' ') }}</span></div>
+                        <p v-if="order.review_note" class="mt-2 text-xs text-slate-400">Review: {{ order.review_note }}</p>
+                        <div v-if="permissions.approve && order.status === 'in_review'" class="mt-3 flex flex-wrap gap-2"><button @click="reviewOrder(order.uuid, 'approve')" class="rounded bg-emerald-700 px-3 py-1.5 text-xs">Approve instruction</button><button @click="reviewOrder(order.uuid, 'reject')" class="rounded bg-rose-800 px-3 py-1.5 text-xs">Reject instruction</button></div>
+                        <button v-if="permissions.approve && ['draft','in_review','approved'].includes(order.status)" @click="cancelOrder(order.uuid)" class="mt-2 rounded border border-slate-700 px-3 py-1.5 text-xs">Cancel instruction</button>
+                    </article>
+                    <p v-if="!managementOrders.length" class="text-sm text-slate-500">No trade order instructions are recorded.</p>
+                </div>
+            </section>
+        </div>
+    </main>
+</template>
