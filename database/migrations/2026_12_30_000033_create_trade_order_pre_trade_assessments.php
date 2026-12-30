@@ -50,6 +50,36 @@ $fn$ LANGUAGE plpgsql;
 CREATE TRIGGER westbrook_trade_order_pretrade_assessment_guard
 BEFORE UPDATE OR DELETE ON trade_order_pre_trade_assessments
 FOR EACH ROW EXECUTE FUNCTION westbrook_guard_trade_order_pretrade_assessment();
+
+CREATE OR REPLACE FUNCTION westbrook_guard_trade_order_workflow() RETURNS trigger AS $fn$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'Trade order instructions cannot be deleted';
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.status <> 'draft' THEN RAISE EXCEPTION 'Trade instructions must begin as drafts'; END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'draft' AND NEW.status = 'in_review'
+        AND NEW.submitted_at IS NOT NULL
+        AND (to_jsonb(NEW) - ARRAY['status','submitted_at','updated_at']) = (to_jsonb(OLD) - ARRAY['status','submitted_at','updated_at']) THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'in_review' AND NEW.status IN ('approved','rejected')
+        AND NEW.reviewed_by IS NOT NULL AND NEW.reviewed_by <> OLD.created_by
+        AND NEW.reviewed_at IS NOT NULL AND length(trim(COALESCE(NEW.review_note, ''))) >= 8
+        AND (to_jsonb(NEW) - ARRAY['status','reviewed_by','reviewed_at','review_note','review_checklist','updated_at']) = (to_jsonb(OLD) - ARRAY['status','reviewed_by','reviewed_at','review_note','review_checklist','updated_at']) THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.status IN ('draft','in_review','approved') AND NEW.status = 'cancelled'
+        AND NEW.cancelled_by IS NOT NULL AND NEW.cancelled_at IS NOT NULL
+        AND length(trim(COALESCE(NEW.cancellation_reason, ''))) >= 8
+        AND (to_jsonb(NEW) - ARRAY['status','cancelled_by','cancelled_at','cancellation_reason','updated_at']) = (to_jsonb(OLD) - ARRAY['status','cancelled_by','cancelled_at','cancellation_reason','updated_at']) THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'Trade order instructions may only change through controlled review or cancellation';
+END;
+$fn$ LANGUAGE plpgsql;
 SQL);
         }
     }
