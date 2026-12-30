@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\TraderMandateAssignment;
 use App\Models\TraderProfile;
 use App\Models\TradingMandate;
+use App\Models\InvestmentPortfolio;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
