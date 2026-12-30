@@ -26,7 +26,7 @@ class PortfolioPositionSnapshotService
             'as_of_date' => ['required', 'date', 'before_or_equal:today'],
             'quantity' => ['required', 'numeric', 'gte:0', 'decimal:0,10'],
             'book_cost_amount' => ['nullable', 'numeric', 'gte:0', 'decimal:0,8'],
-            'book_cost_currency_code' => ['nullable', 'required_with:book_cost_amount', 'string', 'size:3', 'exists:currencies,code'],
+            'book_cost_currency_code' => ['nullable', 'required_with:book_cost_amount', 'prohibited_without:book_cost_amount', 'string', 'size:3', 'exists:currencies,code'],
             'source_type' => ['required', 'in:manual,provider,custodian'],
             'source_reference' => ['required', 'string', 'min:2', 'max:160'],
             'payload_hash' => ['required', 'regex:/^[a-f0-9]{64}$/'],
