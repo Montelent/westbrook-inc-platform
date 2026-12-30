@@ -17,7 +17,7 @@ const props = defineProps<{
     investorProfiles: Array<{ uuid: string; investor_code: string; legal_name: string }>;
     instruments: Instrument[];
     currencies: Array<{ code: string; name: string }>;
-    permissions: { manage: boolean; recordPositions: boolean; reviewPositions: boolean; approve: boolean; runValuation: boolean; readValuations: boolean; reviewValuations: boolean; readExposure: boolean; readRiskAssessments: boolean; readAll: boolean };
+    permissions: { manage: boolean; recordPositions: boolean; reviewPositions: boolean; approve: boolean; runValuation: boolean; readValuations: boolean; reviewValuations: boolean; readExposure: boolean; readRiskAssessments: boolean; createRiskObservation: boolean; readAll: boolean };
 }>();
 const portfolioForm = useForm({ investor_profile_uuid: '', name: '', mandate_type: 'discretionary', base_currency_code: 'USD' });
 const positionForm = useForm({
@@ -35,6 +35,11 @@ function runValuation(uuid: string) {
     valuationForm.post('/portfolios/' + uuid + '/valuations', { preserveScroll: true });
 }
 const valuationReviewForm = useForm({ decision: 'accept', note: '' });
+const riskObservationForm = useForm({ metric_key: 'portfolio.max_single_instrument_weight', severity_label: 'medium', description: '' });
+function createRiskObservation(portfolioUuid: string, metricKey: string) {
+    riskObservationForm.metric_key = metricKey;
+    riskObservationForm.post('/portfolios/' + portfolioUuid + '/risk-observations', { preserveScroll: true });
+}
 function reviewValuation(uuid: string, decision: 'accept' | 'quarantine') {
     valuationReviewForm.decision = decision;
     valuationReviewForm.post('/portfolio-valuation-runs/' + uuid + '/review', { preserveScroll: true });
