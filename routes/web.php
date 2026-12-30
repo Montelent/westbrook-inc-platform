@@ -34,6 +34,7 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/portfolios/{portfolio}/submit', [PortfolioController::class, 'submitPortfolio'])->middleware(['can:portfolio.manage', 'throttle:10,1'])->name('portfolios.submit');
         Route::post('/portfolios/{portfolio}/review', [PortfolioController::class, 'reviewPortfolio'])->middleware(['can:portfolio.approve', 'throttle:10,1'])->name('portfolios.review');
         Route::post('/portfolios/{portfolio}/valuations', [PortfolioController::class, 'runValuation'])->middleware(['can:portfolio.valuation.run', 'throttle:5,1'])->name('portfolios.valuations.run');
+        Route::post('/portfolio-valuation-runs/{run}/review', [PortfolioController::class, 'reviewValuation'])->middleware(['can:portfolio.valuation.review', 'throttle:10,1'])->name('portfolios.valuations.review');
         Route::post('/portfolios/{portfolio}/positions', [PortfolioController::class, 'recordPosition'])->middleware(['can:portfolio.positions.record', 'throttle:30,1'])->name('portfolios.positions.create');
         Route::post('/portfolio-position-snapshots/{snapshot}/review', [PortfolioController::class, 'reviewPosition'])->middleware(['can:portfolio.positions.review', 'throttle:20,1'])->name('portfolios.positions.review');
         Route::get('/market-data', [MarketDataController::class, 'index'])->middleware('can:market.data.read')->name('market-data.index');
