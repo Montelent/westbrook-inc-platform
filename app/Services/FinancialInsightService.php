@@ -21,6 +21,7 @@ class FinancialInsightService
     {
         $this->authorize($actor, 'financial.insights.generate');
         $portfolio = InvestmentPortfolio::query()->where('uuid', $portfolioUuid)->firstOrFail();
+        abort_unless($portfolio->status === 'active', 422, 'Financial insight generation requires an active portfolio.');
         $context = $this->portfolioContext($portfolio);
         $content = $this->deterministicSummary($context);
 
@@ -40,7 +41,7 @@ class FinancialInsightService
             (string) config('financial-intelligence.prompt_version', 'portfolio-summary-v1'),
         );
         $result = $this->providers->get($providerCode)->generate($prompt);
-        abort_unless($result->providerCode === $providerCode && strlen(trim($result->content)) >= 40 && strlen($result->content) <= 12000, 422, 'AI provider returned an invalid or incomplete insight.');
+        abort_unless($result->providerCode === $providerCode && strlen(trim($result->modelName)) >= 1 && strlen($result->modelName) <= 120 && strlen(trim($result->content)) >= 40 && strlen($result->content) <= 12000, 422, 'AI provider returned an invalid or incomplete insight.');
 
         return $this->persistDraft($portfolio, 'portfolio_summary', 'ai', $result->providerCode, $result->modelName, $prompt->promptVersion, trim($result->content), $context, $actor, $request);
     }
