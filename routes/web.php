@@ -15,6 +15,7 @@ use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PortfolioController;
+use App\Http\Controllers\BenchmarkController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -30,6 +31,10 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
     Route::middleware('privileged.mfa')->group(function (): void {
         Route::get('/management', fn () => Inertia::render('Portals/Management'))->middleware('can:management.access')->name('management.home');
         Route::get('/portfolios', [PortfolioController::class, 'index'])->name('portfolios.index');
+        Route::get('/benchmarks', [BenchmarkController::class, 'index'])->middleware('can:benchmark.read')->name('benchmarks.index');
+        Route::post('/benchmarks', [BenchmarkController::class, 'create'])->middleware(['can:benchmark.manage', 'throttle:10,1'])->name('benchmarks.create');
+        Route::post('/benchmarks/{benchmark}/observations', [BenchmarkController::class, 'record'])->middleware(['can:benchmark.observations.record', 'throttle:30,1'])->name('benchmarks.observations.create');
+        Route::post('/benchmark-observations/{observation}/review', [BenchmarkController::class, 'review'])->middleware(['can:benchmark.observations.review', 'throttle:20,1'])->name('benchmarks.observations.review');
         Route::post('/portfolios', [PortfolioController::class, 'create'])->middleware(['can:portfolio.manage', 'throttle:10,1'])->name('portfolios.create');
         Route::post('/portfolios/{portfolio}/submit', [PortfolioController::class, 'submitPortfolio'])->middleware(['can:portfolio.manage', 'throttle:10,1'])->name('portfolios.submit');
         Route::post('/portfolios/{portfolio}/review', [PortfolioController::class, 'reviewPortfolio'])->middleware(['can:portfolio.approve', 'throttle:10,1'])->name('portfolios.review');
