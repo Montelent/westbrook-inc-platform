@@ -168,7 +168,7 @@ class TradeOrderPreTradeCheckService
                             ->where('instrument_id', $instrument->id)
                             ->where('side', 'sell')
                             ->where('status', 'approved')
-                            ->whereKeyNot($order->id)
+                            ->where('id', '<>', $order->id)
                             ->orderBy('id')
                             ->lockForUpdate()
                             ->get();
@@ -186,7 +186,7 @@ class TradeOrderPreTradeCheckService
                             [$availableQuantity, $reserved],
                         )->amount;
                         $enough = DB::selectOne(
-                            'SELECT CAST(? AS NUMERIC) >= CAST(? AS NUMERIC) AS enough',
+                            'SELECT CASE WHEN CAST(? AS NUMERIC) >= CAST(? AS NUMERIC) THEN 1 ELSE 0 END AS enough',
                             [$availableQuantity, (string) $order->quantity],
                         )->enough;
                         if (! $enough) {
