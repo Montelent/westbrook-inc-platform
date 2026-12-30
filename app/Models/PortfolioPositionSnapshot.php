@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class PortfolioPositionSnapshot extends Model
@@ -33,6 +34,11 @@ class PortfolioPositionSnapshot extends Model
     public function instrument(): BelongsTo
     {
         return $this->belongsTo(MarketInstrument::class, 'instrument_id');
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(PortfolioPositionReview::class, 'position_snapshot_id');
     }
 
     public function recorder(): BelongsTo

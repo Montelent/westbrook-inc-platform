@@ -8,6 +8,7 @@ use App\Models\InvestorProfile;
 use App\Models\MarketInstrument;
 use App\Services\InvestmentPortfolioService;
 use App\Services\PortfolioPositionSnapshotService;
+use App\Services\PortfolioPositionReviewService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,7 +25,7 @@ class PortfolioController
 
         $query = InvestmentPortfolio::query()
             ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name'])
-            ->with(['positions' => fn ($positions) => $positions->with('instrument:id,uuid,symbol,name,asset_class,quote_currency_code')->latest('as_of_date')->limit(30)])
+            ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(30)])
             ->latest();
 
         if (! $canReadAll) {
@@ -49,6 +50,7 @@ class PortfolioController
             'permissions' => [
                 'manage' => $user->can('portfolio.manage'),
                 'recordPositions' => $user->can('portfolio.positions.record'),
+                'reviewPositions' => $user->can('portfolio.positions.review'),
                 'readAll' => $canReadAll,
             ],
         ]);
@@ -66,5 +68,16 @@ class PortfolioController
         $service->record($request->all(), $portfolio, $request->user(), $request);
 
         return back()->with('success', 'Portfolio position snapshot recorded for independent review.');
+    }
+
+    public function reviewPosition(Request $request, string $snapshot, PortfolioPositionReviewService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:accept,quarantine'],
+            'note' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+        $service->review($snapshot, $data['decision'], $data['note'], $request->user(), $request);
+
+        return back()->with('success', 'Portfolio position review recorded.');
     }
 }

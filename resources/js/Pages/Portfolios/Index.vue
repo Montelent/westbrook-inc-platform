@@ -6,14 +6,14 @@ type Portfolio = {
     uuid: string; portfolio_code: string; name: string; mandate_type: string; status: string;
     base_currency: { code: string; name: string };
     investor_profile: { investor_code: string; legal_name: string; user?: { name: string; email: string } };
-    positions: Array<{ uuid: string; as_of_date: string; quantity: string; quality_status: string; instrument: Instrument }>;
+    positions: Array<{ uuid: string; as_of_date: string; quantity: string; quality_status: string; review: { decision: string; note: string; reviewed_at: string } | null; instrument: Instrument }>;
 };
 const props = defineProps<{
     portfolios: { data: Portfolio[]; links: Array<{ url: string | null; label: string; active: boolean }> };
     investorProfiles: Array<{ uuid: string; investor_code: string; legal_name: string }>;
     instruments: Instrument[];
     currencies: Array<{ code: string; name: string }>;
-    permissions: { manage: boolean; recordPositions: boolean; readAll: boolean };
+    permissions: { manage: boolean; recordPositions: boolean; reviewPositions: boolean; readAll: boolean };
 }>();
 const portfolioForm = useForm({ investor_profile_uuid: '', name: '', mandate_type: 'discretionary', base_currency_code: 'USD' });
 const positionForm = useForm({
@@ -23,6 +23,11 @@ const positionForm = useForm({
 function createPortfolio() { portfolioForm.post('/portfolios'); }
 function recordPosition(uuid: string) {
     positionForm.post('/portfolios/' + uuid + '/positions', { preserveScroll: true });
+}
+const reviewForm = useForm({ decision: 'accept', note: '' });
+function reviewPosition(uuid: string, decision: 'accept' | 'quarantine') {
+    reviewForm.decision = decision;
+    reviewForm.post('/portfolio-position-snapshots/' + uuid + '/review', { preserveScroll: true });
 }
 </script>
 
@@ -69,12 +74,12 @@ function recordPosition(uuid: string) {
                     <div class="mt-5 overflow-x-auto">
                         <h3 class="mb-2 text-sm font-semibold">Latest position snapshots</h3>
                         <table class="w-full min-w-[560px] text-left text-sm">
-                            <thead class="text-xs text-slate-400"><tr><th class="p-2">Instrument</th><th class="p-2">As of</th><th class="p-2">Quantity</th><th class="p-2">Record state</th></tr></thead>
+                            <thead class="text-xs text-slate-400"><tr><th class="p-2">Instrument</th><th class="p-2">As of</th><th class="p-2">Quantity</th><th class="p-2">Record state</th><th class="p-2">Independent review</th></tr></thead>
                             <tbody>
                                 <tr v-for="position in portfolio.positions" :key="position.uuid" class="border-t border-slate-800">
-                                    <td class="p-2">{{ position.instrument.symbol }} · {{ position.instrument.name }}</td><td class="p-2">{{ position.as_of_date }}</td><td class="p-2">{{ position.quantity }}</td><td class="p-2">{{ position.quality_status }}</td>
+                                    <td class="p-2">{{ position.instrument.symbol }} · {{ position.instrument.name }}</td><td class="p-2">{{ position.as_of_date }}</td><td class="p-2">{{ position.quantity }}</td><td class="p-2">{{ position.quality_status }}</td><td class="p-2"><div v-if="!position.review && permissions.reviewPositions" class="flex min-w-52 flex-col gap-2"><input v-model="reviewForm.note" maxlength="1000" placeholder="Review reason (8+ chars)" class="rounded border border-slate-700 bg-slate-950 px-2 py-1" /><div class="flex gap-2"><button type="button" @click="reviewPosition(position.uuid, 'accept')" class="rounded bg-emerald-700 px-2 py-1 text-xs">Accept</button><button type="button" @click="reviewPosition(position.uuid, 'quarantine')" class="rounded bg-rose-800 px-2 py-1 text-xs">Quarantine</button></div></div><span v-else>{{ position.review?.decision ?? 'Pending' }}</span></td>
                                 </tr>
-                                <tr v-if="!portfolio.positions.length"><td colspan="4" class="p-3 text-slate-400">No position snapshots recorded.</td></tr>
+                                <tr v-if="!portfolio.positions.length"><td colspan="5" class="p-3 text-slate-400">No position snapshots recorded.</td></tr>
                             </tbody>
                         </table>
                     </div>
