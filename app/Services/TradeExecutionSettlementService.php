@@ -64,7 +64,8 @@ class TradeExecutionSettlementService
                 )->matches;
                 abort_unless((int) $netMatches === 1, 422, 'Net cash amount does not reconcile to gross amount and same-currency fees.');
             } else {
-                abort_unless((string) $data['net_cash_amount'] === '0' || (float) $data['net_cash_amount'] === 0.0, 422, 'A failed settlement must report zero net cash movement.');
+                $netIsZero = DB::selectOne('SELECT CASE WHEN CAST(? AS NUMERIC) = 0 THEN 1 ELSE 0 END AS valid', [$data['net_cash_amount']])->valid;
+                abort_unless((int) $netIsZero === 1, 422, 'A failed settlement must report zero net cash movement.');
             }
 
             if (! empty($data['settlement_date'])) {
