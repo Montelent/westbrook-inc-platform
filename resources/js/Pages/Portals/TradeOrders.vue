@@ -12,7 +12,7 @@ type PreTradeAssessment = { uuid: string; decision: 'passed' | 'blocked'; reason
 type PreTradeRiskAssessment = { uuid: string; decision: 'passed' | 'blocked'; reason_code: string; summary: string; base_currency_code: string; projected_total_market_value: string | null; projected_max_single_instrument_weight: string | null; projected_instrument_hhi: string | null; risk_limit_results: Array<{ label: string; status: string; observed_value: string | null; threshold_value: string | null; unit: string }>; assessed_at: string };
 type SettlementReport = { uuid: string; settlement_reference: string; status: string; settlement_date: string | null; cash_movement_direction: string; gross_amount: string; fee_amount: string; net_cash_amount: string; currency_code: string; reporter?: { name: string }; review?: { decision: string; note: string; reviewer?: { name: string } } | null };
 type PostSettlementReconciliation = { uuid: string; source_reference: string; reporter?: { name: string }; review?: { decision: string; note: string; reviewer?: { name: string } } | null; position_snapshot?: { uuid: string; as_of_date: string; quantity: string; review?: { decision: string } | null }; cash_balance_snapshot?: { uuid: string; as_of_at: string; ledger_balance: string; available_balance: string; review?: { decision: string } | null } };
-type StatementMatch = { uuid: string; source_institution: string; statement_reference: string; statement_line_reference: string; match_status: string; mismatch_reasons: string[]; review?: { decision: string; note: string; reviewer?: { name: string } } | null; post_settlement_reconciliations?: PostSettlementReconciliation[] };
+type StatementMatch = { uuid: string; source_institution: string; statement_reference: string; statement_line_reference: string; masked_account_reference: string; currency_code: string; match_status: string; mismatch_reasons: string[]; review?: { decision: string; note: string; reviewer?: { name: string } } | null; post_settlement_reconciliations?: PostSettlementReconciliation[] };
 type ExecutionFill = { uuid: string; venue: string; external_execution_reference: string; executed_quantity: string; execution_price: string; quote_currency_code: string; fee_amount: string | null; fee_currency_code: string | null; executed_at: string; settlement_date: string | null; source_type: string; source_reference: string; reporter?: { name: string }; review?: { decision: string; note: string; reviewer?: { name: string } } | null; settlement?: SettlementReport | null; statement_matches?: StatementMatch[] };
 type Order = {
     uuid: string; order_reference: string; side: string; order_type: string; quantity: string;
@@ -122,6 +122,29 @@ function openStatementMatch(fill: ExecutionFill, order: Order) {
 }
 function recordStatementMatch(fill: ExecutionFill) {
     statementForm.post('/trading/execution-fills/' + fill.uuid + '/statement-matches', { preserveScroll: true, onSuccess: () => { statementForm.reset(); activeStatementFillUuid.value = ''; } });
+}
+function openPostSettlement(match: StatementMatch, fill: ExecutionFill, order: Order) {
+    activePostSettlementMatchUuid.value = match.uuid;
+    const account = props.cashAccounts.find((item) => item.account_reference_masked === match.masked_account_reference && item.currency_code === match.currency_code && item.portfolio?.portfolio_code === order.portfolio?.portfolio_code);
+    postSettlementForm.cash_account_uuid = account?.uuid || '';
+    postSettlementForm.position_as_of_date = new Date().toISOString().slice(0, 10);
+    postSettlementForm.position_quantity = '';
+    postSettlementForm.book_cost_amount = '';
+    postSettlementForm.book_cost_currency_code = match.currency_code;
+    postSettlementForm.cash_as_of_at = new Date().toISOString();
+    postSettlementForm.ledger_balance = '';
+    postSettlementForm.available_balance = '';
+    postSettlementForm.source_reference = (match.statement_reference + ':' + match.statement_line_reference).slice(0, 160);
+    postSettlementForm.position_payload_hash = '';
+    postSettlementForm.cash_payload_hash = '';
+}
+function recordPostSettlement(match: StatementMatch) {
+    postSettlementForm.post('/trading/statement-matches/' + match.uuid + '/post-settlement-reconciliations', { preserveScroll: true, onSuccess: () => { postSettlementForm.reset(); activePostSettlementMatchUuid.value = ''; } });
+}
+function reviewPostSettlement(uuid: string, decision: 'accept' | 'quarantine') {
+    const note = window.prompt('Enter independent post-settlement reconciliation review rationale (8+ characters):');
+    if (!note || note.trim().length < 8) return;
+    router.post('/trading/post-settlement-reconciliations/' + uuid + '/review', { decision, note }, { preserveScroll: true });
 }
 function reviewStatementMatch(uuid: string, decision: 'accept' | 'quarantine') {
     const note = window.prompt('Enter independent official statement matching review rationale (8+ characters):');
