@@ -10,7 +10,7 @@ class InvestmentPortfolio extends Model
 {
     protected $fillable = [
         'uuid', 'portfolio_code', 'investor_profile_id', 'name', 'mandate_type',
-        'base_currency_code', 'status', 'created_by',
+        'base_currency_code', 'status', 'created_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note',
     ];
 
     public function investorProfile(): BelongsTo
@@ -21,6 +21,16 @@ class InvestmentPortfolio extends Model
     public function baseCurrency(): BelongsTo
     {
         return $this->belongsTo(Currency::class, 'base_currency_code', 'code');
+    }
+
+    protected function casts(): array
+    {
+        return ['submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     public function positions(): HasMany

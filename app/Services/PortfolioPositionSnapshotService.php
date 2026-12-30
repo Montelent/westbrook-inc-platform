@@ -34,7 +34,7 @@ class PortfolioPositionSnapshotService
 
         return DB::transaction(function () use ($data, $portfolioUuid, $actor, $request): PortfolioPositionSnapshot {
             $portfolio = InvestmentPortfolio::query()->lockForUpdate()->where('uuid', $portfolioUuid)->firstOrFail();
-            abort_unless(in_array($portfolio->status, ['draft', 'active'], true), 422, 'Positions can only be recorded for draft or active portfolios.');
+            abort_unless($portfolio->status === 'active', 422, 'Position snapshots can only be recorded for independently approved active portfolios.');
             $instrument = MarketInstrument::query()->lockForUpdate()->where('uuid', $data['instrument_uuid'])->firstOrFail();
             abort_unless($instrument->is_active, 422, 'Market instrument is inactive.');
 

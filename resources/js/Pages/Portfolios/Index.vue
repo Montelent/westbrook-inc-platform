@@ -3,7 +3,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 
 type Instrument = { uuid: string; symbol: string; name: string; quote_currency_code: string };
 type Portfolio = {
-    uuid: string; portfolio_code: string; name: string; mandate_type: string; status: string;
+    uuid: string; portfolio_code: string; name: string; mandate_type: string; status: string; review_note: string | null; submitted_at: string | null; reviewed_at: string | null; reviewer?: { name: string } | null;
     base_currency: { code: string; name: string };
     investor_profile: { investor_code: string; legal_name: string; user?: { name: string; email: string } };
     positions: Array<{ uuid: string; as_of_date: string; quantity: string; quality_status: string; review: { decision: string; note: string; reviewed_at: string } | null; instrument: Instrument }>;
@@ -13,7 +13,7 @@ const props = defineProps<{
     investorProfiles: Array<{ uuid: string; investor_code: string; legal_name: string }>;
     instruments: Instrument[];
     currencies: Array<{ code: string; name: string }>;
-    permissions: { manage: boolean; recordPositions: boolean; reviewPositions: boolean; readAll: boolean };
+    permissions: { manage: boolean; recordPositions: boolean; reviewPositions: boolean; approve: boolean; readAll: boolean };
 }>();
 const portfolioForm = useForm({ investor_profile_uuid: '', name: '', mandate_type: 'discretionary', base_currency_code: 'USD' });
 const positionForm = useForm({
@@ -23,6 +23,14 @@ const positionForm = useForm({
 function createPortfolio() { portfolioForm.post('/portfolios'); }
 function recordPosition(uuid: string) {
     positionForm.post('/portfolios/' + uuid + '/positions', { preserveScroll: true });
+}
+const governanceForm = useForm({ decision: 'approve', note: '' });
+function submitPortfolio(uuid: string) {
+    governanceForm.post('/portfolios/' + uuid + '/submit', { preserveScroll: true });
+}
+function reviewPortfolio(uuid: string, decision: 'approve' | 'reject') {
+    governanceForm.decision = decision;
+    governanceForm.post('/portfolios/' + uuid + '/review', { preserveScroll: true });
 }
 const reviewForm = useForm({ decision: 'accept', note: '' });
 function reviewPosition(uuid: string, decision: 'accept' | 'quarantine') {
@@ -68,9 +76,11 @@ function reviewPosition(uuid: string, decision: 'accept' | 'quarantine') {
                             <h2 class="mt-1 text-xl font-semibold">{{ portfolio.name }}</h2>
                             <p class="mt-1 text-sm text-slate-400">{{ portfolio.investor_profile.legal_name }} · {{ portfolio.investor_profile.investor_code }} · {{ portfolio.investor_profile.user?.email }}</p>
                         </div>
-                        <div class="text-right text-sm"><span class="rounded-full bg-slate-800 px-3 py-1 text-xs">{{ portfolio.status }}</span><p class="mt-2 text-slate-400">{{ portfolio.mandate_type }} · {{ portfolio.base_currency.code }}</p></div>
+                        <div class="text-right text-sm"><span class="rounded-full bg-slate-800 px-3 py-1 text-xs">{{ portfolio.status }}</span><p class="mt-2 text-slate-400">{{ portfolio.mandate_type }} · {{ portfolio.base_currency.code }}</p><p v-if="portfolio.review_note" class="mt-1 max-w-xs text-xs text-slate-400">{{ portfolio.review_note }}</p><p v-if="portfolio.reviewer" class="mt-1 text-xs text-slate-500">Reviewed by {{ portfolio.reviewer.name }}</p></div>
                     </div>
 
+                    <div v-if="permissions.manage && ['draft', 'rejected'].includes(portfolio.status)" class="mt-4"><button :disabled="governanceForm.processing" @click="submitPortfolio(portfolio.uuid)" class="rounded-lg border border-indigo-700 px-3 py-2 text-sm text-indigo-300 disabled:opacity-50">Submit for independent approval</button></div>
+                    <div v-if="permissions.approve && portfolio.status === 'in_review'" class="mt-4 space-y-3"><textarea v-model="governanceForm.note" minlength="8" maxlength="1000" rows="2" placeholder="Independent approval rationale (minimum 8 characters)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"></textarea><div class="flex flex-wrap gap-2"><button :disabled="governanceForm.processing" @click="reviewPortfolio(portfolio.uuid, 'approve')" class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold disabled:opacity-50">Approve and activate</button><button :disabled="governanceForm.processing" @click="reviewPortfolio(portfolio.uuid, 'reject')" class="rounded-lg bg-rose-800 px-3 py-2 text-sm font-semibold disabled:opacity-50">Reject portfolio</button></div></div>
                     <div class="mt-5 overflow-x-auto">
                         <h3 class="mb-2 text-sm font-semibold">Latest position snapshots</h3>
                         <table class="w-full min-w-[560px] text-left text-sm">
@@ -84,7 +94,7 @@ function reviewPosition(uuid: string, decision: 'accept' | 'quarantine') {
                         </table>
                     </div>
 
-                    <form v-if="permissions.recordPositions && portfolio.status !== 'closed' && portfolio.status !== 'suspended'" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="recordPosition(portfolio.uuid)">
+                    <form v-if="permissions.recordPositions && portfolio.status === 'active'" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="recordPosition(portfolio.uuid)">
                         <select v-model="positionForm.instrument_uuid" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2">
                             <option value="" disabled>Select instrument</option><option v-for="instrument in instruments" :key="instrument.uuid" :value="instrument.uuid">{{ instrument.symbol }} · {{ instrument.name }}</option>
                         </select>
