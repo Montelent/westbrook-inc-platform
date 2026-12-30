@@ -45,7 +45,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - The architecture, Laravel foundation, authentication/MFA, governance, secure staff invitations, double-entry ledger, finance controls, treasury statement ingestion/reconciliation, company revenue and expense controls, financial analytics, risk management, trader portal/activity reporting, compliance case management, in-app notifications, FX reference-rate governance and investor profile onboarding are implemented in the consolidated Phase 2 integration.
 - The Phase 2 implementation was consolidated into `main` through [PR #28](https://github.com/Montelent/westbrook-inc-platform/pull/28) on 29 December 2026 after PHP 8.3/8.6, Pint, TypeScript, production build and PostgreSQL 18 checks passed.
 - Phase 2 foundations do not enable real-money operations. Investor funding, deposits/withdrawals, subscriptions/redemptions, trade execution, FX conversion, automated valuation, fee/tax calculations and settlement remain excluded.
-- Phase 3 integrations—including market data, MT5/exchange connectivity, AI financial intelligence and institutional portfolio modelling—are not implemented.
+- Phase 3 is in progress. Market-data foundations (Steps 19–22) and the institutional portfolio registry/position snapshot foundation (Step 23) are implemented on the Phase 3 integration branches; review and merge of the stacked work remains outstanding. MT5/exchange connectivity, AI financial intelligence, valuation, performance and risk analytics remain future work.
 - Hostinger shared-hosting and Supabase PostgreSQL runtime connectivity, private object storage, backups, mail delivery, malware scanning and production operational controls have not yet been validated.
 - No deployment has been performed. Do not use real investor data or live financial balances until legal/regulatory/accounting, security and operational reviews are complete.
 
@@ -67,7 +67,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 19 — Market-data foundation](docs/roadmap/step-19-market-data-foundation.md)
 - [Step 20 — Market-data quality and freshness governance](docs/roadmap/step-20-market-data-quality-governance.md)
 - [Step 21 — Provider adapter contract and import orchestration](docs/roadmap/step-21-provider-adapter-contract.md)
-- [Step 22 — Market-data freshness controls](docs/roadmap/step-22-market-data-freshness-controls.md)
+- [Step 22 — Market-data freshness controls](docs/roadmap/step-22-market-data-freshness-controls.md)\n- [Step 23 — Institutional portfolio modelling foundation](docs/roadmap/step-23-portfolio-modelling-foundation.md)
 
 ## Important financial and regulatory boundary
 

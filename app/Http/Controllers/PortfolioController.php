@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Currency;
+use App\Models\InvestmentPortfolio;
+use App\Models\InvestorProfile;
+use App\Models\MarketInstrument;
+use App\Services\InvestmentPortfolioService;
+use App\Services\PortfolioPositionSnapshotService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PortfolioController
+{
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        $canReadAll = $user->can('portfolio.read');
+        $canReadOwn = $user->can('investor.portfolio.read');
+        abort_unless($canReadAll || $canReadOwn, 403);
+
+        $query = InvestmentPortfolio::query()
+            ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name'])
+            ->with(['positions' => fn ($positions) => $positions->with('instrument:id,uuid,symbol,name,asset_class,quote_currency_code')->latest('as_of_date')->limit(30)])
+            ->latest();
+
+        if (! $canReadAll) {
+            $profile = InvestorProfile::query()->where('user_id', $user->id)->first();
+            abort_unless($profile, 403);
+            $query->where('investor_profile_id', $profile->id);
+        }
+
+        $portfolios = $query->paginate(25)->withQueryString();
+
+        return Inertia::render('Portfolios/Index', [
+            'portfolios' => $portfolios,
+            'investorProfiles' => $canReadAll
+                ? InvestorProfile::query()->where('status', 'approved')->orderBy('investor_code')->get(['uuid', 'investor_code', 'legal_name'])
+                : [],
+            'instruments' => $canReadAll
+                ? MarketInstrument::query()->where('is_active', true)->orderBy('symbol')->get(['uuid', 'symbol', 'name', 'quote_currency_code'])
+                : [],
+            'currencies' => $canReadAll
+                ? Currency::query()->where('is_active', true)->orderBy('code')->get(['code', 'name'])
+                : [],
+            'permissions' => [
+                'manage' => $user->can('portfolio.manage'),
+                'recordPositions' => $user->can('portfolio.positions.record'),
+                'readAll' => $canReadAll,
+            ],
+        ]);
+    }
+
+    public function create(Request $request, InvestmentPortfolioService $service): RedirectResponse
+    {
+        $service->create($request->all(), $request->user(), $request);
+
+        return back()->with('success', 'Investment portfolio created as a draft.');
+    }
+
+    public function recordPosition(Request $request, string $portfolio, PortfolioPositionSnapshotService $service): RedirectResponse
+    {
+        $service->record($request->all(), $portfolio, $request->user(), $request);
+
+        return back()->with('success', 'Portfolio position snapshot recorded for independent review.');
+    }
+}

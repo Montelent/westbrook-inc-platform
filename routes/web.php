@@ -14,6 +14,7 @@ use App\Http\Controllers\Management\TradingController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PortfolioController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -28,6 +29,9 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->middleware('throttle:10,1')->name('notifications.read-all');
     Route::middleware('privileged.mfa')->group(function (): void {
         Route::get('/management', fn () => Inertia::render('Portals/Management'))->middleware('can:management.access')->name('management.home');
+        Route::get('/portfolios', [PortfolioController::class, 'index'])->name('portfolios.index');
+        Route::post('/portfolios', [PortfolioController::class, 'create'])->middleware(['can:portfolio.manage', 'throttle:10,1'])->name('portfolios.create');
+        Route::post('/portfolios/{portfolio}/positions', [PortfolioController::class, 'recordPosition'])->middleware(['can:portfolio.positions.record', 'throttle:30,1'])->name('portfolios.positions.create');
         Route::get('/market-data', [MarketDataController::class, 'index'])->middleware('can:market.data.read')->name('market-data.index');
         Route::post('/market-data/instruments', [MarketDataController::class, 'createInstrument'])->middleware(['can:market.instruments.manage', 'throttle:10,1'])->name('market-data.instruments.create');
         Route::post('/market-data/observations', [MarketDataController::class, 'record'])->middleware(['can:market.observations.ingest', 'throttle:30,1'])->name('market-data.observations.create');
