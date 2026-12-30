@@ -85,7 +85,7 @@ const statusLabel: Record<InvestorProfile['status'], string> = {
             <header>
                 <p class="text-sm font-medium uppercase tracking-[0.2em] text-indigo-300">WESTBROOK INC.</p>
                 <h1 class="mt-2 text-3xl font-semibold">Investor portal</h1>
-                <a href="/notifications" class="mt-3 inline-flex text-xs text-emerald-300 hover:underline">Open notifications →</a>
+                <div class="mt-3 flex flex-wrap gap-4"><a href="/notifications" class="inline-flex text-xs text-emerald-300 hover:underline">Open notifications →</a><a href="/investor/organisations" class="inline-flex text-xs text-cyan-300 hover:underline">Institutional organisation accounts →</a></div>
                 <p class="mt-2 max-w-2xl text-sm text-slate-400">Manage your investor profile and review its internal account status. Profile approval is not a KYC or investment-eligibility determination.</p>
             </header>
 
