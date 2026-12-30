@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { Head, useForm } from '@inertiajs/vue3';
+
+type Instrument = { uuid: string; symbol: string; name: string; quote_currency_code: string };
+type Portfolio = {
+    uuid: string; portfolio_code: string; name: string; mandate_type: string; status: string;
+    base_currency: { code: string; name: string };
+    investor_profile: { investor_code: string; legal_name: string; user?: { name: string; email: string } };
+    positions: Array<{ uuid: string; as_of_date: string; quantity: string; quality_status: string; instrument: Instrument }>;
+};
+const props = defineProps<{
+    portfolios: { data: Portfolio[]; links: Array<{ url: string | null; label: string; active: boolean }> };
+    investorProfiles: Array<{ uuid: string; investor_code: string; legal_name: string }>;
+    instruments: Instrument[];
+    currencies: Array<{ code: string; name: string }>;
+    permissions: { manage: boolean; recordPositions: boolean; readAll: boolean };
+}>();
+const portfolioForm = useForm({ investor_profile_uuid: '', name: '', mandate_type: 'discretionary', base_currency_code: 'USD' });
+const positionForm = useForm({
+    instrument_uuid: '', as_of_date: new Date().toISOString().slice(0, 10), quantity: '',
+    book_cost_amount: '', book_cost_currency_code: '', source_type: 'manual', source_reference: '', payload_hash: '',
+});
+function createPortfolio() { portfolioForm.post('/portfolios'); }
+function recordPosition(uuid: string) {
+    positionForm.post('/portfolios/' + uuid + '/positions', { preserveScroll: true });
+}
+</script>
+
+<template>
+    <Head title="Investment portfolios" />
+    <main class="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-8">
+        <div class="mx-auto max-w-7xl space-y-8">
+            <header>
+                <a href="/management" class="text-sm text-emerald-300">← Management workspace</a>
+                <h1 class="mt-4 text-3xl font-semibold">Investment portfolios</h1>
+                <p class="mt-2 max-w-3xl text-sm text-slate-400">Portfolio registry and dated position snapshots. Quantities and book-cost inputs are source records only; this screen does not calculate market value, NAV, performance, exposure or investment recommendations.</p>
+            </header>
+
+            <section v-if="permissions.manage" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+                <h2 class="text-lg font-semibold">Create portfolio draft</h2>
+                <form class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="createPortfolio">
+                    <select v-model="portfolioForm.investor_profile_uuid" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2">
+                        <option value="" disabled>Select approved investor</option>
+                        <option v-for="profile in investorProfiles" :key="profile.uuid" :value="profile.uuid">{{ profile.investor_code }} · {{ profile.legal_name }}</option>
+                    </select>
+                    <input v-model="portfolioForm.name" required maxlength="180" placeholder="Portfolio name" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+                    <select v-model="portfolioForm.mandate_type" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2">
+                        <option value="discretionary">Discretionary</option><option value="advisory">Advisory</option><option value="model">Model</option><option value="fund">Fund</option>
+                    </select>
+                    <select v-model="portfolioForm.base_currency_code" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2">
+                        <option v-for="currency in currencies" :key="currency.code" :value="currency.code">{{ currency.code }} · {{ currency.name }}</option>
+                    </select>
+                    <button :disabled="portfolioForm.processing" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold disabled:opacity-50">Create draft</button>
+                </form>
+                <p v-if="portfolioForm.errors.investor_profile_uuid || portfolioForm.errors.base_currency_code" class="mt-2 text-sm text-rose-300">{{ portfolioForm.errors.investor_profile_uuid || portfolioForm.errors.base_currency_code }}</p>
+            </section>
+
+            <section class="space-y-4">
+                <article v-for="portfolio in portfolios.data" :key="portfolio.uuid" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="font-mono text-xs text-indigo-300">{{ portfolio.portfolio_code }}</p>
+                            <h2 class="mt-1 text-xl font-semibold">{{ portfolio.name }}</h2>
+                            <p class="mt-1 text-sm text-slate-400">{{ portfolio.investor_profile.legal_name }} · {{ portfolio.investor_profile.investor_code }} · {{ portfolio.investor_profile.user?.email }}</p>
+                        </div>
+                        <div class="text-right text-sm"><span class="rounded-full bg-slate-800 px-3 py-1 text-xs">{{ portfolio.status }}</span><p class="mt-2 text-slate-400">{{ portfolio.mandate_type }} · {{ portfolio.base_currency.code }}</p></div>
+                    </div>
+
+                    <div class="mt-5 overflow-x-auto">
+                        <h3 class="mb-2 text-sm font-semibold">Latest position snapshots</h3>
+                        <table class="w-full min-w-[560px] text-left text-sm">
+                            <thead class="text-xs text-slate-400"><tr><th class="p-2">Instrument</th><th class="p-2">As of</th><th class="p-2">Quantity</th><th class="p-2">Record state</th></tr></thead>
+                            <tbody>
+                                <tr v-for="position in portfolio.positions" :key="position.uuid" class="border-t border-slate-800">
+                                    <td class="p-2">{{ position.instrument.symbol }} · {{ position.instrument.name }}</td><td class="p-2">{{ position.as_of_date }}</td><td class="p-2">{{ position.quantity }}</td><td class="p-2">{{ position.quality_status }}</td>
+                                </tr>
+                                <tr v-if="!portfolio.positions.length"><td colspan="4" class="p-3 text-slate-400">No position snapshots recorded.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <form v-if="permissions.recordPositions && portfolio.status !== 'closed' && portfolio.status !== 'suspended'" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="recordPosition(portfolio.uuid)">
+                        <select v-model="positionForm.instrument_uuid" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2">
+                            <option value="" disabled>Select instrument</option><option v-for="instrument in instruments" :key="instrument.uuid" :value="instrument.uuid">{{ instrument.symbol }} · {{ instrument.name }}</option>
+                        </select>
+                        <input v-model="positionForm.as_of_date" type="date" required class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+                        <input v-model="positionForm.quantity" type="number" min="0" step="0.0000000001" required placeholder="Quantity" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+                        <input v-model="positionForm.source_reference" required minlength="2" maxlength="160" placeholder="Source reference" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+                        <input v-model="positionForm.book_cost_amount" type="number" min="0" step="0.00000001" placeholder="Book cost (optional)" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+                        <select v-model="positionForm.book_cost_currency_code" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"><option value="">Cost currency (optional)</option><option v-for="currency in currencies" :key="currency.code" :value="currency.code">{{ currency.code }}</option></select>
+                        <select v-model="positionForm.source_type" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"><option value="manual">Manual</option><option value="provider">Provider</option><option value="custodian">Custodian</option></select>
+                        <input v-model="positionForm.payload_hash" required minlength="64" maxlength="64" pattern="[a-f0-9]{64}" placeholder="SHA-256 payload hash" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
+                        <button :disabled="positionForm.processing" class="rounded-lg border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-300 disabled:opacity-50">Record snapshot</button>
+                    </form>
+                </article>
+                <p v-if="!portfolios.data.length" class="rounded-xl border border-slate-800 p-5 text-sm text-slate-400">No investment portfolios are available.</p>
+            </section>
+        </div>
+    </main>
+</template>
