@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\InvestorAccountController;
-use App\Http\Controllers\MarketDataController;
 use App\Http\Controllers\Management\AuditLogController;
 use App\Http\Controllers\Management\ComplianceController;
 use App\Http\Controllers\Management\CurrencyExchangeRateController;
@@ -13,6 +12,7 @@ use App\Http\Controllers\Management\TraderActivityController;
 use App\Http\Controllers\Management\TradingController;
 use App\Http\Controllers\Management\TreasuryController;
 use App\Http\Controllers\Management\UserGovernanceController;
+use App\Http\Controllers\MarketDataController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
