@@ -52,6 +52,9 @@ class TradeOrderController
             'executionFills.settlement.review',
             'executionFills.settlement.reporter:id,name',
             'executionFills.settlement.review.reviewer:id,name',
+            'executionFills.statementMatches.review',
+            'executionFills.statementMatches.reporter:id,name',
+            'executionFills.statementMatches.review.reviewer:id,name',
         ])->latest();
 
         $ownOrders = $profile
@@ -80,6 +83,9 @@ class TradeOrderController
                 'settlementRead' => $user->can('trading.settlements.read') || $management,
                 'settlementRecord' => $user->can('trading.settlements.record'),
                 'settlementReview' => $user->can('trading.settlements.review'),
+                'statementRead' => $user->can('trading.statements.read') || $management,
+                'statementRecord' => $user->can('trading.statements.record'),
+                'statementReview' => $user->can('trading.statements.review'),
             ],
         ]);
     }
