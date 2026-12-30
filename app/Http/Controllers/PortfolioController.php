@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Currency;
 use App\Models\InvestmentPortfolio;
 use App\Models\InvestorProfile;
+use App\Models\InvestorOrganisationMembership;
 use App\Models\MarketInstrument;
 use App\Services\InvestmentPortfolioService;
 use App\Services\PortfolioPositionSnapshotService;
