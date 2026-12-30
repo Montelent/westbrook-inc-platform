@@ -52,4 +52,9 @@ class TradeExecutionFillReport extends Model
     {
         return $this->hasOne(TradeExecutionSettlementReport::class, 'execution_fill_report_id');
     }
+
+    public function settlement(): HasOne
+    {
+        return $this->hasOne(TradeExecutionSettlementReport::class, 'execution_fill_report_id');
+    }
 }
