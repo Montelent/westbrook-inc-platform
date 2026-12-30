@@ -28,8 +28,11 @@ class PortfolioController
         $query = InvestmentPortfolio::query()
             ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name', 'reviewer:id,name'])
             ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(30)])
-            ->with(['valuations' => fn ($valuations) => $valuations->latest('generated_at')->limit(5)])
             ->latest();
+
+        if ($user->can('portfolio.valuation.read')) {
+            $query->with(['valuations' => fn ($valuations) => $valuations->latest('generated_at')->limit(5)]);
+        }
 
         if (! $canReadAll) {
             $profile = InvestorProfile::query()->where('user_id', $user->id)->first();
@@ -56,6 +59,7 @@ class PortfolioController
                 'reviewPositions' => $user->can('portfolio.positions.review'),
                 'approve' => $user->can('portfolio.approve'),
                 'runValuation' => $user->can('portfolio.valuation.run'),
+                'readValuations' => $user->can('portfolio.valuation.read'),
                 'readAll' => $canReadAll,
             ],
         ]);
