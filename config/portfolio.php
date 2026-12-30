@@ -13,5 +13,6 @@ return [
     */
     'valuation' => [
         'position_max_age_days' => (int) env('PORTFOLIO_POSITION_MAX_AGE_DAYS', 1),
+        'fx_max_age_hours' => (int) env('PORTFOLIO_FX_MAX_AGE_HOURS', 24),
     ],
 ];
