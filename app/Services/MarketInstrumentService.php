@@ -15,6 +15,9 @@ class MarketInstrumentService
     {
         abort_unless($actor->hasPermissionTo('market.instruments.manage') || $actor->hasRole('super-admin'), 403);
         abort_unless($actor->status === 'active', 403);
+        $input['quote_currency_code'] = is_string($input['quote_currency_code'] ?? null)
+            ? strtoupper(trim($input['quote_currency_code']))
+            : ($input['quote_currency_code'] ?? null);
         $data = validator($input, [
             'symbol' => ['required', 'string', 'min:1', 'max:40', 'regex:/^[A-Za-z0-9._:\/-]+$/'],
             'name' => ['required', 'string', 'min:2', 'max:180'],
