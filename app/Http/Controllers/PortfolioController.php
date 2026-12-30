@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\Currency;
-use App\\Models\\InvestmentPortfolio;
-use App\\Models\\InvestorProfile;
-use App\\Models\\MarketInstrument;
-use App\\Services\\InvestmentPortfolioService;
-use App\\Services\\PortfolioPositionSnapshotService;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Models\Currency;
+use App\Models\InvestmentPortfolio;
+use App\Models\InvestorProfile;
+use App\Models\MarketInstrument;
+use App\Services\InvestmentPortfolioService;
+use App\Services\PortfolioPositionSnapshotService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PortfolioController
 {
