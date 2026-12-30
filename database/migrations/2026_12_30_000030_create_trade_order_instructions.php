@@ -64,7 +64,7 @@ BEGIN
         RAISE EXCEPTION 'Trade order instructions are retained for audit and cannot be deleted';
     END IF;
 
-    IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.status = 'approved' AND OLD.status = 'in_review') THEN
+    IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.status IN ('in_review','approved')) THEN
         SELECT * INTO assignment_row FROM trader_mandate_assignments WHERE id = NEW.trader_mandate_assignment_id FOR UPDATE;
         SELECT status INTO profile_status FROM trader_profiles WHERE id = NEW.trader_profile_id FOR UPDATE;
         SELECT * INTO mandate_row FROM trading_mandates WHERE id = NEW.trading_mandate_id FOR UPDATE;
@@ -80,7 +80,7 @@ BEGIN
             OR profile_status <> 'approved'
             OR mandate_row.status <> 'approved'
             OR portfolio_status <> 'active'
-            OR instrument_row.status <> 'active'
+            OR NOT instrument_row.is_active
             OR instrument_row.quote_currency_code <> NEW.currency_code THEN
             RAISE EXCEPTION 'Trade instruction requires an active portfolio-bound trader mandate and an eligible instrument';
         END IF;
@@ -89,12 +89,19 @@ BEGIN
             SELECT 1
             FROM json_array_elements_text(mandate_row.permitted_instruments) AS permitted(value)
             WHERE lower(permitted.value) IN (lower(instrument_row.asset_class), lower(instrument_row.symbol))
+                OR (instrument_row.asset_class = 'equity' AND lower(permitted.value) = 'equities')
+                OR (instrument_row.asset_class = 'fund' AND lower(permitted.value) = 'funds')
+                OR (instrument_row.asset_class = 'bond' AND lower(permitted.value) IN ('bonds','fixed_income','fixed income'))
+                OR (instrument_row.asset_class = 'index' AND lower(permitted.value) IN ('indices','indexes'))
+                OR (instrument_row.asset_class = 'fx_pair' AND lower(permitted.value) IN ('fx','fx_pairs','currency_pairs'))
+                OR (instrument_row.asset_class = 'commodity' AND lower(permitted.value) = 'commodities')
+                OR (instrument_row.asset_class = 'crypto' AND lower(permitted.value) IN ('cryptocurrencies','digital_assets'))
         ) THEN
             RAISE EXCEPTION 'Instrument is outside the approved trading mandate';
         END IF;
     END IF;
 
-    RETURN COALESCE(NEW, OLD);
+    RETURN NEW;
 END;
 $fn$ LANGUAGE plpgsql;
 
