@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { Head, router, useForm } from '@inertiajs/vue3';
+
+type Currency = { code: string; name: string };
+type EventReview = { decision: string; note: string; reviewer?: { name: string } };
+type CalendarEvent = { uuid: string; event_type: string; title: string; description: string; country_code: string | null; currency_code: string | null; scheduled_at: string; is_all_day: boolean; impact: string; source_type: string; source_reference: string; status: string; creator?: { name: string }; review?: EventReview | null };
+const props = defineProps<{ events: CalendarEvent[]; currencies: Currency[]; filters: { from?: string; to?: string; event_type?: string }; permissions: { manage: boolean; review: boolean } }>();
+const filterForm = useForm({ from: props.filters.from || '', to: props.filters.to || '', event_type: props.filters.event_type || '' });
+const eventForm = useForm({ event_type: 'economic_release', title: '', description: '', country_code: 'US', currency_code: '', scheduled_at: new Date().toISOString(), is_all_day: false, impact: 'medium', source_type: 'manual', source_reference: '', payload_hash: '' });
+function applyFilters() { filterForm.get('/market-calendar', { preserveScroll: true, preserveState: true }); }
+function createEvent() { eventForm.post('/market-calendar', { preserveScroll: true, onSuccess: () => eventForm.reset() }); }
+function reviewEvent(event: CalendarEvent, decision: 'accept' | 'quarantine') {
+    const note = window.prompt('Enter independent event review rationale (8+ characters):');
+    if (!note || note.trim().length < 8) return;
+    router.post('/market-calendar/' + event.uuid + '/review', { decision, note }, { preserveScroll: true });
+}
+function cancelEvent(event: CalendarEvent) {
+    const note = window.prompt('Enter cancellation reason (8+ characters):');
+    if (!note || note.trim().length < 8) return;
+    router.post('/market-calendar/' + event.uuid + '/cancel', { note }, { preserveScroll: true });
+}
+</script>
+
+<template>
+    <Head title="Market and investment calendar" />
+    <main class="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-8">
+        <div class="mx-auto max-w-7xl space-y-8">
+            <header>
+                <a href="/management" class="text-sm text-emerald-300">← Workspace</a>
+                <h1 class="mt-4 text-3xl font-semibold">Market and investment calendar</h1>
+                <p class="mt-2 max-w-3xl text-sm text-slate-400">Track manually sourced economic releases, central-bank events, earnings, market holidays and investment maturities. Events are independently reviewed before trader visibility.</p>
+                <p class="mt-2 text-xs text-amber-300">No live economic calendar or market-event provider is connected. Verify all event details with the originating institution.</p>
+            </header>
+
+            <section class="rounded-xl border border-slate-800 bg-slate-900 p-4"><h2 class="font-semibold">Filter events</h2><div class="mt-3 grid gap-2 sm:grid-cols-4"><input v-model="filterForm.from" type="date" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs" /><input v-model="filterForm.to" type="date" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs" /><select v-model="filterForm.event_type" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs"><option value="">All event types</option><option value="economic_release">Economic release</option><option value="central_bank">Central bank</option><option value="earnings">Earnings</option><option value="market_holiday">Market holiday</option><option value="investment_maturity">Investment maturity</option></select><button @click="applyFilters" class="rounded bg-indigo-700 px-3 py-2 text-xs">Apply filters</button></div></section>
+
+            <section v-if="permissions.manage" class="rounded-xl border border-slate-800 bg-slate-900 p-5"><h2 class="text-lg font-semibold">Record calendar event</h2><form class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" @submit.prevent="createEvent"><select v-model="eventForm.event_type" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs"><option value="economic_release">Economic release</option><option value="central_bank">Central bank</option><option value="earnings">Earnings</option><option value="market_holiday">Market holiday</option><option value="investment_maturity">Investment maturity</option></select><input v-model="eventForm.title" required maxlength="180" placeholder="Event title" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs" /><input v-model="eventForm.country_code" maxlength="2" placeholder="Country code (ISO-2)" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs uppercase" /><select v-model="eventForm.currency_code" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs"><option value="">No currency</option><option v-for="currency in currencies" :key="currency.code" :value="currency.code">{{ currency.code }} · {{ currency.name }}</option></select><input v-model="eventForm.scheduled_at" type="text" required placeholder="Scheduled time (ISO-8601 with timezone)" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs" /><select v-model="eventForm.impact" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs"><option value="low">Low impact</option><option value="medium">Medium impact</option><option value="high">High impact</option><option value="critical">Critical impact</option></select><select v-model="eventForm.source_type" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs"><option value="manual">Manual</option><option value="public_notice">Public notice</option><option value="provider_report">Provider report</option></select><input v-model="eventForm.source_reference" required maxlength="180" placeholder="Source reference" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs" /><input v-model="eventForm.payload_hash" required minlength="64" maxlength="64" pattern="[a-f0-9]{64}" placeholder="Source SHA-256" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs" /><label class="flex items-center gap-2 text-xs text-slate-400"><input v-model="eventForm.is_all_day" type="checkbox" />All-day event</label><textarea v-model="eventForm.description" required minlength="8" maxlength="1000" placeholder="Event details and relevance" class="rounded border border-slate-700 bg-slate-950 p-2 text-xs sm:col-span-2 lg:col-span-3"></textarea><button :disabled="eventForm.processing" class="rounded bg-indigo-700 px-3 py-2 text-xs sm:col-span-2 lg:col-span-3">Record event for independent review</button></form></section>
+
+            <section class="space-y-3"><article v-for="event in events" :key="event.uuid" class="rounded-xl border border-slate-800 bg-slate-900 p-5"><div class="flex flex-wrap justify-between gap-3"><div><p class="font-mono text-xs text-slate-500">{{ event.event_type }} · {{ event.country_code || 'Global' }} · {{ event.currency_code || 'All currencies' }}</p><h2 class="mt-1 text-lg font-semibold">{{ event.title }}</h2><p class="mt-1 text-sm text-slate-400">{{ event.description }}</p></div><div class="flex gap-2 text-xs"><span class="rounded border border-slate-700 px-2 py-1">{{ event.impact }}</span><span class="rounded border border-slate-700 px-2 py-1">{{ event.review?.decision || 'awaiting review' }}</span></div></div><p class="mt-3 text-xs text-slate-500">{{ event.is_all_day ? 'All day · ' : '' }}{{ event.scheduled_at }} · {{ event.status }} · Source {{ event.source_reference }} · Recorded by {{ event.creator?.name }}</p><p v-if="event.review?.note" class="mt-1 text-xs text-slate-400">Review: {{ event.review.note }} · {{ event.review.reviewer?.name }}</p><div v-if="permissions.review && !event.review" class="mt-3 flex gap-2"><button @click="reviewEvent(event, 'accept')" class="rounded bg-emerald-700 px-3 py-1.5 text-xs">Accept event</button><button @click="reviewEvent(event, 'quarantine')" class="rounded bg-rose-800 px-3 py-1.5 text-xs">Quarantine</button></div><button v-if="permissions.manage && event.status === 'scheduled'" @click="cancelEvent(event)" class="mt-3 rounded border border-rose-800 px-3 py-1.5 text-xs text-rose-300">Cancel event</button></article><p v-if="!events.length" class="rounded-xl border border-slate-800 p-5 text-sm text-slate-500">No events match the selected filters.</p></section>
+        </div>
+    </main>
+</template>
