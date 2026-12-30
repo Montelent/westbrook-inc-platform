@@ -96,6 +96,11 @@ class TradeOrderInstruction extends Model
         return $this->belongsTo(User::class, 'cancelled_by');
     }
 
+    public function complianceClearances(): HasMany
+    {
+        return $this->hasMany(TradeOrderComplianceClearance::class, 'trade_order_instruction_id')->latest('assessed_at');
+    }
+
     public function preTradeAssessments(): HasMany
     {
         return $this->hasMany(TradeOrderPreTradeAssessment::class, 'trade_order_instruction_id')->latest('assessed_at');
