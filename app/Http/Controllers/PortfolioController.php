@@ -31,9 +31,16 @@ class PortfolioController
         abort_unless($canReadAll || $canReadOwn, 403);
 
         $query = InvestmentPortfolio::query()
-            ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name', 'reviewer:id,name'])
-            ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(30)])
+            ->with(['investorProfile:id,uuid,investor_code,user_id,legal_name,status', 'investorProfile.user:id,name,email', 'baseCurrency:code,name'])
             ->latest();
+
+        if ($canReadAll) {
+            $query->with(['reviewer:id,name'])
+                ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(30)]);
+        } else {
+            $query->where('status', 'active')
+                ->with(['positions' => fn ($positions) => $positions->with(['instrument:id,uuid,symbol,name,asset_class,quote_currency_code', 'review'])->latest('as_of_date')->limit(100)]);
+        }
 
         if ($user->can('portfolio.valuation.read')) {
             $query->with(['valuations' => fn ($valuations) => $valuations->with(['lines.instrument:id,symbol,name', 'lines.referenceRate:id,base_currency_code,quote_currency_code,rate,effective_at', 'review'])->latest('generated_at')->limit(5)]);
@@ -46,6 +53,43 @@ class PortfolioController
         }
 
         $portfolios = $query->paginate(25)->withQueryString();
+
+        if (! $canReadAll) {
+            $portfolios->getCollection()->each(function (InvestmentPortfolio $portfolio): void {
+                $portfolio->makeHidden(['created_by', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at']);
+                $visiblePositions = $portfolio->positions
+                    ->groupBy('instrument_id')
+                    ->flatMap(function ($snapshots) {
+                        $latestDate = $snapshots->first()->as_of_date->toDateString();
+                        $latest = $snapshots->filter(fn ($snapshot) => $snapshot->as_of_date->toDateString() === $latestDate);
+                        if ($latest->count() !== 1) {
+                            return [];
+                        }
+
+                        $snapshot = $latest->first();
+                        if ($snapshot->review?->decision !== 'accepted' || $snapshot->review->reviewed_at->gt(now())) {
+                            return [];
+                        }
+
+                        return [[
+                            'uuid' => $snapshot->uuid,
+                            'as_of_date' => $snapshot->as_of_date->toDateString(),
+                            'quantity' => (string) $snapshot->quantity,
+                            'quality_status' => 'accepted',
+                            'review' => ['decision' => 'accepted'],
+                            'instrument' => [
+                                'uuid' => $snapshot->instrument->uuid,
+                                'symbol' => $snapshot->instrument->symbol,
+                                'name' => $snapshot->instrument->name,
+                                'asset_class' => $snapshot->instrument->asset_class,
+                                'quote_currency_code' => $snapshot->instrument->quote_currency_code,
+                            ],
+                        ]];
+                    });
+                $portfolio->setRelation('positions', $visiblePositions->values());
+            });
+        }
+
         if ($user->can('portfolio.valuation.read')) {
             $portfolios->getCollection()->each(function (InvestmentPortfolio $portfolio) use ($analytics): void {
                 $portfolio->setAttribute('valuation_analytics', $analytics->forPortfolio($portfolio));
