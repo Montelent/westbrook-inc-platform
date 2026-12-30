@@ -140,6 +140,7 @@ class InvestorOrganisationService
             $membership = InvestorOrganisationMembership::query()->with('organisation')->lockForUpdate()->where('uuid', $membershipUuid)->firstOrFail();
             abort_unless($membership->status === 'approved' && $membership->organisation->status === 'approved'
                 && $membership->organisation->primaryProfile()->where('status', 'approved')->exists(), 409, 'Only active approved memberships can be recertified.');
+            abort_unless($decision !== 'revoke' || $membership->access_role !== 'owner', 409, 'The primary owner cannot be revoked until an ownership-transfer workflow is completed.');
             abort_unless(! $membership->organisation->memberships()->where('user_id', $actor->id)->where('status', 'approved')->exists(), 403, 'An organisation member cannot independently recertify their own organisation access.');
             abort_unless(! $membership->accessReviews()->where('cycle_key', $cycle)->exists(), 409, 'This membership has already been reviewed in the current access-review cycle.');
 
@@ -187,6 +188,7 @@ class InvestorOrganisationService
             'pendingAccessReviews' => $actor->can('investor.organisations.access-review')
                 ? InvestorOrganisationMembership::query()->with(['organisation','user:id,name,email'])
                     ->where('status','approved')->whereHas('organisation', fn ($q) => $q->where('status','approved')->whereHas('primaryProfile', fn ($p) => $p->where('status','approved')))
+                    ->whereDoesntHave('organisation.memberships', fn ($q) => $q->where('user_id', $actor->id)->where('status', 'approved'))
                     ->whereDoesntHave('accessReviews', fn ($q) => $q->where('cycle_key', $cycle))
                     ->latest()->limit(250)->get()
                 : [],
