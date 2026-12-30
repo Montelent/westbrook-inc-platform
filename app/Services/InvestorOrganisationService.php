@@ -129,6 +129,48 @@ class InvestorOrganisationService
         });
     }
 
+    public function recertify(string $membershipUuid, string $decision, string $note, User $actor, Request $request): InvestorOrganisationAccessReview
+    {
+        $this->authorize($actor, 'investor.organisations.access-review');
+        abort_unless(in_array($decision, ['retain','revoke'], true) && strlen(trim($note)) >= 8 && strlen($note) <= 500, 422);
+        $cycle = now()->format('Y').(now()->month <= 6 ? '-H1' : '-H2');
+
+        return DB::transaction(function () use ($membershipUuid, $decision, $note, $actor, $request, $cycle): InvestorOrganisationAccessReview {
+            $membership = InvestorOrganisationMembership::query()->with('organisation')->lockForUpdate()->where('uuid', $membershipUuid)->firstOrFail();
+            abort_unless($membership->status === 'approved' && $membership->organisation->status === 'approved'
+                && $membership->organisation->primaryProfile()->where('status', 'approved')->exists(), 409, 'Only active approved memberships can be recertified.');
+            abort_unless(! $membership->organisation->memberships()->where('user_id', $actor->id)->where('status', 'approved')->exists(), 403, 'An organisation member cannot independently recertify their own organisation access.');
+            abort_unless(! $membership->accessReviews()->where('cycle_key', $cycle)->exists(), 409, 'This membership has already been reviewed in the current access-review cycle.');
+
+            $review = InvestorOrganisationAccessReview::create([
+                'uuid' => (string) Str::uuid(),
+                'organisation_membership_id' => $membership->id,
+                'cycle_key' => $cycle,
+                'decision' => $decision,
+                'note' => trim($note),
+                'reviewed_by' => $actor->id,
+                'reviewed_at' => now(),
+            ]);
+            if ($decision === 'revoke') {
+                $membership->forceFill([
+                    'status' => 'revoked',
+                    'revoked_by' => $actor->id,
+                    'revoked_at' => now(),
+                    'revocation_reason' => trim($note),
+                ])->save();
+            }
+            app(GovernanceAudit::class)->record($request, $actor->id, $membership->user_id, 'investor.organisation.access.'.$decision, 'Institutional organisation membership access recertified.', null, [
+                'organisation_uuid' => $membership->organisation->uuid,
+                'membership_uuid' => $membership->uuid,
+                'access_review_uuid' => $review->uuid,
+                'cycle_key' => $cycle,
+                'decision' => $decision,
+                'note' => trim($note),
+            ]);
+            return $review;
+        });
+    }
+
     public function workspace(User $actor): array
     {
         $memberships = InvestorOrganisationMembership::query()
@@ -137,8 +179,16 @@ class InvestorOrganisationService
                 $query->where('user_id', $actor->id)->orWhereHas('organisation', fn ($org) => $org->where('created_by', $actor->id));
             })
             ->latest()->get();
+        $cycle = now()->format('Y').(now()->month <= 6 ? '-H1' : '-H2');
         return [
             'memberships' => $memberships,
+            'accessReviewCycle' => $cycle,
+            'pendingAccessReviews' => $actor->can('investor.organisations.access-review')
+                ? InvestorOrganisationMembership::query()->with(['organisation','user:id,name,email'])
+                    ->where('status','approved')->whereHas('organisation', fn ($q) => $q->where('status','approved')->whereHas('primaryProfile', fn ($p) => $p->where('status','approved')))
+                    ->whereDoesntHave('accessReviews', fn ($q) => $q->where('cycle_key', $cycle))
+                    ->latest()->limit(250)->get()
+                : [],
             'pendingOrganisations' => $actor->can('investor.organisations.review')
                 ? InvestorOrganisationAccount::query()->with(['primaryProfile','creator:id,name,email','memberships.user:id,name,email'])->where('status','in_review')->latest()->limit(100)->get()
                 : [],
