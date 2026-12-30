@@ -100,4 +100,9 @@ class TradeOrderInstruction extends Model
     {
         return $this->hasMany(TradeOrderPreTradeAssessment::class, 'trade_order_instruction_id')->latest('assessed_at');
     }
+
+    public function preTradeRiskAssessments(): HasMany
+    {
+        return $this->hasMany(TradeOrderPreTradeRiskAssessment::class, 'trade_order_instruction_id')->latest('assessed_at');
+    }
 }
