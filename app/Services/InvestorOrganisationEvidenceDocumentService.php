@@ -37,7 +37,7 @@ class InvestorOrganisationEvidenceDocumentService
                 ->whereIn('organisation_account_id',$organisationIds)->whereIn('status',['in_review','accepted'])->latest()->limit(200)->get(),
             'pendingReviews' => $actor->can('investor.organisations.evidence.documents.review')
                 ? InvestorOrganisationEvidenceDocument::with(['organisation:id,uuid,organisation_code,legal_name','evidence:id,description,evidence_type','uploader:id,name'])
-                    ->where('scan_status','pending')->latest()->limit(100)->get() : [],
+                    ->whereIn('scan_status',['pending','review_required'])->latest()->limit(100)->get() : [],
         ];
     }
 
