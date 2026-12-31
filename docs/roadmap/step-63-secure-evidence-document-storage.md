@@ -2,8 +2,7 @@
 
 ## Delivered
 - Private evidence document storage using Laravel's filesystem abstraction.
-- Shared-hosting default: local private storage rooted at \`storage/app/private/evidence\`, outside the public web root and without a public storage symlink.
-- Optional private S3-compatible disk configuration for deployments with object-storage credentials.
+- Shared-hosting default: local private storage rooted at `storage/app/private/evidence`, outside the public web root and without a public storage symlink.
 - Upload restrictions: PDF, JPEG and PNG only, maximum 10 MB per request; server-side MIME detection and SHA-256 content digest.
 - Random storage object names, sanitised original filenames, organisation/evidence-scoped directories and immutable version records.
 - New uploads are quarantined and cannot be downloaded while scan status is pending.
@@ -14,16 +13,12 @@
 
 ## Shared-hosting configuration
 Default:
-\`\`\`dotenv
+```dotenv
 EVIDENCE_STORAGE_DISK=evidence_private
-\`\`\`
-The local private disk stores files under \`storage/app/private/evidence\`. Ensure the PHP/web application user can write to that directory and that it is not mapped to a public URL. Backups of this directory must be encrypted and access-controlled.
+```
+The local private disk stores files under `storage/app/private/evidence`. Ensure the PHP/web application user can write to that directory and that it is not mapped to a public URL. Backups of this directory must be encrypted and access-controlled.
 
-Optional object storage:
-- Set \`EVIDENCE_STORAGE_DISK=evidence_s3\`.
-- Configure the \`EVIDENCE_AWS_*\` values in the deployment environment.
-- Use a private bucket with public access blocked and server-side encryption enabled.
-- Do not commit credentials to the repository.
+Object-storage integration is intentionally deferred. The filesystem abstraction keeps a future private object-storage adapter possible, but no S3 driver dependency is installed in this shared-hosting baseline.
 
 The PHP runtime and web server must allow uploads up to 10 MB plus multipart overhead. Hosting-level request limits may be lower than the application limit.
 
