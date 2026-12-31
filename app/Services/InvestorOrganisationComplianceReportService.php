@@ -11,9 +11,9 @@ class InvestorOrganisationComplianceReportService
  {
   abort_unless($actor->status==='active'&&$actor->can('investor.organisations.compliance.reports.read'),403);
   [$start,$end]=$this->range($from,$to);
-  $orgIds=$actor->investorOrganisationMemberships()->where('status','approved')->pluck('organisation_account_id');
-  $obligations=InvestorOrganisationObligation::query()->whereIn('organisation_account_id',$orgIds)->whereBetween('created_at',[$start,$end->copy()->endOfDay()])->with(['organisation:id,uuid,organisation_code','responsible:id,name','submitter:id,name','reviewer:id,name','evidence:id,uuid,evidence_type,status'])->orderBy('due_date')->limit(5000)->get();
-  $exceptions=InvestorOrganisationComplianceException::query()->whereIn('organisation_account_id',$orgIds)->whereBetween('created_at',[$start,$end->copy()->endOfDay()])->with(['organisation:id,uuid,organisation_code','obligation:id,uuid,title','assignee:id,name','opener:id,name','resolver:id,name'])->withCount('reviews')->latest()->limit(5000)->get();
+  $membershipScope=fn($q)=>$q->where('user_id',$actor->id)->where('status','approved');
+  $obligations=InvestorOrganisationObligation::query()->whereHas('organisation.memberships',$membershipScope)->whereBetween('created_at',[$start,$end->copy()->endOfDay()])->with(['organisation:id,uuid,organisation_code','responsible:id,name','submitter:id,name','reviewer:id,name','evidence:id,uuid,evidence_type,status'])->orderBy('due_date')->limit(5000)->get();
+  $exceptions=InvestorOrganisationComplianceException::query()->whereHas('organisation.memberships',$membershipScope)->whereBetween('created_at',[$start,$end->copy()->endOfDay()])->with(['organisation:id,uuid,organisation_code','obligation:id,uuid,title','assignee:id,name','opener:id,name','resolver:id,name'])->withCount('reviews')->latest()->limit(5000)->get();
   return ['from'=>$start->toDateString(),'to'=>$end->toDateString(),'obligations'=>$obligations,'exceptions'=>$exceptions,'summary'=>['obligations'=>$obligations->count(),'accepted'=>$obligations->where('status','accepted')->count(),'pending_review'=>$obligations->where('status','in_review')->count(),'overdue_exceptions'=>$exceptions->where('exception_type','overdue')->count(),'open_exceptions'=>$exceptions->whereIn('status',['open','in_review'])->count(),'resolved_exceptions'=>$exceptions->whereIn('status',['resolved','accepted'])->count()]];
  }
  public function csv(User $actor,string $from,string $to):StreamedResponse
