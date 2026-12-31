@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\InvestorAccountController;
+use App\Http\Controllers\InvestorOrganisationEvidenceController;
+use App\Http\Controllers\InvestorOrganisationControlController;
 use App\Http\Controllers\InvestmentProjectionController;
 use App\Http\Controllers\MarketDataController;
 use App\Http\Controllers\Management\AuditLogController;
@@ -151,7 +153,13 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::post('/risk/observations/{observation}/review', [RiskController::class, 'reviewObservation'])->middleware('can:risk.observations.review')->name('risk.observations.review');
         Route::get('/operations', fn () => Inertia::render('Portals/Operations'))->middleware('can:operations.access')->name('operations.home');
         Route::get('/investor', [InvestorAccountController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.home');
-        Route::get('/investor/organisations', [InvestorOrganisationController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisations.index');\n        Route::get('/investor/organisation-evidence', [InvestorOrganisationEvidenceController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisation-evidence.index');\n        Route::post('/investor/organisations/{organisation}/evidence', [InvestorOrganisationEvidenceController::class, 'submit'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.organisation-evidence.submit');\n        Route::post('/investor/management/organisation-evidence/{evidence}/review', [InvestorOrganisationEvidenceController::class, 'review'])->middleware(['can:investor.organisations.evidence.review', 'throttle:20,1'])->name('investor.organisation-evidence.review');
+        Route::get('/investor/organisations', [InvestorOrganisationController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisations.index');
+        Route::get('/investor/organisation-evidence', [InvestorOrganisationEvidenceController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisation-evidence.index');
+        Route::get('/investor/organisation-control', [InvestorOrganisationControlController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisation-control.index');
+        Route::post('/investor/organisations/{organisation}/control-parties', [InvestorOrganisationControlController::class, 'declare'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.organisation-control.declare');
+        Route::post('/investor/management/organisation-control/{party}/review', [InvestorOrganisationControlController::class, 'review'])->middleware(['can:investor.organisations.control.review', 'throttle:20,1'])->name('investor.organisation-control.review');
+        Route::post('/investor/organisations/{organisation}/evidence', [InvestorOrganisationEvidenceController::class, 'submit'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.organisation-evidence.submit');
+        Route::post('/investor/management/organisation-evidence/{evidence}/review', [InvestorOrganisationEvidenceController::class, 'review'])->middleware(['can:investor.organisations.evidence.review', 'throttle:20,1'])->name('investor.organisation-evidence.review');
         Route::post('/investor/organisations', [InvestorOrganisationController::class, 'create'])->middleware(['can:investor.organisations.manage.own', 'throttle:5,1'])->name('investor.organisations.create');
         Route::post('/investor/organisations/{organisation}/members', [InvestorOrganisationController::class, 'requestMember'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.organisations.members.create');
         Route::post('/investor/organisations/memberships/{membership}/revoke', [InvestorOrganisationController::class, 'revokeMember'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.organisations.members.revoke');
