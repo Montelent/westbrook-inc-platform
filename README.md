@@ -108,6 +108,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 60 — Institutional compliance monitoring and escalation](docs/roadmap/step-60-compliance-monitoring-escalation.md)
 - [Step 61 — Institutional compliance reporting and audit evidence exports](docs/roadmap/step-61-compliance-reporting-audit-exports.md)
 - [Step 62 — Institutional evidence retention and records governance](docs/roadmap/step-62-evidence-retention-records-governance.md)
+- [Step 63 — Institutional document storage and secure evidence access](docs/roadmap/step-63-secure-evidence-document-storage.md)
 
 ## Important financial and regulatory boundary
 

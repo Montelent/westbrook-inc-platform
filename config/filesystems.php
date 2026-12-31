@@ -2,6 +2,7 @@
 
 return [
     'default' => env('FILESYSTEM_DISK', 'local'),
+    'evidence_disk' => env('EVIDENCE_STORAGE_DISK', 'evidence_private'),
     'disks' => [
         'local' => [
             'driver' => 'local',
@@ -9,6 +10,13 @@ return [
             'serve' => false,
             'throw' => false,
             'report' => false,
+        ],
+        'evidence_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/evidence'),
+            'serve' => false,
+            'throw' => true,
+            'report' => true,
         ],
         'public' => [
             'driver' => 'local',
