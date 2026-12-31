@@ -67,7 +67,8 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 19 — Market-data foundation](docs/roadmap/step-19-market-data-foundation.md)
 - [Step 20 — Market-data quality and freshness governance](docs/roadmap/step-20-market-data-quality-governance.md)
 - [Step 21 — Provider adapter contract and import orchestration](docs/roadmap/step-21-provider-adapter-contract.md)
-- [Step 22 — Market-data freshness controls](docs/roadmap/step-22-market-data-freshness-controls.md)\n- [Step 23 — Institutional portfolio modelling foundation](docs/roadmap/step-23-portfolio-modelling-foundation.md)
+- [Step 22 — Market-data freshness controls](docs/roadmap/step-22-market-data-freshness-controls.md)
+- [Step 23 — Institutional portfolio modelling foundation](docs/roadmap/step-23-portfolio-modelling-foundation.md)
 - [Step 24 — Portfolio position review governance](docs/roadmap/step-24-portfolio-position-governance.md)
 - [Step 25 — Portfolio activation governance](docs/roadmap/step-25-portfolio-activation-governance.md)
 - [Step 26 — Indicative portfolio valuation runs](docs/roadmap/step-26-indicative-portfolio-valuation.md)
@@ -99,8 +100,11 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 52 — Financial intelligence foundation](docs/roadmap/step-52-financial-intelligence-foundation.md)
 - [Step 53 — Market calendar foundation](docs/roadmap/step-53-market-calendar-foundation.md)
 - [Step 54 — Institutional investor organisation accounts](docs/roadmap/step-54-institutional-investor-organisations.md)
-- [Step 55 — Organisation access recertification](docs/roadmap/step-55-organisation-access-recertification.md)\n- [Step 56 — Institutional organisation evidence register](docs/roadmap/step-56-organisation-evidence-register.md)
-- [Step 57 — Institutional ownership and control register](docs/roadmap/step-57-ownership-control-register.md)\n- [Step 58 — Institutional ownership change management](docs/roadmap/step-58-ownership-change-management.md)
+- [Step 55 — Organisation access recertification](docs/roadmap/step-55-organisation-access-recertification.md)
+- [Step 56 — Institutional organisation evidence register](docs/roadmap/step-56-organisation-evidence-register.md)
+- [Step 57 — Institutional ownership and control register](docs/roadmap/step-57-ownership-control-register.md)
+- [Step 58 — Institutional ownership change management](docs/roadmap/step-58-ownership-change-management.md)
+- [Step 59 — Institutional governance and compliance obligations register](docs/roadmap/step-59-institutional-obligations-register.md)
 
 ## Important financial and regulatory boundary
 
