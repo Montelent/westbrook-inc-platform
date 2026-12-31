@@ -99,7 +99,7 @@ class InvestorOrganisationEvidenceDocumentService
         }
         DB::transaction(function () use ($uuid,$decision,$scanMethod,$scanReference,$note,$actor,$request): void {
             $document=InvestorOrganisationEvidenceDocument::with('organisation')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();
-            abort_unless($document->scan_status==='pending' && $document->uploaded_by!==$actor->id,409);
+            abort_unless(in_array($document->scan_status,['pending','review_required'],true) && $document->uploaded_by!==$actor->id,409);
             abort_unless(! $document->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
             $document->forceFill([
                 'scan_status'=>$decision,'document_status'=>$decision==='clean'?'available':'quarantined',
