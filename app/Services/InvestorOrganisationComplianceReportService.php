@@ -20,11 +20,16 @@ class InvestorOrganisationComplianceReportService
  {
   $data=$this->report($actor,$from,$to);$filename='westbrook-compliance-report-'.$data['from'].'-'.$data['to'].'.csv';
   return response()->streamDownload(function()use($data):void{
-   $out=fopen('php://output','w');fputcsv($out,['Record type','Organisation code','Record UUID','Related obligation','Type','Status','Severity','Title or summary','Jurisdiction','Due date','Responsible / assigned','Submitted / opened by','Reviewed / resolved by','Review count','Evidence reference','Created at','Resolved at']);
-   foreach($data['obligations'] as $o)fputcsv($out,['obligation',$o->organisation?->organisation_code,$o->uuid,'',$o->obligation_type,$o->status,'',$o->title,$o->jurisdiction,$o->due_date?->toDateString(),$o->responsible?->name,$o->submitter?->name,$o->reviewer?->name,'',$o->evidence?->uuid,$o->created_at?->toIso8601String(),'']);
-   foreach($data['exceptions'] as $e)fputcsv($out,['exception',$e->organisation?->organisation_code,$e->uuid,$e->obligation?->title,$e->exception_type,$e->status,$e->severity,$e->summary,'','','',$e->opener?->name,$e->resolver?->name,$e->reviews_count,'',$e->created_at?->toIso8601String(),$e->resolved_at?->toIso8601String()]);
+   $out=fopen('php://output','w');$this->writeCsvRow($out,['Record type','Organisation code','Record UUID','Related obligation','Type','Status','Severity','Title or summary','Jurisdiction','Due date','Responsible / assigned','Submitted / opened by','Reviewed / resolved by','Review count','Evidence reference','Created at','Resolved at']);
+   foreach($data['obligations'] as $o)$this->writeCsvRow($out,['obligation',$o->organisation?->organisation_code,$o->uuid,'',$o->obligation_type,$o->status,'',$o->title,$o->jurisdiction,$o->due_date?->toDateString(),$o->responsible?->name,$o->submitter?->name,$o->reviewer?->name,'',$o->evidence?->uuid,$o->created_at?->toIso8601String(),'']);
+   foreach($data['exceptions'] as $e)$this->writeCsvRow($out,['exception',$e->organisation?->organisation_code,$e->uuid,$e->obligation?->title,$e->exception_type,$e->status,$e->severity,$e->summary,'','','',$e->opener?->name,$e->resolver?->name,$e->reviews_count,'',$e->created_at?->toIso8601String(),$e->resolved_at?->toIso8601String()]);
    fclose($out);
   },$filename,['Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'no-store, private']);
+ }
+ private function writeCsvRow($stream,array $values):void
+ {
+  $safe=array_map(function($value){if(!is_string($value))return $value;return preg_match('/^[\\s]*[=+@\\-]/u',$value)?"'".$value:$value;},$values);
+  fputcsv($stream,$safe);
  }
  private function range(?string $from,?string $to):array
  {
