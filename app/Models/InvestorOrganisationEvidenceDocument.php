@@ -9,6 +9,8 @@ use LogicException;
 
 class InvestorOrganisationEvidenceDocument extends Model
 {
+    protected $hidden = ['storage_disk', 'storage_path'];
+
     protected $fillable = [
         'uuid','organisation_account_id','organisation_evidence_id','version','storage_disk','storage_path',
         'original_filename','detected_mime','extension','size_bytes','content_sha256','scan_status','scan_method','scan_reference',
@@ -28,7 +30,7 @@ class InvestorOrganisationEvidenceDocument extends Model
             if (count(array_diff($dirty, $allowed)) > 0) {
                 throw new LogicException('Stored document identity and content metadata are immutable.');
             }
-            $review = $document->getOriginal('scan_status') === 'pending'
+            $review = in_array($document->getOriginal('scan_status'), ['pending','review_required'], true)
                 && in_array($document->scan_status, ['clean','infected','review_required'], true)
                 && $document->reviewed_by !== null && $document->reviewed_at !== null
                 && strlen(trim((string) $document->review_note)) >= 8
