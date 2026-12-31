@@ -22,7 +22,7 @@ function review(item: Evidence, decision: 'accepted' | 'quarantined' | 'rejected
     <Head title="Institutional organisation evidence" />
     <main class="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-8">
         <div class="mx-auto max-w-6xl space-y-8">
-            <header><a href="/investor/organisation-control" class="ml-4 text-sm text-cyan-300">Ownership and control →</a><a href="/investor/organisations" class="text-sm text-emerald-300">← Institutional organisations</a><h1 class="mt-4 text-3xl font-semibold">Organisation evidence register</h1><p class="mt-2 max-w-3xl text-sm text-slate-400">Record evidence metadata and private-storage references for independent review. This workspace does not upload or serve sensitive documents.</p></header>
+            <header><a href="/investor/evidence-retention" class="ml-4 text-sm text-cyan-300">Evidence retention governance →</a><a href="/investor/organisation-control" class="ml-4 text-sm text-cyan-300">Ownership and control →</a><a href="/investor/organisations" class="text-sm text-emerald-300">← Institutional organisations</a><h1 class="mt-4 text-3xl font-semibold">Organisation evidence register</h1><p class="mt-2 max-w-3xl text-sm text-slate-400">Record evidence metadata and private-storage references for independent review. This workspace does not upload or serve sensitive documents.</p></header>
             <section v-if="canSubmit" class="rounded-xl border border-slate-800 bg-slate-900 p-5">
                 <h2 class="text-lg font-semibold">Submit evidence metadata</h2>
                 <p class="mt-1 text-xs text-slate-400">Use the organisation UUID shown in the organisation account workspace. Storage references must resolve only through secured private storage.</p>
