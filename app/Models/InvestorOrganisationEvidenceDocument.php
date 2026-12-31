@@ -26,7 +26,7 @@ class InvestorOrganisationEvidenceDocument extends Model
     {
         static::updating(function (self $document): void {
             $dirty = array_keys($document->getDirty());
-            $allowed = ['scan_status','document_status','reviewed_by','reviewed_at','review_note','updated_at'];
+            $allowed = ['scan_status','document_status','scan_method','scan_reference','reviewed_by','reviewed_at','review_note','updated_at'];
             if (count(array_diff($dirty, $allowed)) > 0) {
                 throw new LogicException('Stored document identity and content metadata are immutable.');
             }
