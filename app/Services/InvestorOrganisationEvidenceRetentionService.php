@@ -25,6 +25,7 @@ class InvestorOrganisationEvidenceRetentionService
         return [
             'organisations' => $organisations,
             'policies' => InvestorOrganisationEvidenceRetentionPolicy::with('organisation:id,organisation_code,legal_name')->whereIn('organisation_account_id', $ids)->latest()->get(),
+            'unassignedEvidence' => InvestorOrganisationEvidence::with('organisation:id,uuid,organisation_code,legal_name')->where('status','accepted')->whereIn('organisation_account_id',$ids)->whereDoesntHave('retentionRecord')->latest()->limit(250)->get(),
             'records' => InvestorOrganisationEvidenceRetentionRecord::with([
                 'organisation:id,organisation_code,legal_name',
                 'evidence:id,uuid,evidence_type,description,status',
