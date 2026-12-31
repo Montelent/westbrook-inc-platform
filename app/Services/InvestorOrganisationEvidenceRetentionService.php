@@ -101,7 +101,7 @@ class InvestorOrganisationEvidenceRetentionService
                 'place_hold'=>'hold_requested','release_hold'=>'release_hold_requested',
                 default=>abort(422),
             };
-            abort_unless($from==='retained',409);
+            abort_unless($from==='retained' || ($action==='dispose' && $from==='archived'),409);
             if ($action==='dispose') abort_unless(! $record->legal_hold && $record->retention_until->lte(today()),409,'Disposal requires an expired retention period and no legal hold.');
             if ($action==='archive') abort_unless(! $record->legal_hold,409,'A legal hold prevents archival.');
             if ($action==='release_hold') abort_unless($record->legal_hold,409,'No legal hold is active.');
