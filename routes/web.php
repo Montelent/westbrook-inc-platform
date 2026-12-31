@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\InvestorAccountController;
 use App\Http\Controllers\InvestorOrganisationEvidenceController;
+use App\Http\Controllers\InvestorOrganisationEvidenceRetentionController;
 use App\Http\Controllers\InvestorOrganisationControlController;
 use App\Http\Controllers\InvestorOrganisationOwnershipChangeController;
 use App\Http\Controllers\InvestorOrganisationObligationController;
