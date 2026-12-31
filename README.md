@@ -100,7 +100,7 @@ Redis, persistent queue workers, WebSockets, Docker and Node.js on the productio
 - [Step 53 — Market calendar foundation](docs/roadmap/step-53-market-calendar-foundation.md)
 - [Step 54 — Institutional investor organisation accounts](docs/roadmap/step-54-institutional-investor-organisations.md)
 - [Step 55 — Organisation access recertification](docs/roadmap/step-55-organisation-access-recertification.md)\n- [Step 56 — Institutional organisation evidence register](docs/roadmap/step-56-organisation-evidence-register.md)
-- [Step 57 — Institutional ownership and control register](docs/roadmap/step-57-ownership-control-register.md)
+- [Step 57 — Institutional ownership and control register](docs/roadmap/step-57-ownership-control-register.md)\n- [Step 58 — Institutional ownership change management](docs/roadmap/step-58-ownership-change-management.md)
 
 ## Important financial and regulatory boundary
 
