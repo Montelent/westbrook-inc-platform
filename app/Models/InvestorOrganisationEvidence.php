@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 class InvestorOrganisationEvidence extends Model
@@ -54,5 +55,10 @@ class InvestorOrganisationEvidence extends Model
     public function retentionRecord(): HasOne
     {
         return $this->hasOne(InvestorOrganisationEvidenceRetentionRecord::class, 'organisation_evidence_id');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(InvestorOrganisationEvidenceDocument::class, 'organisation_evidence_id')->orderByDesc('version');
     }
 }
