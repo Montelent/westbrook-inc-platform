@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class InvestorOrganisationEvidence extends Model
@@ -48,5 +49,10 @@ class InvestorOrganisationEvidence extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function retentionRecord(): HasOne
+    {
+        return $this->hasOne(InvestorOrganisationEvidenceRetentionRecord::class, 'organisation_evidence_id');
     }
 }
