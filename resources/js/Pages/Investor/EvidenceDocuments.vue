@@ -8,6 +8,7 @@ type Document = { uuid:string; version:number; original_filename:string; detecte
 const props=defineProps<{documents:Document[];evidence:Evidence[];pendingReviews:Document[];canUpload:boolean;canReview:boolean}>();
 const files=reactive<Record<string,File|null>>({});
 const review=reactive<Record<string,{decision:string;scan_method:string;scan_reference:string;note:string}>>({});
+for (const item of props.pendingReviews) review[item.uuid]={decision:'',scan_method:'',scan_reference:'',note:''};
 function setFile(uuid:string,event:Event) {
     const target=event.target as HTMLInputElement;
     files[uuid]=target.files?.[0]??null;
