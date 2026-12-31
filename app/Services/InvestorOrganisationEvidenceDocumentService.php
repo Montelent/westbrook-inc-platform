@@ -34,7 +34,12 @@ class InvestorOrganisationEvidenceDocumentService
                 'reviewer:id,name',
             ])->whereIn('organisation_account_id',$organisationIds)->latest()->limit(250)->get(),
             'evidence' => InvestorOrganisationEvidence::with('organisation:id,uuid,organisation_code,legal_name')
-                ->whereIn('organisation_account_id',$organisationIds)->whereIn('status',['in_review','accepted'])->latest()->limit(200)->get(),
+                ->whereIn('organisation_account_id',$organisationIds)->whereIn('status',['in_review','accepted'])->latest()->limit(200)
+                ->get(['id','uuid','organisation_account_id','evidence_type','description','status']),
+            'accessHistory' => $actor->can('investor.organisations.manage.own')
+                ? InvestorOrganisationEvidenceDocumentAccessLog::with(['document:id,uuid,original_filename,organisation_account_id','actor:id,name'])
+                    ->whereHas('document',fn($q)=>$q->whereIn('organisation_account_id',$organisationIds))
+                    ->latest('created_at')->limit(500)->get() : [],
             'pendingReviews' => $actor->can('investor.organisations.evidence.documents.review')
                 ? InvestorOrganisationEvidenceDocument::with(['organisation:id,uuid,organisation_code,legal_name','evidence:id,description,evidence_type','uploader:id,name'])
                     ->whereIn('scan_status',['pending','review_required'])->latest()->limit(100)->get() : [],
