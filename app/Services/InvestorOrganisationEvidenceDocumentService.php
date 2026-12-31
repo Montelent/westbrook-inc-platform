@@ -113,7 +113,7 @@ class InvestorOrganisationEvidenceDocumentService
     {
         abort_unless($actor->status==='active',403);
         $document=InvestorOrganisationEvidenceDocument::with('evidence')->where('uuid',$uuid)->firstOrFail();
-        abort_unless($document->organisation()->whereHas('memberships',fn($q)=>$q->where('user_id',$actor->id)->where('status','approved'))->exists(),404);
+        abort_unless($document->organisation()->where('status','approved')->whereHas('memberships',fn($q)=>$q->where('user_id',$actor->id)->where('status','approved'))->exists(),404);
         abort_unless($document->scan_status==='clean' && $document->document_status==='available',423,'This document remains quarantined pending an external malware scan review.');
         abort_unless($document->evidence && $document->evidence->status==='accepted',423,'The associated evidence has not been accepted.');
         abort_unless(Storage::disk($document->storage_disk)->exists($document->storage_path),404);
