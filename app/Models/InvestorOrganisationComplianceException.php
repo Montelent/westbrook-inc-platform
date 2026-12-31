@@ -2,6 +2,7 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 class InvestorOrganisationComplianceException extends Model {
  protected $fillable=['uuid','obligation_id','organisation_account_id','exception_type','severity','status','summary','assigned_to','opened_by','resolved_by','resolved_at','resolution_note'];
@@ -12,5 +13,6 @@ class InvestorOrganisationComplianceException extends Model {
  }
  public function obligation():BelongsTo{return $this->belongsTo(InvestorOrganisationObligation::class,'obligation_id');}
  public function organisation():BelongsTo{return $this->belongsTo(InvestorOrganisationAccount::class,'organisation_account_id');}
- public function assignee():BelongsTo{return $this->belongsTo(User::class,'assigned_to');}\n public function reviews():HasMany{return $this->hasMany(InvestorOrganisationComplianceExceptionReview::class,'exception_id');}
+ public function assignee():BelongsTo{return $this->belongsTo(User::class,'assigned_to');}
+ public function reviews():HasMany{return $this->hasMany(InvestorOrganisationComplianceExceptionReview::class,'exception_id');}
 }
