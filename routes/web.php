@@ -5,6 +5,7 @@ use App\Http\Controllers\InvestorOrganisationEvidenceController;
 use App\Http\Controllers\InvestorOrganisationControlController;
 use App\Http\Controllers\InvestorOrganisationOwnershipChangeController;
 use App\Http\Controllers\InvestorOrganisationObligationController;
+use App\Http\Controllers\InvestorOrganisationComplianceMonitoringController;
 use App\Http\Controllers\InvestmentProjectionController;
 use App\Http\Controllers\MarketDataController;
 use App\Http\Controllers\Management\AuditLogController;
@@ -160,6 +161,8 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/investor/obligations', [InvestorOrganisationObligationController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.obligations.index');
         Route::post('/investor/organisations/{organisation}/obligations', [InvestorOrganisationObligationController::class, 'submit'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.obligations.submit');
         Route::post('/investor/management/obligations/{obligation}/review', [InvestorOrganisationObligationController::class, 'review'])->middleware(['can:investor.organisations.obligations.review', 'throttle:20,1'])->name('investor.obligations.review');
+        Route::get('/investor/compliance-monitoring', [InvestorOrganisationComplianceMonitoringController::class, 'index'])->name('investor.compliance-monitoring.index');
+        Route::post('/investor/management/compliance-exceptions/{exception}/review', [InvestorOrganisationComplianceMonitoringController::class, 'review'])->middleware(['can:investor.organisations.exceptions.review', 'throttle:20,1'])->name('investor.compliance-exceptions.review');
         Route::get('/investor/ownership-changes', [InvestorOrganisationOwnershipChangeController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.ownership-changes.index');
         Route::post('/investor/organisations/{organisation}/ownership-changes', [InvestorOrganisationOwnershipChangeController::class, 'submit'])->middleware(['can:investor.organisations.manage.own', 'throttle:10,1'])->name('investor.ownership-changes.submit');
         Route::post('/investor/management/ownership-changes/{change}/review', [InvestorOrganisationOwnershipChangeController::class, 'review'])->middleware(['can:investor.organisations.changes.review', 'throttle:20,1'])->name('investor.ownership-changes.review');
