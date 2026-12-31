@@ -49,4 +49,9 @@ class InvestorOrganisationEvidence extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+
+    public function retentionRecord(): HasOne
+    {
+        return $this->hasOne(InvestorOrganisationEvidenceRetentionRecord::class, 'organisation_evidence_id');
+    }
 }
