@@ -11,7 +11,7 @@ class InvestorOrganisationEvidenceDocument extends Model
 {
     protected $fillable = [
         'uuid','organisation_account_id','organisation_evidence_id','version','storage_disk','storage_path',
-        'original_filename','detected_mime','extension','size_bytes','content_sha256','scan_status',
+        'original_filename','detected_mime','extension','size_bytes','content_sha256','scan_status','scan_method','scan_reference',
         'document_status','uploaded_by','reviewed_by','reviewed_at','review_note',
     ];
 
@@ -31,7 +31,8 @@ class InvestorOrganisationEvidenceDocument extends Model
             $review = $document->getOriginal('scan_status') === 'pending'
                 && in_array($document->scan_status, ['clean','infected','review_required'], true)
                 && $document->reviewed_by !== null && $document->reviewed_at !== null
-                && strlen(trim((string) $document->review_note)) >= 8;
+                && strlen(trim((string) $document->review_note)) >= 8
+                && ($document->scan_status !== 'clean' || (filled($document->scan_method) && filled($document->scan_reference)));
             if (! $review) {
                 throw new LogicException('Document scan status requires an independent review decision.');
             }
