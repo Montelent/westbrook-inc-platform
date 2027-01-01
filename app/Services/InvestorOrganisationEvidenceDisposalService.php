@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\InvestorOrganisationEvidenceDocument;
-use App\\Models\\InvestorOrganisationEvidenceDocumentAccessLog;
-use App\\Models\\InvestorOrganisationEvidenceRetentionEvent;
-use App\\Models\\InvestorOrganisationEvidenceRetentionRecord;
-use App\\Models\\User;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
+use App\Models\InvestorOrganisationEvidenceDocument;
+use App\Models\InvestorOrganisationEvidenceDocumentAccessLog;
+use App\Models\InvestorOrganisationEvidenceRetentionEvent;
+use App\Models\InvestorOrganisationEvidenceRetentionRecord;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class InvestorOrganisationEvidenceDisposalService
