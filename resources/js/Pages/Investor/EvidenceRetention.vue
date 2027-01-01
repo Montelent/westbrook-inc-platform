@@ -28,7 +28,11 @@ function reviewPolicy(item:Policy,decision:'active'|'rejected') {
     const note=notes[item.uuid]??'';
     if(note.trim().length>=8) router.post('/investor/management/evidence-retention/policies/'+item.uuid+'/review',{decision,note},{preserveScroll:true});
 }
-function executeDisposal(item:RecordItem) {\n    const note=notes['dispose-'+item.uuid]??'';\n    if(note.trim().length>=8 && window.confirm('This permanently deletes all stored document versions for this evidence record. Continue?')) router.post('/investor/management/evidence-retention/'+item.uuid+'/execute-disposal',{note},{preserveScroll:true});\n}\nfunction reviewAction(item:RecordItem,decision:'approve'|'reject') {
+function executeDisposal(item:RecordItem) {
+    const note=notes['dispose-'+item.uuid]??'';
+    if(note.trim().length>=8 && window.confirm('This permanently deletes all stored document versions for this evidence record. Continue?')) router.post('/investor/management/evidence-retention/'+item.uuid+'/execute-disposal',{note},{preserveScroll:true});
+}
+function reviewAction(item:RecordItem,decision:'approve'|'reject') {
     const note=notes[item.uuid]??'';
     if(note.trim().length>=8) router.post('/investor/management/evidence-retention/'+item.uuid+'/review',{decision,note},{preserveScroll:true});
 }
