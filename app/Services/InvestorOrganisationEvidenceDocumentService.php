@@ -53,8 +53,8 @@ class InvestorOrganisationEvidenceDocumentService
         abort_unless(in_array($mime,self::MIME_TYPES,true),422,'Only PDF, JPEG and PNG evidence files are accepted.');
         abort_unless($file->isValid(),422,'The uploaded file is invalid.');
 
-        $evidence=InvestorOrganisationEvidence::with('organisation')->where('uuid',$evidenceUuid)->firstOrFail();
-        $this->assertAdministrator($evidence->organisation,$actor);
+        $evidence=InvestorOrganisationEvidence::with(['organisation','retentionRecord'])->where('uuid',$evidenceUuid)->firstOrFail();
+        $this->assertAdministrator($evidence->organisation,$actor);\n        abort_unless(! $evidence->retentionRecord || $evidence->retentionRecord->lifecycle_status==='retained',409,'Evidence under archive or disposal governance cannot receive new documents.');
         abort_unless(in_array($evidence->status,['in_review','accepted'],true),409,'Documents can only be attached to evidence under review or accepted evidence.');
         $disk=config('filesystems.evidence_disk','evidence_private');
         $extension=strtolower($file->guessExtension() ?: 'bin');
@@ -64,7 +64,7 @@ class InvestorOrganisationEvidenceDocumentService
         abort_unless(is_string($path) && $path!=='',500,'Private evidence storage failed.');
 
         try {
-            return DB::transaction(function () use ($evidence,$file,$actor,$request,$disk,$path,$mime,$extension): InvestorOrganisationEvidenceDocument {
+            $document = DB::transaction(function () use ($evidence,$file,$actor,$request,$disk,$path,$mime,$extension): InvestorOrganisationEvidenceDocument {
                 $locked=InvestorOrganisationEvidence::whereKey($evidence->id)->lockForUpdate()->firstOrFail();
                 $version=(int) InvestorOrganisationEvidenceDocument::where('organisation_evidence_id',$locked->id)->max('version')+1;
                 $original=basename(str_replace('\\','/',$file->getClientOriginalName()));
@@ -98,7 +98,7 @@ class InvestorOrganisationEvidenceDocumentService
             abort_unless(filled($scanMethod) && filled($scanReference),422,'A scan method and external scan/report reference are required before release.');
         }
         DB::transaction(function () use ($uuid,$decision,$scanMethod,$scanReference,$note,$actor,$request): void {
-            $document=InvestorOrganisationEvidenceDocument::with('organisation')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();
+            $document=InvestorOrganisationEvidenceDocument::with('organisation')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();\n            if ($decision==='clean') abort_unless($document->malware_scan_status==='clean',409,'A configured malware scanner must report clean before independent release review.');
             abort_unless(in_array($document->scan_status,['pending','review_required'],true) && $document->uploaded_by!==$actor->id,409);
             abort_unless(! $document->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
             $document->forceFill([
@@ -117,10 +117,10 @@ class InvestorOrganisationEvidenceDocumentService
     public function download(string $uuid,User $actor,Request $request): StreamedResponse
     {
         abort_unless($actor->status==='active',403);
-        $document=InvestorOrganisationEvidenceDocument::with('evidence')->where('uuid',$uuid)->firstOrFail();
+        $document=InvestorOrganisationEvidenceDocument::with(['evidence.retentionRecord'])->where('uuid',$uuid)->firstOrFail();
         abort_unless($document->organisation()->where('status','approved')->whereHas('memberships',fn($q)=>$q->where('user_id',$actor->id)->where('status','approved'))->exists(),404);
         abort_unless($document->scan_status==='clean' && $document->document_status==='available',423,'This document remains quarantined pending an external malware scan review.');
-        abort_unless($document->evidence && $document->evidence->status==='accepted',423,'The associated evidence has not been accepted.');
+        abort_unless($document->evidence && $document->evidence->status==='accepted',423,'The associated evidence has not been accepted.');\n        $retention=$document->evidence->retentionRecord;\n        abort_unless(! $retention || ! in_array($retention->lifecycle_status,['disposal_requested','disposal_authorised','disposed'],true),423,'Document access is suspended during or after governed disposal.');
         abort_unless(Storage::disk($document->storage_disk)->exists($document->storage_path),404);
         $this->log($document,$actor,$request,'download');
         app(GovernanceAudit::class)->record($request,$actor->id,$document->uploaded_by,'investor.organisation.evidence.document.downloaded','Private evidence document downloaded by an approved organisation member.',null,['document_uuid'=>$document->uuid,'evidence_uuid'=>$document->evidence->uuid]);
@@ -130,6 +130,30 @@ class InvestorOrganisationEvidenceDocumentService
             'Cache-Control'=>'private, no-store, max-age=0',
             'Content-Disposition'=>'attachment; filename="'.addslashes($document->original_filename).'"',
         ]);
+    }
+
+
+    private function runAutomatedScan(InvestorOrganisationEvidenceDocument $document, User $actor, Request $request): void
+    {
+        /** @var EvidenceMalwareScanResult $result */
+        $result = app(EvidenceMalwareScanner::class)->scan($document);
+        $document->forceFill([
+            'malware_scan_status' => $result->status,
+            'scanner_provider' => $result->provider,
+            'scanner_reference' => $result->reference,
+            'malware_scanned_at' => $result->status === 'unavailable' ? null : now(),
+            'malware_scan_message' => $result->message,
+        ])->save();
+
+        $this->log($document, $actor, $request, 'automated_scan_'.$result->status);
+        app(GovernanceAudit::class)->record($request, $actor->id, $document->uploaded_by,
+            'investor.organisation.evidence.document.automated_scan_'.$result->status,
+            'Automated evidence malware scan result recorded.', null, [
+                'document_uuid' => $document->uuid,
+                'scanner_provider' => $result->provider,
+                'scanner_reference' => $result->reference,
+                'malware_scan_status' => $result->status,
+            ]);
     }
 
     private function assertAdministrator(InvestorOrganisationAccount $organisation,User $actor): void
