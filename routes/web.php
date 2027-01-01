@@ -4,6 +4,7 @@ use App\Http\Controllers\InvestorAccountController;
 use App\Http\Controllers\InvestorOrganisationEvidenceController;
 use App\Http\Controllers\InvestorOrganisationEvidenceDocumentController;
 use App\Http\Controllers\InvestorOrganisationEvidenceRetentionController;
+use App\Http\Controllers\InvestorOrganisationPrivacyRequestController;
 use App\Http\Controllers\InvestorOrganisationEvidenceRetentionReportController;
 use App\Http\Controllers\InvestorOrganisationControlController;
 use App\Http\Controllers\InvestorOrganisationOwnershipChangeController;
