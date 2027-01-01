@@ -14,29 +14,38 @@ class InvestorOrganisationEvidenceDocument extends Model
     protected $fillable = [
         'uuid','organisation_account_id','organisation_evidence_id','version','storage_disk','storage_path',
         'original_filename','detected_mime','extension','size_bytes','content_sha256','scan_status','scan_method','scan_reference',
-        'document_status','uploaded_by','reviewed_by','reviewed_at','review_note',
+        'document_status','malware_scan_status','scanner_provider','scanner_reference','malware_scanned_at','malware_scan_message','uploaded_by','reviewed_by','reviewed_at','review_note',
     ];
 
     protected function casts(): array
     {
-        return ['size_bytes' => 'integer', 'version' => 'integer', 'reviewed_at' => 'datetime'];
+        return ['size_bytes' => 'integer', 'version' => 'integer', 'reviewed_at' => 'datetime', 'malware_scanned_at' => 'datetime'];
     }
 
     protected static function booted(): void
     {
         static::updating(function (self $document): void {
             $dirty = array_keys($document->getDirty());
-            $allowed = ['scan_status','document_status','scan_method','scan_reference','reviewed_by','reviewed_at','review_note','updated_at'];
+            $allowed = ['scan_status','document_status','scan_method','scan_reference','malware_scan_status','scanner_provider','scanner_reference','malware_scanned_at','malware_scan_message','reviewed_by','reviewed_at','review_note','updated_at'];
             if (count(array_diff($dirty, $allowed)) > 0) {
                 throw new LogicException('Stored document identity and content metadata are immutable.');
+            }
+            $scannerUpdate = $document->isDirty('malware_scan_status')
+                && $document->scan_status === $document->getOriginal('scan_status')
+                && in_array($document->malware_scan_status, ['pending','clean','infected','error','unavailable'], true);
+            if ($scannerUpdate) {
+                if ($document->document_status === 'available') {
+                    throw new LogicException('Scanner results cannot modify an already released document.');
+                }
+                return;
             }
             $review = in_array($document->getOriginal('scan_status'), ['pending','review_required'], true)
                 && in_array($document->scan_status, ['clean','infected','review_required'], true)
                 && $document->reviewed_by !== null && $document->reviewed_at !== null
                 && strlen(trim((string) $document->review_note)) >= 8
-                && ($document->scan_status !== 'clean' || (filled($document->scan_method) && filled($document->scan_reference)));
+                && ($document->scan_status !== 'clean' || ($document->malware_scan_status === 'clean' && filled($document->scan_method) && filled($document->scan_reference)));
             if (! $review) {
-                throw new LogicException('Document scan status requires an independent review decision.');
+                throw new LogicException('Document release requires a clean automated scan and independent review decision.');
             }
             if ($document->scan_status !== 'clean' && $document->document_status === 'available') {
                 throw new LogicException('Only clean documents can be made available.');

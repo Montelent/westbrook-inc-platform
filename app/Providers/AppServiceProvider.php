@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Auth\ActiveUserProvider;
+use App\Contracts\EvidenceMalwareScanner;
+use App\Services\HttpEvidenceMalwareScanner;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Auth::provider('active-eloquent', fn ($app, array $config) => new ActiveUserProvider($app['hash'], $config['model']));
+        $this->app->singleton(EvidenceMalwareScanner::class, HttpEvidenceMalwareScanner::class);
     }
 
     public function boot(): void
