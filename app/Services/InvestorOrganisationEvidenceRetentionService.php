@@ -34,6 +34,9 @@ class InvestorOrganisationEvidenceRetentionService
             ])->whereIn('organisation_account_id', $ids)->latest()->limit(250)->get(),
             'pendingPolicies' => $actor->can('investor.organisations.evidence.retention.review')
                 ? InvestorOrganisationEvidenceRetentionPolicy::with('organisation:id,organisation_code,legal_name','creator:id,name')->where('status','in_review')->latest()->limit(100)->get() : [],
+            'pendingDisposals' => $actor->can('investor.organisations.evidence.disposal.execute')
+                ? InvestorOrganisationEvidenceRetentionRecord::with(['organisation:id,organisation_code,legal_name','evidence:id,uuid,evidence_type,description','policy:id,title'])
+                    ->whereIn('lifecycle_status',['disposal_authorised'])->latest()->limit(100)->get() : [],
             'pendingActions' => $actor->can('investor.organisations.evidence.retention.review')
                 ? InvestorOrganisationEvidenceRetentionRecord::with(['organisation:id,organisation_code,legal_name','evidence:id,uuid,evidence_type,description'])
                     ->whereIn('lifecycle_status',['archive_requested','disposal_requested','hold_requested','release_hold_requested'])->latest()->limit(100)->get() : [],
