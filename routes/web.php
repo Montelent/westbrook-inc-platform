@@ -4,6 +4,7 @@ use App\Http\Controllers\InvestorAccountController;
 use App\Http\Controllers\InvestorOrganisationEvidenceController;
 use App\Http\Controllers\InvestorOrganisationEvidenceDocumentController;
 use App\Http\Controllers\InvestorOrganisationEvidenceRetentionController;
+use App\Http\Controllers\InvestorOrganisationPrivacyRequestController;
 use App\Http\Controllers\InvestorOrganisationEvidenceRetentionReportController;
 use App\Http\Controllers\InvestorOrganisationControlController;
 use App\Http\Controllers\InvestorOrganisationOwnershipChangeController;
@@ -162,6 +163,9 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function (): vo
         Route::get('/investor', [InvestorAccountController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.home');
         Route::get('/investor/organisations', [InvestorOrganisationController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisations.index');
         Route::get('/investor/organisation-evidence', [InvestorOrganisationEvidenceController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.organisation-evidence.index');
+        Route::get('/investor/privacy-requests', [InvestorOrganisationPrivacyRequestController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.privacy-requests.index');
+        Route::post('/investor/organisations/{organisation}/privacy-requests', [InvestorOrganisationPrivacyRequestController::class, 'submit'])->middleware(['can:investor.organisations.manage.own','throttle:10,1'])->name('investor.privacy-requests.submit');
+        Route::post('/investor/management/privacy-requests/{privacyRequest}/review', [InvestorOrganisationPrivacyRequestController::class, 'review'])->middleware(['can:investor.organisations.privacy.requests.review','throttle:20,1'])->name('investor.privacy-requests.review');
         Route::get('/investor/evidence-retention', [InvestorOrganisationEvidenceRetentionController::class, 'index'])->middleware('can:investor.portal.access')->name('investor.evidence-retention.index');
         Route::get('/investor/evidence-retention/report', [InvestorOrganisationEvidenceRetentionReportController::class, 'index'])->middleware('can:investor.organisations.evidence.retention.reports.read')->name('investor.evidence-retention.report');
         Route::get('/investor/evidence-retention/export', [InvestorOrganisationEvidenceRetentionReportController::class, 'export'])->middleware(['can:investor.organisations.evidence.retention.reports.read','throttle:10,1'])->name('investor.evidence-retention.export');
