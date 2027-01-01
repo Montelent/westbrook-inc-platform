@@ -14,21 +14,29 @@ class InvestorOrganisationEvidenceDocument extends Model
     protected $fillable = [
         'uuid','organisation_account_id','organisation_evidence_id','version','storage_disk','storage_path',
         'original_filename','detected_mime','extension','size_bytes','content_sha256','scan_status','scan_method','scan_reference',
-        'document_status','malware_scan_status','scanner_provider','scanner_reference','malware_scanned_at','malware_scan_message','uploaded_by','reviewed_by','reviewed_at','review_note',
+        'document_status','malware_scan_status','scanner_provider','scanner_reference','malware_scanned_at','malware_scan_message','storage_deleted_at','uploaded_by','reviewed_by','reviewed_at','review_note',
     ];
 
     protected function casts(): array
     {
-        return ['size_bytes' => 'integer', 'version' => 'integer', 'reviewed_at' => 'datetime', 'malware_scanned_at' => 'datetime'];
+        return ['size_bytes' => 'integer', 'version' => 'integer', 'reviewed_at' => 'datetime', 'malware_scanned_at' => 'datetime', 'storage_deleted_at' => 'datetime'];
     }
 
     protected static function booted(): void
     {
         static::updating(function (self $document): void {
             $dirty = array_keys($document->getDirty());
-            $allowed = ['scan_status','document_status','scan_method','scan_reference','malware_scan_status','scanner_provider','scanner_reference','malware_scanned_at','malware_scan_message','reviewed_by','reviewed_at','review_note','updated_at'];
+            $allowed = ['scan_status','document_status','scan_method','scan_reference','malware_scan_status','scanner_provider','scanner_reference','malware_scanned_at','malware_scan_message','storage_deleted_at','reviewed_by','reviewed_at','review_note','updated_at'];
             if (count(array_diff($dirty, $allowed)) > 0) {
                 throw new LogicException('Stored document identity and content metadata are immutable.');
+            }
+            $disposalUpdate = $document->isDirty('storage_deleted_at')
+                && $document->storage_deleted_at !== null
+                && $document->document_status === 'disposed'
+                && $document->scan_status === $document->getOriginal('scan_status')
+                && $document->malware_scan_status === $document->getOriginal('malware_scan_status');
+            if ($disposalUpdate) {
+                return;
             }
             $scannerUpdate = $document->isDirty('malware_scan_status')
                 && $document->scan_status === $document->getOriginal('scan_status')

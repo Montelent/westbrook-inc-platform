@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\InvestorOrganisationEvidenceRetentionService;
+use App\Services\InvestorOrganisationEvidenceDisposalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,6 +18,7 @@ class InvestorOrganisationEvidenceRetentionController
             ...$service->workspace($request->user()),
             'canManage'=>$request->user()->can('investor.organisations.manage.own'),
             'canReview'=>$request->user()->can('investor.organisations.evidence.retention.review'),
+            'canExecuteDisposal'=>$request->user()->can('investor.organisations.evidence.disposal.execute'),
         ]);
     }
 
@@ -52,6 +54,13 @@ class InvestorOrganisationEvidenceRetentionController
         $data=$request->validate(['action'=>['required','in:archive,dispose,place_hold,release_hold'],'note'=>['required','string','min:8','max:500']]);
         $service->requestAction($record,$data['action'],$data['note'],$request->user(),$request);
         return back()->with('success','Evidence lifecycle action submitted for independent review.');
+    }
+
+    public function executeDisposal(Request $request,string $record,InvestorOrganisationEvidenceDisposalService $service): RedirectResponse
+    {
+        $data=$request->validate(['note'=>['required','string','min:8','max:500']]);
+        $service->execute($record,$data['note'],$request->user(),$request);
+        return back()->with('success','Authorised evidence disposal executed and recorded.');
     }
 
     public function reviewAction(Request $request,string $record,InvestorOrganisationEvidenceRetentionService $service): RedirectResponse

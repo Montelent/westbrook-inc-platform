@@ -130,7 +130,7 @@ class InvestorOrganisationEvidenceDocumentService
         abort_unless($document->scan_status==='clean' && $document->document_status==='available',423,'This document remains quarantined pending an external malware scan review.');
         abort_unless($document->evidence && $document->evidence->status==='accepted',423,'The associated evidence has not been accepted.');
         $retention=$document->evidence->retentionRecord;
-        abort_unless(! $retention || ! in_array($retention->lifecycle_status,['disposal_requested','disposal_authorised','disposed'],true),423,'Document access is suspended during or after governed disposal.');
+        abort_unless(! $retention || ! in_array($retention->lifecycle_status,['archived','disposal_requested','disposal_authorised','disposed'],true),423,'Document access is suspended for archived evidence and during or after governed disposal.');
         abort_unless(Storage::disk($document->storage_disk)->exists($document->storage_path),404);
         $this->log($document,$actor,$request,'download');
         app(GovernanceAudit::class)->record($request,$actor->id,$document->uploaded_by,'investor.organisation.evidence.document.downloaded','Private evidence document downloaded by an approved organisation member.',null,['document_uuid'=>$document->uuid,'evidence_uuid'=>$document->evidence->uuid]);

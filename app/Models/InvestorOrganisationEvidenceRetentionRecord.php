@@ -13,7 +13,7 @@ class InvestorOrganisationEvidenceRetentionRecord extends Model
 
     protected function casts(): array
     {
-        return ['retention_until' => 'date', 'legal_hold' => 'boolean'];
+        return ['retention_until' => 'date', 'legal_hold' => 'boolean', 'disposed_at' => 'datetime'];
     }
 
     protected static function booted(): void
