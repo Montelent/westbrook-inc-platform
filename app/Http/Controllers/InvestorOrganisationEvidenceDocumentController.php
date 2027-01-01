@@ -27,7 +27,7 @@ class InvestorOrganisationEvidenceDocumentController
             'document'=>['required','file','max:10240','mimetypes:application/pdf,image/jpeg,image/png'],
         ]);
         $service->upload($evidence,$data['document'],$request->user(),$request);
-        return back()->with('success','Document stored privately in quarantine pending independent scan review.');
+        return back()->with('success','Document stored privately in quarantine. Automated scan result and independent release review are required before download.');
     }
 
     public function review(Request $request,string $document,InvestorOrganisationEvidenceDocumentService $service): RedirectResponse
