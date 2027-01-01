@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Contracts\EvidenceMalwareScanner;
+use App\Contracts\EvidenceMalwareScanResult;
 use App\Models\InvestorOrganisationAccount;
 use App\Models\InvestorOrganisationEvidence;
 use App\Models\InvestorOrganisationEvidenceDocument;
@@ -54,7 +56,8 @@ class InvestorOrganisationEvidenceDocumentService
         abort_unless($file->isValid(),422,'The uploaded file is invalid.');
 
         $evidence=InvestorOrganisationEvidence::with(['organisation','retentionRecord'])->where('uuid',$evidenceUuid)->firstOrFail();
-        $this->assertAdministrator($evidence->organisation,$actor);\n        abort_unless(! $evidence->retentionRecord || $evidence->retentionRecord->lifecycle_status==='retained',409,'Evidence under archive or disposal governance cannot receive new documents.');
+        $this->assertAdministrator($evidence->organisation,$actor);
+        abort_unless(! $evidence->retentionRecord || $evidence->retentionRecord->lifecycle_status==='retained',409,'Evidence under archive or disposal governance cannot receive new documents.');
         abort_unless(in_array($evidence->status,['in_review','accepted'],true),409,'Documents can only be attached to evidence under review or accepted evidence.');
         $disk=config('filesystems.evidence_disk','evidence_private');
         $extension=strtolower($file->guessExtension() ?: 'bin');
@@ -88,6 +91,10 @@ class InvestorOrganisationEvidenceDocumentService
             Storage::disk($disk)->delete($path);
             throw $exception;
         }
+
+        $this->runAutomatedScan($document, $actor, $request);
+
+        return $document->refresh();
     }
 
     public function review(string $uuid,string $decision,string $scanMethod,?string $scanReference,string $note,User $actor,Request $request): void
@@ -98,7 +105,8 @@ class InvestorOrganisationEvidenceDocumentService
             abort_unless(filled($scanMethod) && filled($scanReference),422,'A scan method and external scan/report reference are required before release.');
         }
         DB::transaction(function () use ($uuid,$decision,$scanMethod,$scanReference,$note,$actor,$request): void {
-            $document=InvestorOrganisationEvidenceDocument::with('organisation')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();\n            if ($decision==='clean') abort_unless($document->malware_scan_status==='clean',409,'A configured malware scanner must report clean before independent release review.');
+            $document=InvestorOrganisationEvidenceDocument::with('organisation')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();
+            if ($decision==='clean') abort_unless($document->malware_scan_status==='clean',409,'A configured malware scanner must report clean before independent release review.');
             abort_unless(in_array($document->scan_status,['pending','review_required'],true) && $document->uploaded_by!==$actor->id,409);
             abort_unless(! $document->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
             $document->forceFill([
@@ -120,7 +128,9 @@ class InvestorOrganisationEvidenceDocumentService
         $document=InvestorOrganisationEvidenceDocument::with(['evidence.retentionRecord'])->where('uuid',$uuid)->firstOrFail();
         abort_unless($document->organisation()->where('status','approved')->whereHas('memberships',fn($q)=>$q->where('user_id',$actor->id)->where('status','approved'))->exists(),404);
         abort_unless($document->scan_status==='clean' && $document->document_status==='available',423,'This document remains quarantined pending an external malware scan review.');
-        abort_unless($document->evidence && $document->evidence->status==='accepted',423,'The associated evidence has not been accepted.');\n        $retention=$document->evidence->retentionRecord;\n        abort_unless(! $retention || ! in_array($retention->lifecycle_status,['disposal_requested','disposal_authorised','disposed'],true),423,'Document access is suspended during or after governed disposal.');
+        abort_unless($document->evidence && $document->evidence->status==='accepted',423,'The associated evidence has not been accepted.');
+        $retention=$document->evidence->retentionRecord;
+        abort_unless(! $retention || ! in_array($retention->lifecycle_status,['disposal_requested','disposal_authorised','disposed'],true),423,'Document access is suspended during or after governed disposal.');
         abort_unless(Storage::disk($document->storage_disk)->exists($document->storage_path),404);
         $this->log($document,$actor,$request,'download');
         app(GovernanceAudit::class)->record($request,$actor->id,$document->uploaded_by,'investor.organisation.evidence.document.downloaded','Private evidence document downloaded by an approved organisation member.',null,['document_uuid'=>$document->uuid,'evidence_uuid'=>$document->evidence->uuid]);
