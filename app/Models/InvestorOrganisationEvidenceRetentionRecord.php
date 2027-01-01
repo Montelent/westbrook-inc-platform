@@ -20,7 +20,7 @@ class InvestorOrganisationEvidenceRetentionRecord extends Model
     {
         static::updating(function (self $record): void {
             $dirty = array_keys($record->getDirty());
-            if (count(array_diff($dirty, ['lifecycle_status','legal_hold','requested_by','updated_at'])) > 0) {
+            if (count(array_diff($dirty, ['lifecycle_status','legal_hold','requested_by','disposed_at','updated_at'])) > 0 || ($record->isDirty('disposed_at') && $record->lifecycle_status !== 'disposed')) {
                 throw new LogicException('Retention terms are fixed; create a new governed record to change them.');
             }
         });

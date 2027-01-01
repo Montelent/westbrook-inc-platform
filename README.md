@@ -118,3 +118,4 @@ This repository is a software project, not evidence of regulatory authorization.
 Never commit production credentials, private keys, real investor information, identity documents or payment secrets.
 
 - [Step 65 — Secure evidence archival and disposal execution](docs/roadmap/step-65-secure-evidence-archival-disposal.md)
+- [Step 66 — Retention monitoring and audit readiness](docs/roadmap/step-66-retention-monitoring-audit-readiness.md)
