@@ -119,3 +119,8 @@ Never commit production credentials, private keys, real investor information, id
 
 - [Step 65 — Secure evidence archival and disposal execution](docs/roadmap/step-65-secure-evidence-archival-disposal.md)
 - [Step 66 — Retention monitoring and audit readiness](docs/roadmap/step-66-retention-monitoring-audit-readiness.md)
+
+
+### Institutional privacy and information access governance
+
+Step 67 adds an organisation-scoped privacy request register for access/copy, correction, restriction and disclosure review requests, with independent decisions, immutable event history and governance audit records. It is an intake and internal decision workflow only; it does not fulfil requests or automatically enforce privacy rights. See `docs/roadmap/step-67-data-privacy-access-governance.md`.
