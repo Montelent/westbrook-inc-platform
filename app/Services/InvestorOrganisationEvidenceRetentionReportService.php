@@ -52,7 +52,7 @@ class InvestorOrganisationEvidenceRetentionReportService
             ->pluck('id');
         $records = InvestorOrganisationEvidenceRetentionRecord::query()
             ->with(['organisation:id,organisation_code','evidence:id,evidence_type','policy:id,policy_code'])
-            ->whereIn('organisation_account_id',$ids)->orderBy('id')->cursor();
+            ->whereIn('organisation_account_id',$ids)->orderBy('id')->lazyById(500);
 
         return response()->streamDownload(function () use ($records): void {
             $out = fopen('php://output','w');
