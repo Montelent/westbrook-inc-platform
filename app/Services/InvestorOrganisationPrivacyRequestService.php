@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\InvestorOrganisationAccount;
-use App\\Models\\InvestorOrganisationPrivacyRequest;
-use App\\Models\\InvestorOrganisationPrivacyRequestEvent;
-use App\\Models\\User;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
+use App\Models\InvestorOrganisationAccount;
+use App\Models\InvestorOrganisationPrivacyRequest;
+use App\Models\InvestorOrganisationPrivacyRequestEvent;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class InvestorOrganisationPrivacyRequestService
 {
