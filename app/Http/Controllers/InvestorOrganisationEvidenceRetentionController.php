@@ -16,7 +16,8 @@ class InvestorOrganisationEvidenceRetentionController
         return Inertia::render('Investor/EvidenceRetention',[
             ...$service->workspace($request->user()),
             'canManage'=>$request->user()->can('investor.organisations.manage.own'),
-            'canReview'=>$request->user()->can('investor.organisations.evidence.retention.review'),\n            'canExecuteDisposal'=>$request->user()->can('investor.organisations.evidence.disposal.execute'),
+            'canReview'=>$request->user()->can('investor.organisations.evidence.retention.review'),
+            'canExecuteDisposal'=>$request->user()->can('investor.organisations.evidence.disposal.execute'),
         ]);
     }
 
