@@ -24,7 +24,7 @@ class InvestorPrivacyFulfilmentService
             $query->whereHas('privacyRequest',fn($q)=>$q->whereIn('organisation_account_id',$orgIds));
         }
         return ['cases'=>$query->limit(200)->get(),
-            'acceptedRequests'=>InvestorOrganisationPrivacyRequest::with('organisation:id,organisation_code,legal_name')->where('status','accepted')->whereIn('organisation_account_id',$orgIds)->whereDoesntHave('fulfilmentCase')->get(),
+            'acceptedRequests'=>InvestorOrganisationPrivacyRequest::with('organisation:id,organisation_code,legal_name')->where('status','accepted')->when($actor->can('investor.organisations.privacy.fulfilment.manage'),fn($q)=>$q,fn($q)=>$q->whereIn('organisation_account_id',$orgIds))->whereDoesntHave('fulfilmentCase')->get(),
             'canManage'=>$actor->can('investor.organisations.privacy.fulfilment.manage'),
             'canApprove'=>$actor->can('investor.organisations.privacy.disclosures.approve'),
             'canAppeal'=>$orgIds->isNotEmpty()];
