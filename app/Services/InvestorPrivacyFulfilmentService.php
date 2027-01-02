@@ -9,6 +9,8 @@ use App\Models\InvestorPrivacyFulfilmentCase;
 use App\Models\InvestorPrivacyFulfilmentEvent;
 use App\Models\InvestorPrivacyFulfilmentTask;
 use App\Models\InvestorPrivacyRequestAppeal;
+use App\Models\InvestorPrivacyResponseDelivery;
+use App\Models\InvestorPrivacyResponseDeliveryEvent;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
