@@ -115,6 +115,18 @@ class InvestorPrivacyFulfilmentService
         app(GovernanceAudit::class)->record($http,$actor->id,$request->requested_by,'investor.privacy.appeal.submitted','Privacy request appeal submitted.',null,['request_uuid'=>$request->uuid]);
     }
 
+    public function reviewAppeal(string $uuid,string $decision,string $note,User $actor,Request $http):void
+    {
+        abort_unless($actor->status==='active' && $actor->can('investor.organisations.privacy.appeals.review'),403);
+        DB::transaction(function()use($uuid,$decision,$note,$actor,$http):void{
+            $appeal=InvestorPrivacyRequestAppeal::with('privacyRequest.organisation')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();
+            abort_unless($appeal->status==='submitted' && $appeal->submitted_by!==$actor->id,409);
+            abort_unless(! $appeal->privacyRequest->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
+            $appeal->forceFill(['status'=>$decision,'reviewed_by'=>$actor->id,'reviewed_at'=>now(),'review_note'=>trim($note)])->save();
+            app(GovernanceAudit::class)->record($http,$actor->id,$appeal->submitted_by,'investor.privacy.appeal.reviewed','Privacy request appeal independently reviewed.',null,['appeal_uuid'=>$appeal->uuid,'decision'=>$decision]);
+        });
+    }
+
     private function event(InvestorPrivacyFulfilmentCase $case,string $type,?string $from,?string $to,string $note,User $actor):void
     {
         InvestorPrivacyFulfilmentEvent::create(['uuid'=>(string)Str::uuid(),'fulfilment_case_id'=>$case->id,'event_type'=>$type,'from_status'=>$from,'to_status'=>$to,'note'=>trim($note),'actor_id'=>$actor->id,'created_at'=>now()]);
