@@ -28,7 +28,7 @@ class InvestorPrivacyFulfilmentService
             'canManage'=>$actor->can('investor.organisations.privacy.fulfilment.manage'),
             'canApprove'=>$actor->can('investor.organisations.privacy.disclosures.approve'),
             'appeals'=>InvestorPrivacyRequestAppeal::with(['privacyRequest.organisation:id,organisation_code,legal_name'])->whereHas('privacyRequest',fn($q)=>$q->when(! $actor->can('investor.organisations.privacy.appeals.review'),fn($inner)=>$inner->whereIn('organisation_account_id',$orgIds)))->latest()->limit(200)->get(),
-            'canManageAppeals'=>$actor->can('investor.organisations.privacy.appeals.review'),'canAppeal'=>$orgIds->isNotEmpty()];
+            'canManageAppeals'=>$actor->can('investor.organisations.privacy.appeals.review'),'canAppeal'=>$orgIds->isNotEmpty(),\n            'canDispatch'=>$actor->can('investor.organisations.privacy.delivery.manage'),'canConfirmDelivery'=>$actor->can('investor.organisations.privacy.delivery.confirm')];
     }
 
     public function start(string $requestUuid,array $data,User $actor,Request $http): void
