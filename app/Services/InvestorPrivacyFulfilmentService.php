@@ -71,8 +71,9 @@ class InvestorPrivacyFulfilmentService
     {
         abort_unless($actor->status==='active' && $actor->can('investor.organisations.privacy.fulfilment.manage'),403);
         DB::transaction(function()use($uuid,$note,$actor,$http):void{
-            $task=InvestorPrivacyFulfilmentTask::with('case.privacyRequest')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();
+            $task=InvestorPrivacyFulfilmentTask::with('case.privacyRequest.organisation')->where('uuid',$uuid)->lockForUpdate()->firstOrFail();
             abort_unless($task->status==='open',409);
+            abort_unless(! $task->case->privacyRequest->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
             $task->forceFill(['status'=>'completed','completion_note'=>$note,'completed_by'=>$actor->id,'completed_at'=>now()])->save();
             $this->event($task->case,'discovery_task_completed','in_progress','in_progress',$note,$actor);
             app(GovernanceAudit::class)->record($http,$actor->id,$task->case->privacyRequest->requested_by,'investor.privacy.task.completed','Privacy discovery task completed.',null,['task_uuid'=>$task->uuid]);
@@ -82,8 +83,9 @@ class InvestorPrivacyFulfilmentService
     public function createDisclosure(string $uuid,array $data,User $actor,Request $http):void
     {
         abort_unless($actor->status==='active' && $actor->can('investor.organisations.privacy.fulfilment.manage'),403);
-        $case=InvestorPrivacyFulfilmentCase::with('privacyRequest')->where('uuid',$uuid)->firstOrFail();
+        $case=InvestorPrivacyFulfilmentCase::with('privacyRequest.organisation')->where('uuid',$uuid)->firstOrFail();
         abort_unless($case->fulfilment_status==='in_progress' && ! $case->tasks()->where('status','!=','completed')->exists(),409);
+        abort_unless(! $case->privacyRequest->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
         $disclosure=InvestorPrivacyDisclosure::create(['uuid'=>(string)Str::uuid(),'fulfilment_case_id'=>$case->id,'artifact_reference'=>$data['artifact_reference'],'redaction_status'=>$data['redaction_status'],'redaction_evidence_reference'=>$data['redaction_evidence_reference']??null,'disclosure_method'=>$data['disclosure_method'],'note'=>$data['note']]);
         $case->forceFill(['fulfilment_status'=>'awaiting_approval'])->save();
         $this->event($case,'disclosure_submitted','in_progress','awaiting_approval','Disclosure artifact '.$disclosure->uuid.' submitted for independent approval.',$actor);
