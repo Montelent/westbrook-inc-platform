@@ -124,3 +124,8 @@ Never commit production credentials, private keys, real investor information, id
 ### Institutional privacy and information access governance
 
 Step 67 adds an organisation-scoped privacy request register for access/copy, correction, restriction and disclosure review requests, with independent decisions, immutable event history and governance audit records. It is an intake and internal decision workflow only; it does not fulfil requests or automatically enforce privacy rights. See `docs/roadmap/step-67-data-privacy-access-governance.md`.
+
+
+### Data classification, processing and consent governance
+
+Step 68 adds organisation-scoped processing activity records, internal data classification labels, consent evidence metadata and withdrawal history with independent review for processing activities. These records are declarations and governance metadata, not legal determinations or automatic enforcement. See `docs/roadmap/step-68-data-classification-consent-processing-governance.md`.
