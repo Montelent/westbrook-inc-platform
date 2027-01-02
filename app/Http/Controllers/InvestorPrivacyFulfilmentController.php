@@ -29,4 +29,6 @@ class InvestorPrivacyFulfilmentController
     { $d=$request->validate(['decision'=>['required','in:approved,rejected'],'note'=>['required','string','min:8','max:1000']]); $service->approveDisclosure($disclosure,$d['decision'],$d['note'],$request->user(),$request); return back()->with('success','Disclosure decision recorded.'); }
     public function appeal(Request $request,string $privacyRequest,InvestorPrivacyFulfilmentService $service):RedirectResponse
     { $d=$request->validate(['reason'=>['required','string','min:12','max:2000']]); $service->appeal($privacyRequest,$d['reason'],$request->user(),$request); return back()->with('success','Appeal recorded.'); }
+    public function reviewAppeal(Request $request,string $appeal,InvestorPrivacyFulfilmentService $service):RedirectResponse
+    { $d=$request->validate(['decision'=>['required','in:accepted,rejected'],'note'=>['required','string','min:8','max:1000']]); $service->reviewAppeal($appeal,$d['decision'],$d['note'],$request->user(),$request); return back()->with('success','Appeal review recorded.'); }
 }
