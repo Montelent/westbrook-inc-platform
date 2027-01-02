@@ -136,15 +136,21 @@ class InvestorPrivacyFulfilmentService
         abort_unless($actor->status==='active' && $actor->can('investor.organisations.privacy.delivery.manage'),403);
         DB::transaction(function()use($caseUuid,$data,$actor,$http):void{
             $case=InvestorPrivacyFulfilmentCase::with(['privacyRequest.organisation','disclosures'])->where('uuid',$caseUuid)->lockForUpdate()->firstOrFail();
-            abort_unless($case->fulfilment_status==='delivery_pending' && ! $case->responseDelivery,409);
+            abort_unless(in_array($case->fulfilment_status,['delivery_pending','delivery_exception'],true),409);
             abort_unless(! $case->privacyRequest->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
             $disclosure=$case->disclosures()->where('status','approved')->latest()->firstOrFail();
-            $delivery=InvestorPrivacyResponseDelivery::create([
-                'uuid'=>(string)Str::uuid(),'fulfilment_case_id'=>$case->id,'disclosure_id'=>$disclosure->id,
-                'delivery_method'=>$data['delivery_method'],'recipient_reference'=>$data['recipient_reference'],
-                'dispatch_reference'=>$data['dispatch_reference'],'dispatched_by'=>$actor->id,'dispatched_at'=>now(),
-                'status'=>'awaiting_confirmation',
-            ]);
+            $delivery=$case->responseDelivery;
+            if ($delivery) {
+                abort_unless($delivery->status==='failed',409);
+                $delivery->forceFill(['delivery_method'=>$data['delivery_method'],'recipient_reference'=>$data['recipient_reference'],'dispatch_reference'=>$data['dispatch_reference'],'dispatched_by'=>$actor->id,'dispatched_at'=>now(),'status'=>'awaiting_confirmation','confirmation_reference'=>null,'confirmed_by'=>null,'confirmed_at'=>null,'confirmation_note'=>null])->save();
+            } else {
+                $delivery=InvestorPrivacyResponseDelivery::create([
+                    'uuid'=>(string)Str::uuid(),'fulfilment_case_id'=>$case->id,'disclosure_id'=>$disclosure->id,
+                    'delivery_method'=>$data['delivery_method'],'recipient_reference'=>$data['recipient_reference'],
+                    'dispatch_reference'=>$data['dispatch_reference'],'dispatched_by'=>$actor->id,'dispatched_at'=>now(),
+                    'status'=>'awaiting_confirmation',
+                ]);
+            }
             $case->forceFill(['fulfilment_status'=>'awaiting_delivery_confirmation'])->save();
             $this->deliveryEvent($delivery,'response_dispatched',null,'awaiting_confirmation',$data['note'],$actor);
             app(GovernanceAudit::class)->record($http,$actor->id,$case->privacyRequest->requested_by,'investor.privacy.response.dispatched','Privacy response dispatch recorded.',null,['delivery_uuid'=>$delivery->uuid,'method'=>$delivery->delivery_method]);
