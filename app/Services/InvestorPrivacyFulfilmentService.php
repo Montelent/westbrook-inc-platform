@@ -19,7 +19,7 @@ class InvestorPrivacyFulfilmentService
     public function workspace(User $actor): array
     {
         $orgIds=InvestorOrganisationAccount::where('status','approved')->whereHas('memberships',fn($q)=>$q->where('user_id',$actor->id)->where('status','approved'))->pluck('id');
-        $query=InvestorPrivacyFulfilmentCase::with(['privacyRequest.organisation:id,organisation_code,legal_name','privacyRequest.requester:id,name','tasks','disclosures','events'])->latest();
+        $query=InvestorPrivacyFulfilmentCase::with(['privacyRequest.organisation:id,organisation_code,legal_name','privacyRequest.requester:id,name','tasks','disclosures','events','responseDelivery'])->latest();
         if (! $actor->can('investor.organisations.privacy.fulfilment.manage')) {
             $query->whereHas('privacyRequest',fn($q)=>$q->whereIn('organisation_account_id',$orgIds));
         }
@@ -27,7 +27,8 @@ class InvestorPrivacyFulfilmentService
             'acceptedRequests'=>InvestorOrganisationPrivacyRequest::with('organisation:id,organisation_code,legal_name')->where('status','accepted')->when($actor->can('investor.organisations.privacy.fulfilment.manage'),fn($q)=>$q,fn($q)=>$q->whereIn('organisation_account_id',$orgIds))->whereDoesntHave('fulfilmentCase')->get(),
             'canManage'=>$actor->can('investor.organisations.privacy.fulfilment.manage'),
             'canApprove'=>$actor->can('investor.organisations.privacy.disclosures.approve'),
-            'appeals'=>InvestorPrivacyRequestAppeal::with(['privacyRequest.organisation:id,organisation_code,legal_name'])->whereHas('privacyRequest',fn($q)=>$q->when(! $actor->can('investor.organisations.privacy.appeals.review'),fn($inner)=>$inner->whereIn('organisation_account_id',$orgIds)))->latest()->limit(200)->get(),\n            'canManageAppeals'=>$actor->can('investor.organisations.privacy.appeals.review'),'canAppeal'=>$orgIds->isNotEmpty()];
+            'appeals'=>InvestorPrivacyRequestAppeal::with(['privacyRequest.organisation:id,organisation_code,legal_name'])->whereHas('privacyRequest',fn($q)=>$q->when(! $actor->can('investor.organisations.privacy.appeals.review'),fn($inner)=>$inner->whereIn('organisation_account_id',$orgIds)))->latest()->limit(200)->get(),
+            'canManageAppeals'=>$actor->can('investor.organisations.privacy.appeals.review'),'canAppeal'=>$orgIds->isNotEmpty()];
     }
 
     public function start(string $requestUuid,array $data,User $actor,Request $http): void
@@ -102,7 +103,7 @@ class InvestorPrivacyFulfilmentService
             abort_unless(! $case->privacyRequest->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
             abort_unless($item->redaction_status==='completed' && filled($item->redaction_evidence_reference),422);
             $item->forceFill(['status'=>$decision,'approved_by'=>$actor->id,'approved_at'=>now(),'note'=>trim($item->note).' | Review: '.trim($note)])->save();
-            $case->forceFill(['fulfilment_status'=>$decision==='approved'?'completed':'in_progress','completed_at'=>$decision==='approved'?now():null])->save();
+            $case->forceFill(['fulfilment_status'=>$decision==='approved'?'delivery_pending':'in_progress','completed_at'=>null])->save();
             $this->event($case,'disclosure_'.$decision,'awaiting_approval',$case->fulfilment_status,$note,$actor);
             app(GovernanceAudit::class)->record($http,$actor->id,$case->privacyRequest->requested_by,'investor.privacy.disclosure.reviewed','Disclosure independently reviewed.',null,['disclosure_uuid'=>$item->uuid,'decision'=>$decision]);
         });
@@ -127,6 +128,47 @@ class InvestorPrivacyFulfilmentService
             $appeal->forceFill(['status'=>$decision,'reviewed_by'=>$actor->id,'reviewed_at'=>now(),'review_note'=>trim($note)])->save();
             app(GovernanceAudit::class)->record($http,$actor->id,$appeal->submitted_by,'investor.privacy.appeal.reviewed','Privacy request appeal independently reviewed.',null,['appeal_uuid'=>$appeal->uuid,'decision'=>$decision]);
         });
+    }
+
+    public function dispatchResponse(string $caseUuid,array $data,User $actor,Request $http):void
+    {
+        abort_unless($actor->status==='active' && $actor->can('investor.organisations.privacy.delivery.manage'),403);
+        DB::transaction(function()use($caseUuid,$data,$actor,$http):void{
+            $case=InvestorPrivacyFulfilmentCase::with(['privacyRequest.organisation','disclosures'])->where('uuid',$caseUuid)->lockForUpdate()->firstOrFail();
+            abort_unless($case->fulfilment_status==='delivery_pending' && ! $case->responseDelivery,409);
+            abort_unless(! $case->privacyRequest->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
+            $disclosure=$case->disclosures()->where('status','approved')->latest()->firstOrFail();
+            $delivery=InvestorPrivacyResponseDelivery::create([
+                'uuid'=>(string)Str::uuid(),'fulfilment_case_id'=>$case->id,'disclosure_id'=>$disclosure->id,
+                'delivery_method'=>$data['delivery_method'],'recipient_reference'=>$data['recipient_reference'],
+                'dispatch_reference'=>$data['dispatch_reference'],'dispatched_by'=>$actor->id,'dispatched_at'=>now(),
+                'status'=>'awaiting_confirmation',
+            ]);
+            $case->forceFill(['fulfilment_status'=>'awaiting_delivery_confirmation'])->save();
+            $this->deliveryEvent($delivery,'response_dispatched',null,'awaiting_confirmation',$data['note'],$actor);
+            app(GovernanceAudit::class)->record($http,$actor->id,$case->privacyRequest->requested_by,'investor.privacy.response.dispatched','Privacy response dispatch recorded.',null,['delivery_uuid'=>$delivery->uuid,'method'=>$delivery->delivery_method]);
+        });
+    }
+
+    public function confirmDelivery(string $deliveryUuid,string $decision,?string $reference,string $note,User $actor,Request $http):void
+    {
+        abort_unless($actor->status==='active' && $actor->can('investor.organisations.privacy.delivery.confirm'),403);
+        DB::transaction(function()use($deliveryUuid,$decision,$reference,$note,$actor,$http):void{
+            $delivery=InvestorPrivacyResponseDelivery::with('fulfilmentCase.privacyRequest.organisation')->where('uuid',$deliveryUuid)->lockForUpdate()->firstOrFail();
+            $case=$delivery->fulfilmentCase;
+            abort_unless($delivery->status==='awaiting_confirmation' && $delivery->dispatched_by!==$actor->id && $case->privacyRequest->requested_by!==$actor->id,409);
+            abort_unless(! $case->privacyRequest->organisation->memberships()->where('user_id',$actor->id)->where('status','approved')->exists(),403);
+            if($decision==='confirmed'){abort_unless(filled($reference),422);}
+            $delivery->forceFill(['status'=>$decision,'confirmation_reference'=>$reference,'confirmed_by'=>$actor->id,'confirmed_at'=>now(),'confirmation_note'=>trim($note)])->save();
+            $case->forceFill(['fulfilment_status'=>$decision==='confirmed'?'completed':'delivery_exception','completed_at'=>$decision==='confirmed'?now():null])->save();
+            $this->deliveryEvent($delivery,'delivery_'.$decision,'awaiting_confirmation',$decision,$note,$actor);
+            app(GovernanceAudit::class)->record($http,$actor->id,$case->privacyRequest->requested_by,'investor.privacy.delivery.reviewed','Privacy response delivery confirmation reviewed.',null,['delivery_uuid'=>$delivery->uuid,'decision'=>$decision]);
+        });
+    }
+
+    private function deliveryEvent(InvestorPrivacyResponseDelivery $delivery,string $type,?string $from,?string $to,string $note,User $actor):void
+    {
+        InvestorPrivacyResponseDeliveryEvent::create(['uuid'=>(string)Str::uuid(),'delivery_id'=>$delivery->id,'event_type'=>$type,'from_status'=>$from,'to_status'=>$to,'note'=>trim($note),'actor_id'=>$actor->id,'created_at'=>now()]);
     }
 
     private function event(InvestorPrivacyFulfilmentCase $case,string $type,?string $from,?string $to,string $note,User $actor):void
