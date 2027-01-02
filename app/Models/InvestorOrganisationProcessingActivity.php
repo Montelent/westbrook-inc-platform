@@ -16,9 +16,15 @@ class InvestorOrganisationProcessingActivity extends Model
     {
         static::updating(function (self $item): void {
             $dirty=array_keys($item->getDirty());
-            if ($item->getOriginal('status') !== 'draft' || ! in_array($item->status,['submitted'],true)
-                || count(array_diff($dirty,['status','updated_at']))>0) {
-                throw new LogicException('Submitted processing activities are immutable pending independent review.');
+            $from=$item->getOriginal('status');
+            $submission=$from==='draft' && $item->status==='submitted'
+                && count(array_diff($dirty,['status','updated_at']))===0;
+            $review=in_array($from,['submitted'],true) && in_array($item->status,['accepted','rejected'],true)
+                && $item->reviewed_by!==null && $item->reviewed_at!==null
+                && strlen(trim((string)$item->review_note))>=8
+                && count(array_diff($dirty,['status','reviewed_by','reviewed_at','review_note','updated_at']))===0;
+            if (! $submission && ! $review) {
+                throw new LogicException('Processing activity changes require controlled submission or independent review.');
             }
         });
         static::deleting(fn()=>throw new LogicException('Processing activity records are retained for audit.'));
