@@ -36,4 +36,5 @@ class InvestorOrganisationPrivacyRequest extends Model
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
     public function events(): HasMany { return $this->hasMany(InvestorOrganisationPrivacyRequestEvent::class, 'privacy_request_id'); }
     public function fulfilmentCase(): HasOne { return $this->hasOne(InvestorPrivacyFulfilmentCase::class, 'privacy_request_id'); }
+    public function appeals(): HasMany { return $this->hasMany(InvestorPrivacyRequestAppeal::class, 'privacy_request_id'); }
 }
