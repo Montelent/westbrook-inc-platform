@@ -129,3 +129,8 @@ Step 67 adds an organisation-scoped privacy request register for access/copy, co
 ### Data classification, processing and consent governance
 
 Step 68 adds organisation-scoped processing activity records, internal data classification labels, consent evidence metadata and withdrawal history with independent review for processing activities. These records are declarations and governance metadata, not legal determinations or automatic enforcement. See `docs/roadmap/step-68-data-classification-consent-processing-governance.md`.
+
+
+### Privacy rights fulfilment and disclosure governance
+
+Step 69 adds identity-evidence review metadata, request fulfilment cases, data-discovery tasks, redaction evidence references, independent disclosure approval, appeal history and immutable workflow events. It records secure artifact references only; it does not validate identity documents, execute disclosure delivery, calculate statutory deadlines or certify legal compliance. See `docs/roadmap/step-69-privacy-rights-fulfilment.md`.
