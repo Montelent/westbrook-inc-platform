@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class InvestorPrivacyFulfilmentCase extends Model
@@ -16,4 +17,5 @@ class InvestorPrivacyFulfilmentCase extends Model
     public function tasks(): HasMany { return $this->hasMany(InvestorPrivacyFulfilmentTask::class,'fulfilment_case_id'); }
     public function disclosures(): HasMany { return $this->hasMany(InvestorPrivacyDisclosure::class,'fulfilment_case_id'); }
     public function events(): HasMany { return $this->hasMany(InvestorPrivacyFulfilmentEvent::class,'fulfilment_case_id'); }
+    public function responseDelivery(): HasOne { return $this->hasOne(InvestorPrivacyResponseDelivery::class,'fulfilment_case_id'); }
 }

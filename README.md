@@ -134,3 +134,8 @@ Step 68 adds organisation-scoped processing activity records, internal data clas
 ### Privacy rights fulfilment and disclosure governance
 
 Step 69 adds identity-evidence review metadata, request fulfilment cases, data-discovery tasks, redaction evidence references, independent disclosure approval, appeal history and immutable workflow events. It records secure artifact references only; it does not validate identity documents, execute disclosure delivery, calculate statutory deadlines or certify legal compliance. See `docs/roadmap/step-69-privacy-rights-fulfilment.md`.
+
+
+### Privacy response delivery and closure
+
+Step 70 adds a separate response dispatch and independent delivery-confirmation register after disclosure approval. It preserves delivery attempt history, supports governed retries after failure and closes a fulfilment case only after confirmation. The workflow stores evidence references rather than personal-data payloads and does not perform external delivery. See `docs/roadmap/step-70-privacy-response-delivery-closure.md`.
